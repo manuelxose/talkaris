@@ -4,69 +4,48 @@ import { RouterModule } from "@angular/router";
 import { PublicLocale, PublicPageDefinition } from "../content/public-site";
 import { PortalSettings } from "../core/models";
 import { LogoBarComponent } from "./logo-bar.component";
+import { CkIconComponent } from "../cockpit/shell/ck-icon.component";
 
 @Component({
   selector: "app-marketing-frame",
   standalone: true,
-  imports: [CommonModule, RouterModule, LogoBarComponent],
+  imports: [CommonModule, RouterModule, LogoBarComponent, CkIconComponent],
   template: `
     <a class="skip-link" href="#main-content">
       {{ locale === "es" ? "Saltar al contenido" : "Skip to content" }}
     </a>
 
-    <!-- Sticky CTA bar -->
-    <div class="sticky-cta" [class.sticky-cta--visible]="showStickyCta" *ngIf="!hideStickyCta && !stickyDismissed">
-      <div class="sticky-cta__inner">
-        <span>{{ locale === "es" ? "¿Quieres ver Talkaris funcionando?" : "Want to see Talkaris in action?" }}</span>
-        <a class="button button-primary button-primary--sm" [routerLink]="ctaPath">
-          {{ locale === "es" ? "Solicitar demo →" : "Request demo →" }}
-        </a>
-        <button class="sticky-cta__close" type="button" (click)="dismissStickyCta()" aria-label="Cerrar">✕</button>
-      </div>
-    </div>
-
     <div class="ck-surface--marketing marketing-shell">
-      <header class="site-header-wrap">
-        <div class="site-shell">
-          <div class="site-header">
-            <a class="brand-lockup" [routerLink]="locale === 'es' ? '/' : '/en'" aria-label="Talkaris home">
-              <span class="brand-lockup__mark">T</span>
-              <span class="brand-lockup__copy">
-                <strong>{{ platform.brandName }}</strong>
-                <small>{{ locale === "es" ? "IA conversacional operable" : "Operational conversational AI" }}</small>
-              </span>
-            </a>
+      <header class="mk-header" [class.is-scrolled]="scrolled">
+        <div class="mk-header__bar">
+          <a class="mk-brand" [routerLink]="locale === 'es' ? '/' : '/en'" [attr.aria-label]="platform.brandName + (locale === 'es' ? ', inicio' : ', home')">
+            <span class="mk-brand__mark" aria-hidden="true">T</span>
+            <span class="mk-brand__name">{{ platform.brandName }}</span>
+          </a>
 
-            <button
-              type="button"
-              class="menu-toggle"
-              (click)="menuOpen = !menuOpen"
-              [attr.aria-expanded]="menuOpen"
-              [attr.aria-label]="menuOpen ? (locale === 'es' ? 'Cerrar menú' : 'Close menu') : (locale === 'es' ? 'Abrir menú' : 'Open menu')"
-              aria-controls="marketing-navigation"
-            >
-              {{ locale === "es" ? "Menú" : "Menu" }}
-            </button>
-
-            <nav class="site-nav" id="marketing-navigation" [class.is-open]="menuOpen" aria-label="Primary">
-              <a
-                class="site-nav__link"
-                *ngFor="let item of navigation"
-                [routerLink]="item.path"
-                routerLinkActive="is-active"
-                [routerLinkActiveOptions]="{ exact: item.key === 'home' }"
-                (click)="menuOpen = false"
-              >
-                {{ item.navLabel }}
-              </a>
-              <a class="site-nav__link site-nav__link--lang" [routerLink]="alternatePath" (click)="menuOpen = false">
+          <nav class="mk-nav" id="marketing-navigation" [class.is-open]="menuOpen" aria-label="Primary">
+            <div class="mk-nav__links">
+              @for (item of navigation; track item.key) {
+                @if (item.key !== 'home') {
+                  <a class="mk-nav__link" [routerLink]="item.path" routerLinkActive="is-active" (click)="menuOpen = false">{{ item.navLabel }}</a>
+                }
+              }
+            </div>
+            <div class="mk-nav__end">
+              <a class="mk-nav__link mk-nav__link--quiet" [routerLink]="alternatePath" (click)="menuOpen = false"
+                 [attr.aria-label]="locale === 'es' ? 'View in English' : 'Ver en español'" [attr.hreflang]="locale === 'es' ? 'en' : 'es'">
                 {{ locale === "es" ? "EN" : "ES" }}
               </a>
-              <a class="button button-primary button-primary--header" [routerLink]="ctaPath" (click)="menuOpen = false">
-                {{ ctaLabel }}
-              </a>
-            </nav>
-          </div>
+              <a class="mk-nav__link mk-nav__link--quiet" routerLink="/login" (click)="menuOpen = false">{{ locale === "es" ? "Acceder" : "Sign in" }}</a>
+              <a class="mk-btn mk-btn--ink" [routerLink]="ctaPath" (click)="menuOpen = false">{{ ctaLabel }}</a>
+            </div>
+          </nav>
+
+          <button type="button" class="mk-menu" (click)="menuOpen = !menuOpen"
+                  [attr.aria-expanded]="menuOpen" aria-controls="marketing-navigation"
+                  [attr.aria-label]="menuOpen ? (locale === 'es' ? 'Cerrar menú' : 'Close menu') : (locale === 'es' ? 'Abrir menú' : 'Open menu')">
+            <ck-icon [name]="menuOpen ? 'close' : 'menu'" />
+          </button>
         </div>
       </header>
 
@@ -74,87 +53,63 @@ import { LogoBarComponent } from "./logo-bar.component";
         <ng-content />
       </main>
 
-      <!-- Logo bar -->
       <app-logo-bar [locale]="locale"></app-logo-bar>
 
-      <footer class="site-footer">
-        <div class="site-shell site-footer__grid">
-          <div class="site-footer__brand">
-            <span class="eyebrow">{{ locale === "es" ? "Talkaris" : "Talkaris" }}</span>
-            <h2>{{ footerTagline }}</h2>
-            <p>{{ footerSummary }}</p>
-            <div class="footer-proof">
-              <span>{{ locale === "es" ? "Widget embebible" : "Embeddable widget" }}</span>
-              <span>{{ locale === "es" ? "Conocimiento gobernado" : "Governed knowledge" }}</span>
-              <span>{{ locale === "es" ? "Operación multi-tenant" : "Multi-tenant operations" }}</span>
-            </div>
-            <div class="footer-trust-badges">
-              <span class="trust-badge">SSR-ready</span>
-              <span class="trust-badge">Multi-LLM</span>
-              <span class="trust-badge">GDPR-friendly</span>
-              <span class="trust-badge">Zero lock-in</span>
-            </div>
+      <footer class="mk-footer">
+        <div class="mk-wrap mk-footer__grid">
+          <div class="mk-footer__brand">
+            <a class="mk-brand" [routerLink]="locale === 'es' ? '/' : '/en'">
+              <span class="mk-brand__mark" aria-hidden="true">T</span>
+              <span class="mk-brand__name">{{ platform.brandName }}</span>
+            </a>
+            <p class="mk-footer__tagline">{{ footerTagline }}</p>
+            <p class="mk-footer__summary">{{ footerSummary }}</p>
           </div>
 
-          <div class="site-footer__links">
+          <nav class="mk-footer__cols" [attr.aria-label]="locale === 'es' ? 'Pie de página' : 'Footer'">
             <div>
-              <h3>{{ locale === "es" ? "Producto" : "Product" }}</h3>
-              <a [routerLink]="locale === 'es' ? '/funcionalidades' : '/en/features'">
-                {{ locale === "es" ? "Funcionalidades" : "Features" }}
-              </a>
-              <a [routerLink]="locale === 'es' ? '/integraciones' : '/en/integrations'">
-                {{ locale === "es" ? "Integraciones" : "Integrations" }}
-              </a>
-              <a [routerLink]="locale === 'es' ? '/casos-de-uso' : '/en/use-cases'">
-                {{ locale === "es" ? "Casos de uso" : "Use cases" }}
-              </a>
-              <a [routerLink]="locale === 'es' ? '/precios' : '/en/pricing'">
-                {{ locale === "es" ? "Precios" : "Pricing" }}
-              </a>
-              <a [routerLink]="locale === 'es' ? '/clientes' : '/en/customers'">
-                {{ locale === "es" ? "Clientes" : "Customers" }}
-              </a>
+              <h2>{{ locale === "es" ? "Producto" : "Product" }}</h2>
+              <a [routerLink]="locale === 'es' ? '/funcionalidades' : '/en/features'">{{ locale === "es" ? "Funcionalidades del chatbot" : "Chatbot features" }}</a>
+              <a [routerLink]="locale === 'es' ? '/integraciones' : '/en/integrations'">{{ locale === "es" ? "Integraciones" : "Integrations" }}</a>
+              <a [routerLink]="locale === 'es' ? '/casos-de-uso' : '/en/use-cases'">{{ locale === "es" ? "Casos de uso" : "Use cases" }}</a>
+              <a [routerLink]="locale === 'es' ? '/precios' : '/en/pricing'">{{ locale === "es" ? "Precios" : "Pricing" }}</a>
+              <a [routerLink]="locale === 'es' ? '/clientes' : '/en/customers'">{{ locale === "es" ? "Clientes" : "Customers" }}</a>
             </div>
             <div>
-              <h3>{{ locale === "es" ? "Contenido" : "Content" }}</h3>
+              <h2>{{ locale === "es" ? "Recursos" : "Resources" }}</h2>
               <a [routerLink]="locale === 'es' ? '/blog' : '/en/blog'">Blog</a>
-              <a [routerLink]="locale === 'es' ? '/faq' : '/en/faq'">FAQ</a>
+              <a [routerLink]="locale === 'es' ? '/faq' : '/en/faq'">{{ locale === "es" ? "Preguntas frecuentes" : "FAQ" }}</a>
               <a [routerLink]="ctaPath">{{ ctaLabel }}</a>
             </div>
             <div>
-              <h3>{{ locale === "es" ? "Empresa" : "Company" }}</h3>
-              <a [routerLink]="locale === 'es' ? '/privacidad' : '/en/privacy'">
-                {{ locale === "es" ? "Política de privacidad" : "Privacy policy" }}
-              </a>
-              <a [routerLink]="locale === 'es' ? '/terminos' : '/en/terms'">
-                {{ locale === "es" ? "Términos de uso" : "Terms of use" }}
-              </a>
-              <a [routerLink]="'/login'">
-                {{ locale === "es" ? "Acceso al portal" : "Portal access" }}
-              </a>
+              <h2>{{ locale === "es" ? "Empresa" : "Company" }}</h2>
+              <a [routerLink]="locale === 'es' ? '/privacidad' : '/en/privacy'">{{ locale === "es" ? "Política de privacidad" : "Privacy policy" }}</a>
+              <a [routerLink]="locale === 'es' ? '/terminos' : '/en/terms'">{{ locale === "es" ? "Términos de uso" : "Terms of use" }}</a>
+              <a routerLink="/login">{{ locale === "es" ? "Acceso al portal" : "Portal access" }}</a>
             </div>
             <div>
-              <h3>{{ locale === "es" ? "Contacto" : "Contact" }}</h3>
+              <h2>{{ locale === "es" ? "Contacto" : "Contact" }}</h2>
               <a [href]="'mailto:' + platform.contactEmail">{{ platform.contactEmail }}</a>
-              <a [href]="platform.portalBaseUrl" target="_blank" rel="noreferrer">{{ platform.portalBaseUrl }}</a>
+              <a [href]="'mailto:' + platform.supportEmail">{{ locale === "es" ? "Soporte" : "Support" }}</a>
             </div>
-          </div>
+          </nav>
         </div>
 
-        <div class="site-shell site-footer__legal">
-          <span>© {{ year }} Talkaris</span>
-          <span class="site-footer__sep">·</span>
-          <a [routerLink]="locale === 'es' ? '/privacidad' : '/en/privacy'">
-            {{ locale === "es" ? "Política de privacidad" : "Privacy policy" }}
-          </a>
-          <span class="site-footer__sep">·</span>
-          <a [routerLink]="locale === 'es' ? '/terminos' : '/en/terms'">
-            {{ locale === "es" ? "Términos de uso" : "Terms of use" }}
-          </a>
-          <span class="site-footer__sep">·</span>
-          <a [href]="'mailto:' + platform.supportEmail">{{ locale === "es" ? "Soporte" : "Support" }}: {{ platform.supportEmail }}</a>
+        <div class="mk-wrap mk-footer__legal">
+          <span>© {{ year }} {{ platform.legalName || platform.brandName }}</span>
+          <span>{{ locale === "es" ? "Chatbot con IA para webs, SaaS y soporte" : "AI chatbot for websites, SaaS and support" }}</span>
         </div>
       </footer>
+
+      @if (!hideStickyCta && !stickyDismissed) {
+        <div class="mk-sticky" [class.is-visible]="showStickyCta" role="complementary" [attr.aria-label]="locale === 'es' ? 'Solicitar demo' : 'Request demo'">
+          <span>{{ locale === "es" ? "¿Quieres ver Talkaris con tu contenido?" : "Want to see Talkaris with your content?" }}</span>
+          <a class="mk-btn mk-btn--ink mk-btn--sm" [routerLink]="ctaPath">{{ ctaLabel }}</a>
+          <button class="mk-sticky__close" type="button" (click)="dismissStickyCta()" [attr.aria-label]="locale === 'es' ? 'Cerrar' : 'Close'">
+            <ck-icon name="close" />
+          </button>
+        </div>
+      }
     </div>
   `})
 export class MarketingFrameComponent implements OnInit {
@@ -168,6 +123,7 @@ export class MarketingFrameComponent implements OnInit {
 
   menuOpen = false;
   showStickyCta = false;
+  scrolled = false;
   stickyDismissed = false;
   year = new Date().getFullYear();
 
@@ -199,10 +155,10 @@ export class MarketingFrameComponent implements OnInit {
 
   @HostListener("window:scroll")
   onScroll(): void {
+    if (typeof window === "undefined") return;
+    this.scrolled = window.scrollY > 8;
     if (this.stickyDismissed || this.hideStickyCta) return;
-    if (typeof window !== "undefined") {
-      this.showStickyCta = window.scrollY > 300;
-    }
+    this.showStickyCta = window.scrollY > 600;
   }
 
   dismissStickyCta(): void {
