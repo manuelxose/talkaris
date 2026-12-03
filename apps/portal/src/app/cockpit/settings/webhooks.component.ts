@@ -41,7 +41,7 @@ const ALL_EVENTS = [
           <p class="ck-card__title ck-auto-176">Webhook secret — copy it now, it won't be shown again</p>
           <div class="ck-auto-177">
             <code class="ck-auto-200">{{ secret }}</code>
-            <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="copySecret()">{{ copied ? '✓' : 'Copy' }}</button>
+            <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="copySecret()">{{ copied ? 'Copied' : 'Copy' }}</button>
           </div>
         </div>
       }

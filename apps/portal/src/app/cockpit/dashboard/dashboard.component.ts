@@ -127,7 +127,7 @@ const DONUT_GAP = 1.4;
                     <stop offset="0" class="ck-spark__s0" /><stop offset="1" class="ck-spark__s1" />
                   </linearGradient>
                 </defs>
-                <path class="ck-spark__area" [attr.d]="resSpark + ' L80 40 L4 40 Z'" />
+                <path class="ck-spark__area" [attr.d]="resSpark ? resSpark + ' L80 40 L4 40 Z' : null" />
                 <path class="ck-spark__line" [attr.d]="resSpark" pathLength="1" />
                 <circle class="ck-spark__dot" r="3.2" cx="80" [attr.cy]="resSparkEnd" />
               </svg>
@@ -259,7 +259,7 @@ const DONUT_GAP = 1.4;
                 </div>
                 @for (d of series; track d.date; let i = $index) {
                   <button type="button" class="ck-chart__col" [attr.tabindex]="i === pinned ? 0 : -1"
-                          [attr.aria-label]="dateLabel(d.date) + ': ' + val(d) + ' ' + metricLabel.toLowerCase()"
+                          [attr.aria-label]="colLabel(d.date) + ': ' + val(d) + ' ' + metricLabel.toLowerCase()"
                           (mouseenter)="shown = i" (focus)="shown = i" (blur)="shown = pinned"
                           (click)="pinned = i; shown = i" (keydown)="onBarKey($event, i)">
                     <span class="ck-chart__pill">
@@ -334,7 +334,7 @@ const DONUT_GAP = 1.4;
           <div class="ck-donut">
             <div class="ck-donut__text">
               <p class="ck-dbig" [ckCount]="csat?.total ?? 0" [ckDelay]="800" [ckDuration]="1300"></p>
-              <p class="ck-dfaint ck-donut__sub">{{ csat ? 'avg ' + csat.avg.toFixed(1) + ' of 5' : 'No ratings yet' }}</p>
+              <p class="ck-dfaint ck-donut__sub">{{ csat ? 'avg ' + csat.avg.toFixed(1) + ' of 5' : ratingsEmptyLabel }}</p>
               <ul class="ck-donut__legend">
                 @for (p of ratingParts; track p.label; let i = $index) {
                   <li>
@@ -467,6 +467,8 @@ export class DashboardComponent implements OnInit {
   projects: Project[] = [];
   recentJobs: IngestionItem[] = [];
   csat: SatisfactionStats | null = null;
+  // A failed CSAT request must not read as "no ratings" (M2.3).
+  csatFailed = false;
   trends: AnalyticsTrends | null = null;
 
   readonly periods = PERIODS;
@@ -564,7 +566,8 @@ export class DashboardComponent implements OnInit {
     const total = this.csat?.total ?? 0;
     return total ? (this.ratingParts[this.donutIndex].value / total) * 100 : null;
   }
-  get centerLabel(): string { return this.csat?.total ? this.ratingParts[this.donutIndex].label : "No ratings yet"; }
+  get centerLabel(): string { return this.csat?.total ? this.ratingParts[this.donutIndex].label : this.ratingsEmptyLabel; }
+  get ratingsEmptyLabel(): string { return this.csatFailed ? "Ratings unavailable" : "No ratings yet"; }
 
   readonly quickActions: { label: string; link: string | string[] }[] = [
     { label: "Create a bot", link: "/app/bots/new" },
@@ -602,6 +605,11 @@ export class DashboardComponent implements OnInit {
     return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
   }
   statusLabel(s?: string): string { return s === "draft" ? "Draft" : s === "disabled" ? "Disabled" : "Active"; }
+  // The accessible name must contain the visible tick text (WCAG 2.5.3).
+  colLabel(iso: string): string {
+    const tick = this.tickLabel(iso), date = this.dateLabel(iso);
+    return tick === date ? date : `${tick}, ${date}`;
+  }
   tickLabel(iso: string): string {
     return this.series.length <= 7
       ? new Date(iso).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })
@@ -650,7 +658,7 @@ export class DashboardComponent implements OnInit {
     if (this.projects.length) {
       this.api.satisfactionStats(tenantId, this.projects[0].projectKey)
         .then((s) => { if (s.total > 0) this.csat = s; })
-        .catch(() => {});
+        .catch(() => { this.csatFailed = true; });
     }
     this.loadTrends(tenantId);
   }

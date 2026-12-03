@@ -2,11 +2,12 @@ import { Component } from "@angular/core";
 import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
 import { SessionStore } from "../../core/session.store";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-settings",
   standalone: true,
-  imports: [RouterModule],
+  imports: [CkIconComponent, RouterModule],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">
@@ -80,22 +81,22 @@ import { SessionStore } from "../../core/session.store";
           </div>
           <div class="ck-auto-197">
             <a routerLink="/app/settings/members" class="ck-card-nav ck-auto-198">
-              <span class="ck-auto-014">◎</span>
+              <ck-icon class="ck-auto-014" name="users" />
               <strong class="ck-auto-183">Members</strong>
               <span class="ck-auto-077">Manage team access &amp; roles</span>
             </a>
             <a routerLink="/app/settings/api-keys" class="ck-card-nav ck-auto-198">
-              <span class="ck-auto-014">⚿</span>
+              <ck-icon class="ck-auto-014" name="key" />
               <strong class="ck-auto-183">API Keys</strong>
               <span class="ck-auto-077">Programmatic API access</span>
             </a>
             <a routerLink="/app/settings/webhooks" class="ck-card-nav ck-auto-198">
-              <span class="ck-auto-014">↗</span>
+              <ck-icon class="ck-auto-014" name="webhook" />
               <strong class="ck-auto-183">Webhooks</strong>
               <span class="ck-auto-077">Real-time event HTTP callbacks</span>
             </a>
             <a routerLink="/app/settings/notifications" class="ck-card-nav ck-auto-198">
-              <span class="ck-auto-014">◈</span>
+              <ck-icon class="ck-auto-014" name="bell" />
               <strong class="ck-auto-183">Notifications</strong>
               <span class="ck-auto-077">Email alerts &amp; digest</span>
             </a>
@@ -109,23 +110,23 @@ import { SessionStore } from "../../core/session.store";
           </div>
           <div class="ck-auto-138">
             <a class="ck-btn ck-btn--ghost ck-auto-139" routerLink="/app/bots" >
-              ◈ Manage Bots
+              Manage bots
             </a>
             <a class="ck-btn ck-btn--ghost ck-auto-139" routerLink="/app/knowledge" >
-              ≡ Knowledge Sources
+              Knowledge sources
             </a>
             <a class="ck-btn ck-btn--ghost ck-auto-139" routerLink="/app/knowledge/schedules" >
-              ⏱ Ingestion Schedules
+              Ingestion schedules
             </a>
             <a class="ck-btn ck-btn--ghost ck-auto-139" routerLink="/app/analytics" >
-              ▣ Analytics
+              Analytics
             </a>
             <a class="ck-btn ck-btn--ghost ck-auto-139" routerLink="/app/developers" >
-              ⌗ API & Embed
+              API and embed
             </a>
             @if (session.user()?.platformRole === 'superadmin') {
               <a class="ck-btn ck-btn--ghost ck-auto-199" routerLink="/admin/overview" >
-                ⬡ Platform Administration →
+                Platform administration
               </a>
             }
           </div>

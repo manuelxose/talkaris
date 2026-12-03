@@ -2,11 +2,13 @@ import { Component, OnInit } from "@angular/core";
 import { RouterModule } from "@angular/router";
 import { PortalApiService } from "../../core/portal-api.service";
 import { AdminOverview } from "../../core/models";
+import { DatePipe } from "@angular/common";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-admin-overview",
   standalone: true,
-  imports: [RouterModule],
+  imports: [CkIconComponent, DatePipe, RouterModule],
   template: `
     <div class="ck-content">
       <div class="ck-page-header">
@@ -117,7 +119,7 @@ import { AdminOverview } from "../../core/models";
               <p class="ck-card__title">Access Requests</p>
               <p class="ck-card__sub">Review and approve new tenants</p>
             </div>
-            <span class="ck-auto-014">◎</span>
+            <ck-icon class="ck-auto-014" name="inbox" />
           </div>
           @if (overview && overview.counts.pending_requests > 0) {
             <span class="ck-badge ck-badge--warning">{{ overview.counts.pending_requests }} pending</span>
@@ -130,7 +132,7 @@ import { AdminOverview } from "../../core/models";
               <p class="ck-card__title">Tenants</p>
               <p class="ck-card__sub">Manage organizations</p>
             </div>
-            <span class="ck-auto-014">◈</span>
+            <ck-icon class="ck-auto-014" name="workspace" />
           </div>
           <span class="ck-badge ck-badge--default">{{ overview?.counts?.tenants ?? 0 }} total</span>
         </a>
@@ -141,7 +143,7 @@ import { AdminOverview } from "../../core/models";
               <p class="ck-card__title">Users</p>
               <p class="ck-card__sub">Manage platform accounts</p>
             </div>
-            <span class="ck-auto-014">◉</span>
+            <ck-icon class="ck-auto-014" name="users" />
           </div>
           <span class="ck-badge ck-badge--default">{{ overview?.counts?.users ?? 0 }} total</span>
         </a>

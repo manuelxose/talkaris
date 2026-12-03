@@ -4,13 +4,14 @@ import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
 import { PortalApiService } from "../../core/portal-api.service";
 import { ChannelItem, Project } from "../../core/models";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 type ChannelKind = "telegram" | "whatsapp";
 
 @Component({
   selector: "app-channels",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkIconComponent, RouterModule, FormsModule],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">
@@ -39,7 +40,7 @@ type ChannelKind = "telegram" | "whatsapp";
       @if (!selectedProjectKey) {
         <div class="ck-card">
           <div class="ck-empty">
-            <div class="ck-empty__icon">≡</div>
+            <ck-icon class="ck-empty__icon" name="documents" />
             <p class="ck-empty__title">Select a bot to manage channels</p>
             <p class="ck-empty__sub">Channels are isolated per bot and share the same governed runtime.</p>
           </div>
@@ -56,7 +57,7 @@ type ChannelKind = "telegram" | "whatsapp";
             @if (channels.length === 0) {
               <div class="ck-card">
                 <div class="ck-empty">
-                  <div class="ck-empty__icon">⇄</div>
+                  <ck-icon class="ck-empty__icon" name="channels" />
                   <p class="ck-empty__title">No channels configured</p>
                   <p class="ck-empty__sub">Add Telegram or WhatsApp to route real conversations into this bot.</p>
                   <div class="ck-flow-inline">
@@ -143,7 +144,7 @@ type ChannelKind = "telegram" | "whatsapp";
               <p class="ck-card__title">Add Channel</p>
               <p class="ck-card__sub">Connect {{ selectedProjectKey }} to Telegram or WhatsApp.</p>
             </div>
-            <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="closeModal()">✕</button>
+            <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="closeModal()" aria-label="Close"><ck-icon name="close" /></button>
           </div>
 
           <div class="ck-tabs">

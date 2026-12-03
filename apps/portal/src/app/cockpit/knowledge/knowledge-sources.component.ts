@@ -4,11 +4,12 @@ import { FormsModule } from "@angular/forms";
 import { CockpitStore } from "../cockpit-store.service";
 import { PortalApiService } from "../../core/portal-api.service";
 import { SourceItem, Project } from "../../core/models";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-knowledge-sources",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkIconComponent, RouterModule, FormsModule],
   template: `
     <div class="ck-content">
       <div class="ck-page-header">
@@ -62,7 +63,7 @@ import { SourceItem, Project } from "../../core/models";
                       </td>
                       <td>
                         <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="syncSource(src)">
-                          {{ syncingId === src.id ? '↻ Syncing…' : '↻ Sync' }}
+                          {{ syncingId === src.id ? 'Syncing…' : 'Sync' }}
                         </button>
                       </td>
                     </tr>
@@ -73,7 +74,7 @@ import { SourceItem, Project } from "../../core/models";
           } @else {
             <div class="ck-card">
               <div class="ck-empty">
-                <div class="ck-empty__icon">≡</div>
+                <ck-icon class="ck-empty__icon" name="documents" />
                 <p class="ck-empty__title">No sources connected</p>
                 <p class="ck-empty__sub">Add a knowledge source to give your bot information to work with.</p>
               </div>

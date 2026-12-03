@@ -3,11 +3,12 @@ import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
 import { PortalApiService } from "../../core/portal-api.service";
 import { Project } from "../../core/models";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-bot-deployments",
   standalone: true,
-  imports: [RouterModule],
+  imports: [CkIconComponent, RouterModule],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">
@@ -84,7 +85,7 @@ import { Project } from "../../core/models";
         } @else {
           <div class="ck-card">
             <div class="ck-empty">
-              <div class="ck-empty__icon">▲</div>
+              <ck-icon class="ck-empty__icon" name="deploy" />
               <p class="ck-empty__title">No deployments</p>
               <p class="ck-empty__sub">Create your first bot to deploy it.</p>
               <a class="ck-btn ck-btn--primary" routerLink="/app/bots/new">Create Bot</a>

@@ -31,7 +31,7 @@ import { Project } from "../../core/models";
             <p class="ck-card__sub">Talkaris detects the sitemap first, falls back to crawl, queues ingestion and returns the live snippet.</p>
           </div>
           <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="copy()" [disabled]="!snippetText">
-            {{ copied ? '✓ Copied' : 'Copy Code' }}
+            {{ copied ? 'Copied' : 'Copy Code' }}
           </button>
         </div>
 
@@ -154,7 +154,7 @@ No extra SDK wiring is required for a standard website embed.</pre>
 &#125;</pre>
           </div>
           <a class="ck-btn ck-btn--secondary ck-auto-154" routerLink="/app/bots">
-            Configure in Bot Settings →
+            Configure in bot settings
           </a>
         </div>
 

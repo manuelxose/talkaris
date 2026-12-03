@@ -5266,20 +5266,6 @@ app-login-page {
    Tokens follow the cockpit theme (light, dark, or the system setting).
    ========================================================================= */
 
-.ck-main:has(.ck-dash) {
-  background:
-    radial-gradient(62vmax 62vmax at 0% 0%, #e1e1de, transparent 70%),
-    radial-gradient(70vmax 70vmax at 100% 100%, #f9f9f7, transparent 70%),
-    radial-gradient(46vmax 46vmax at 80% 0%, #e6e6e3, transparent 70%),
-    #efefed;
-}
-.ck-surface--cockpit[data-theme="dark"] .ck-main:has(.ck-dash) {
-  background:
-    radial-gradient(62vmax 62vmax at 0% 0%, rgba(255, 255, 255, 0.05), transparent 70%),
-    radial-gradient(70vmax 70vmax at 100% 100%, rgba(255, 255, 255, 0.025), transparent 70%),
-    #0b0b0b;
-}
-
 .ck-dash {
   --d-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --d-inout: cubic-bezier(0.65, 0, 0.35, 1);
@@ -5444,12 +5430,6 @@ app-login-page {
 .ck-surface--cockpit[data-theme="dark"] .ck-dash .ck-dtile--1 { --d-c2: rgba(20, 32, 42, 0.32); }
 
 @media (prefers-color-scheme: dark) {
-  .ck-surface--cockpit:not([data-theme="light"]) .ck-main:has(.ck-dash) {
-    background:
-      radial-gradient(62vmax 62vmax at 0% 0%, rgba(255, 255, 255, 0.05), transparent 70%),
-      radial-gradient(70vmax 70vmax at 100% 100%, rgba(255, 255, 255, 0.025), transparent 70%),
-      #0b0b0b;
-  }
   .ck-surface--cockpit:not([data-theme="light"]) .ck-dash {
     --d-glass: rgba(255, 255, 255, 0.045);
     --d-glass-2: rgba(255, 255, 255, 0.08);
@@ -6272,4 +6252,921 @@ app-login-page {
 
 @media (prefers-reduced-motion: reduce) {
   .ck-dash *, .ck-dash *::before, .ck-dash *::after { animation: none !important; transition: none !important; }
+}
+
+/* =========================================================================
+   Cockpit: the Corbel mono look for the whole app (shell, nav, every page).
+   Neutral graphite ramp, glass panes on a quiet grey field, ink as the
+   only accent. Scoped to .ck-surface--cockpit so marketing is untouched.
+   ========================================================================= */
+
+.ck-surface--cockpit {
+  --ck-font-body: "Urbanist", "Avenir Next", "Segoe UI Variable Display", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --ck-font-heading: var(--ck-font-body);
+  --ck-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ck-calm: cubic-bezier(0.22, 1, 0.36, 1);
+  --ck-bg: #efefed;
+  --ck-surface-body: #efefed;
+  --ck-text: #121212;
+  --ck-text-soft: #4f4f4c;
+  --ck-text-muted: #636360;
+  --ck-text-inverse: #f6f6f4;
+  --ck-border: rgba(17, 17, 17, 0.09);
+  --ck-border-strong: rgba(17, 17, 17, 0.16);
+  --ck-border-focus: rgba(17, 17, 17, 0.4);
+  --ck-surface: rgba(255, 255, 255, 0.64);
+  --ck-surface-base: rgba(255, 255, 255, 0.55);
+  --ck-surface-panel: rgba(255, 255, 255, 0.64);
+  --ck-surface-strong: rgba(255, 255, 255, 0.86);
+  --ck-surface-raised: rgba(255, 255, 255, 0.78);
+  --ck-surface-high: rgba(255, 255, 255, 0.94);
+  --ck-surface-overlay: rgba(252, 252, 251, 0.97);
+  --ck-surface-protected: #fcfcfb;
+  --ck-glass-stroke: rgba(255, 255, 255, 0.92);
+  --ck-surface-dark-strong: #121212;
+  --ck-surface-dark-soft: #2a2a2a;
+  --ck-rim: rgba(255, 255, 255, 0.92);
+  --ck-well: rgba(17, 17, 17, 0.06);
+  --ck-seg-pill: rgba(255, 255, 255, 0.96);
+  --ck-primary: #121212;
+  --ck-primary-hover: #2e2e2c;
+  --ck-primary-ink: #f6f6f4;
+  --ck-primary-soft: rgba(17, 17, 17, 0.07);
+  --ck-primary-glow: rgba(17, 17, 17, 0.14);
+  --ck-accent: #3f3f3c;
+  --ck-accent-strong: #121212;
+  --ck-accent-soft: rgba(17, 17, 17, 0.06);
+  --ck-accent-glow: 0 0 0 4px rgba(17, 17, 17, 0.08);
+  --ck-success: #22735c;
+  --ck-success-soft: #d5eee4;
+  --ck-warning: #85580a;
+  --ck-warning-soft: #f4e8cf;
+  --ck-danger: #b1412a;
+  --ck-danger-soft: #f8e1da;
+  --ck-info: #35607a;
+  --ck-info-soft: #dfe9ef;
+  --ck-focus: #121212;
+  --ck-shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 12px 28px -22px rgba(0, 0, 0, 0.24);
+  --ck-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 22px 44px -30px rgba(0, 0, 0, 0.22);
+  --ck-shadow-lg: 0 24px 60px -18px rgba(0, 0, 0, 0.24), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --ck-scrollbar-track: transparent;
+  --ck-scrollbar-thumb: rgba(17, 17, 17, 0.16);
+  --ck-scrollbar-thumb-hover: rgba(17, 17, 17, 0.3);
+  --ck-sidebar-w: 236px;
+  --ck-panel-right-w: 240px;
+  --ck-topbar-h: 72px;
+  --ck-radius-sm: 12px;
+  --ck-radius: 14px;
+  --ck-radius-lg: 22px;
+  --ck-pane-blur: blur(20px) saturate(1.4);
+  --page-gradient:
+    radial-gradient(62vmax 62vmax at 0% 0%, #e1e1de, transparent 70%),
+    radial-gradient(70vmax 70vmax at 100% 100%, #f9f9f7, transparent 70%),
+    radial-gradient(46vmax 46vmax at 80% 0%, #e6e6e3, transparent 70%),
+    #efefed;
+  color-scheme: light;
+}
+
+.ck-surface--cockpit[data-theme="dark"] {
+  color-scheme: dark;
+  --ck-bg: #0b0b0b;
+  --ck-surface-body: #0b0b0b;
+  --ck-text: #ededeb;
+  --ck-text-soft: #b4b4af;
+  --ck-text-muted: #8e8e89;
+  --ck-text-inverse: #121212;
+  --ck-border: rgba(255, 255, 255, 0.08);
+  --ck-border-strong: rgba(255, 255, 255, 0.15);
+  --ck-border-focus: rgba(255, 255, 255, 0.4);
+  --ck-surface: rgba(255, 255, 255, 0.045);
+  --ck-surface-base: rgba(255, 255, 255, 0.03);
+  --ck-surface-panel: rgba(255, 255, 255, 0.045);
+  --ck-surface-strong: rgba(255, 255, 255, 0.07);
+  --ck-surface-raised: rgba(255, 255, 255, 0.06);
+  --ck-surface-high: #202020;
+  --ck-surface-overlay: #161616;
+  --ck-surface-protected: #161616;
+  --ck-glass-stroke: rgba(255, 255, 255, 0.075);
+  --ck-surface-dark-strong: #f0f0ee;
+  --ck-surface-dark-soft: #d6d6d2;
+  --ck-rim: rgba(255, 255, 255, 0.075);
+  --ck-well: rgba(255, 255, 255, 0.065);
+  --ck-seg-pill: #2a2a2a;
+  --ck-primary: #f0f0ee;
+  --ck-primary-hover: #ffffff;
+  --ck-primary-ink: #121212;
+  --ck-primary-soft: rgba(255, 255, 255, 0.08);
+  --ck-primary-glow: rgba(255, 255, 255, 0.14);
+  --ck-accent: #c2c2bd;
+  --ck-accent-strong: #f0f0ee;
+  --ck-accent-soft: rgba(255, 255, 255, 0.08);
+  --ck-accent-glow: 0 0 0 4px rgba(255, 255, 255, 0.1);
+  --ck-success: #6cc4a4;
+  --ck-success-soft: rgba(108, 196, 164, 0.14);
+  --ck-warning: #e0b25a;
+  --ck-warning-soft: rgba(224, 178, 90, 0.14);
+  --ck-danger: #ec8a74;
+  --ck-danger-soft: rgba(236, 138, 116, 0.14);
+  --ck-info: #8fb3c9;
+  --ck-info-soft: rgba(143, 179, 201, 0.14);
+  --ck-focus: #f0f0ee;
+  --ck-shadow-sm: 0 12px 28px -20px rgba(0, 0, 0, 0.7);
+  --ck-shadow: 0 22px 44px -28px rgba(0, 0, 0, 0.7);
+  --ck-shadow-lg: 0 24px 60px -18px rgba(0, 0, 0, 0.75);
+  --ck-scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --ck-scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
+  --page-gradient:
+    radial-gradient(62vmax 62vmax at 0% 0%, rgba(255, 255, 255, 0.05), transparent 70%),
+    radial-gradient(70vmax 70vmax at 100% 100%, rgba(255, 255, 255, 0.025), transparent 70%),
+    #0b0b0b;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ck-surface--cockpit:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ck-bg: #0b0b0b;
+    --ck-surface-body: #0b0b0b;
+    --ck-text: #ededeb;
+    --ck-text-soft: #b4b4af;
+    --ck-text-muted: #8e8e89;
+    --ck-text-inverse: #121212;
+    --ck-border: rgba(255, 255, 255, 0.08);
+    --ck-border-strong: rgba(255, 255, 255, 0.15);
+    --ck-border-focus: rgba(255, 255, 255, 0.4);
+    --ck-surface: rgba(255, 255, 255, 0.045);
+    --ck-surface-base: rgba(255, 255, 255, 0.03);
+    --ck-surface-panel: rgba(255, 255, 255, 0.045);
+    --ck-surface-strong: rgba(255, 255, 255, 0.07);
+    --ck-surface-raised: rgba(255, 255, 255, 0.06);
+    --ck-surface-high: #202020;
+    --ck-surface-overlay: #161616;
+    --ck-surface-protected: #161616;
+    --ck-glass-stroke: rgba(255, 255, 255, 0.075);
+    --ck-surface-dark-strong: #f0f0ee;
+    --ck-surface-dark-soft: #d6d6d2;
+    --ck-rim: rgba(255, 255, 255, 0.075);
+    --ck-well: rgba(255, 255, 255, 0.065);
+    --ck-seg-pill: #2a2a2a;
+    --ck-primary: #f0f0ee;
+    --ck-primary-hover: #ffffff;
+    --ck-primary-ink: #121212;
+    --ck-primary-soft: rgba(255, 255, 255, 0.08);
+    --ck-primary-glow: rgba(255, 255, 255, 0.14);
+    --ck-accent: #c2c2bd;
+    --ck-accent-strong: #f0f0ee;
+    --ck-accent-soft: rgba(255, 255, 255, 0.08);
+    --ck-accent-glow: 0 0 0 4px rgba(255, 255, 255, 0.1);
+    --ck-success: #6cc4a4;
+    --ck-success-soft: rgba(108, 196, 164, 0.14);
+    --ck-warning: #e0b25a;
+    --ck-warning-soft: rgba(224, 178, 90, 0.14);
+    --ck-danger: #ec8a74;
+    --ck-danger-soft: rgba(236, 138, 116, 0.14);
+    --ck-info: #8fb3c9;
+    --ck-info-soft: rgba(143, 179, 201, 0.14);
+    --ck-focus: #f0f0ee;
+    --ck-shadow-sm: 0 12px 28px -20px rgba(0, 0, 0, 0.7);
+    --ck-shadow: 0 22px 44px -28px rgba(0, 0, 0, 0.7);
+    --ck-shadow-lg: 0 24px 60px -18px rgba(0, 0, 0, 0.75);
+    --ck-scrollbar-thumb: rgba(255, 255, 255, 0.14);
+    --ck-scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
+    --page-gradient:
+      radial-gradient(62vmax 62vmax at 0% 0%, rgba(255, 255, 255, 0.05), transparent 70%),
+      radial-gradient(70vmax 70vmax at 100% 100%, rgba(255, 255, 255, 0.025), transparent 70%),
+      #0b0b0b;
+  }
+}
+
+/* ---- Type and field ---- */
+.ck-surface--cockpit,
+.ck-surface--cockpit.ck-shell {
+  font-family: var(--ck-font-body);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  background: var(--page-gradient);
+}
+.ck-surface--cockpit :is(h1, h2, h3, h4, h5, h6, .ck-brand__name, .ck-page-header__title, .ck-stat__value, .ck-card__title) {
+  font-family: var(--ck-font-body);
+}
+.ck-surface--cockpit .ck-icon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.ck-surface--cockpit .ck-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ck-surface--cockpit .ck-content::-webkit-scrollbar-thumb,
+.ck-surface--cockpit .ck-nav::-webkit-scrollbar-thumb,
+.ck-surface--cockpit .ck-sidebar::-webkit-scrollbar-thumb {
+  background: var(--ck-scrollbar-thumb);
+  background-clip: padding-box;
+}
+
+/* ---- Shell: floating panes on the field ---- */
+.ck-surface--cockpit.ck-shell {
+  column-gap: 12px;
+  padding: 0 12px 12px;
+}
+.ck-surface--cockpit .ck-main {
+  background: transparent;
+}
+.ck-surface--cockpit .ck-content {
+  padding-top: 8px;
+  padding-bottom: 48px;
+}
+
+.ck-surface--cockpit .ck-appbar,
+.ck-surface--cockpit .ck-appbar--admin {
+  gap: 16px;
+  padding: 0 4px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: ck-c-fade 0.6s var(--ck-calm) backwards;
+}
+.ck-surface--cockpit .ck-appbar .ck-brand {
+  gap: 10px;
+  height: auto;
+  padding: 0 8px 0 4px;
+  border: 0;
+}
+.ck-surface--cockpit .ck-brand__mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--ck-primary);
+  color: var(--ck-primary-ink);
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.5);
+}
+.ck-surface--cockpit .ck-brand__name {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.ck-surface--cockpit .ck-topnav {
+  flex: 0 1 auto;
+  height: 48px;
+  margin: 0 auto;
+  padding: 5px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--ck-surface-panel);
+  border: 1px solid var(--ck-rim);
+  box-shadow: var(--ck-shadow);
+  backdrop-filter: var(--ck-pane-blur);
+  -webkit-backdrop-filter: var(--ck-pane-blur);
+}
+.ck-surface--cockpit .ck-topnav__item {
+  height: 38px;
+  padding: 0 16px;
+  gap: 8px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ck-text-soft);
+  transition: background 0.35s var(--ck-calm), color 0.35s var(--ck-calm);
+}
+.ck-surface--cockpit .ck-topnav__item:not(.is-active):hover {
+  background: var(--ck-well);
+  color: var(--ck-text);
+}
+.ck-surface--cockpit .ck-topnav__item.is-active {
+  background: var(--ck-primary);
+  color: var(--ck-primary-ink);
+  animation: ck-c-pill 0.5s var(--ck-expo);
+}
+
+.ck-surface--cockpit .ck-appbar__actions {
+  gap: 8px;
+}
+.ck-surface--cockpit .ck-iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--ck-rim);
+  background: var(--ck-surface-panel);
+  color: var(--ck-text-soft);
+  box-shadow: var(--ck-shadow);
+  backdrop-filter: var(--ck-pane-blur);
+  -webkit-backdrop-filter: var(--ck-pane-blur);
+  cursor: pointer;
+  transition: color 0.25s var(--ck-calm), transform 0.5s var(--ck-expo);
+}
+.ck-surface--cockpit .ck-iconbtn:hover {
+  color: var(--ck-text);
+}
+.ck-surface--cockpit .ck-iconbtn:active {
+  transform: scale(0.94);
+}
+.ck-surface--cockpit .ck-iconbtn--sm {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.ck-surface--cockpit .ck-iconbtn--sm:hover {
+  background: var(--ck-well);
+}
+.ck-surface--cockpit .ck-user-pill {
+  gap: 10px;
+  height: 48px;
+  padding: 5px 5px 5px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--ck-rim);
+  background: var(--ck-surface-panel);
+  box-shadow: var(--ck-shadow);
+  backdrop-filter: var(--ck-pane-blur);
+  -webkit-backdrop-filter: var(--ck-pane-blur);
+}
+.ck-surface--cockpit .ck-user-pill__avatar {
+  width: 36px;
+  height: 36px;
+  background: var(--ck-primary);
+  color: var(--ck-primary-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ck-surface--cockpit .ck-user-pill__info {
+  max-width: 180px;
+}
+.ck-surface--cockpit .ck-user-pill__email {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ck-surface--cockpit .ck-user-pill__role {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+/* Side panes */
+.ck-surface--cockpit .ck-sidebar,
+.ck-surface--cockpit .ck-panel-right {
+  padding: 8px;
+  border: 1px solid var(--ck-rim);
+  border-radius: 22px;
+  background: var(--ck-surface-panel);
+  box-shadow: var(--ck-shadow);
+  backdrop-filter: var(--ck-pane-blur);
+  -webkit-backdrop-filter: var(--ck-pane-blur);
+  animation: ck-c-rise 0.8s var(--ck-expo) 0.05s backwards;
+}
+.ck-surface--cockpit .ck-panel-right {
+  animation-delay: 0.12s;
+}
+.ck-surface--cockpit .ck-workspace {
+  display: grid;
+  gap: 6px;
+  padding: 8px 8px 12px;
+  border-bottom: 1px solid var(--ck-border);
+}
+.ck-surface--cockpit .ck-workspace__label,
+.ck-surface--cockpit .ck-nav__group-label,
+.ck-surface--cockpit .ck-panel-section__label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ck-text-muted);
+}
+.ck-surface--cockpit .ck-workspace__select,
+.ck-surface--cockpit .ck-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888884' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  padding-right: 36px;
+}
+.ck-surface--cockpit .ck-workspace__select {
+  height: 40px;
+  padding: 0 36px 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ck-border);
+  background-color: var(--ck-surface-raised);
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.ck-surface--cockpit .ck-nav {
+  padding: 12px 0 8px;
+}
+.ck-surface--cockpit .ck-nav__group {
+  margin-bottom: 20px;
+}
+.ck-surface--cockpit .ck-nav__group-label {
+  padding: 0 12px 8px;
+}
+.ck-surface--cockpit .ck-nav__item {
+  width: 100%;
+  height: 38px;
+  margin: 0 0 2px;
+  padding: 0 12px;
+  gap: 10px;
+  border-radius: 12px;
+  border: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ck-text-soft);
+  background: transparent;
+  box-shadow: none;
+  transition: background 0.3s var(--ck-calm), color 0.3s var(--ck-calm);
+  animation: ck-c-slide 0.6s var(--ck-expo) backwards;
+}
+.ck-surface--cockpit .ck-nav__item:nth-child(3) { animation-delay: 0.04s; }
+.ck-surface--cockpit .ck-nav__item:nth-child(4) { animation-delay: 0.08s; }
+.ck-surface--cockpit .ck-nav__item:nth-child(5) { animation-delay: 0.12s; }
+.ck-surface--cockpit .ck-nav__item .ck-icon {
+  opacity: 0.85;
+}
+.ck-surface--cockpit .ck-nav__item:hover {
+  background: var(--ck-well);
+  color: var(--ck-text);
+  border: 0;
+}
+.ck-surface--cockpit .ck-nav__item.is-active {
+  background: var(--ck-primary);
+  color: var(--ck-primary-ink);
+  box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.55);
+}
+.ck-surface--cockpit .ck-nav__item.is-active::before {
+  content: none;
+}
+.ck-surface--cockpit .ck-nav__badge {
+  min-width: 20px;
+  height: 20px;
+  background: var(--ck-danger);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.ck-surface--cockpit .ck-panel-section {
+  padding: 12px 12px 14px;
+  border-bottom: 1px solid var(--ck-border);
+}
+.ck-surface--cockpit .ck-panel-section:last-child {
+  border-bottom: 0;
+}
+.ck-surface--cockpit .ck-panel-section__label {
+  margin-bottom: 6px;
+}
+.ck-surface--cockpit .ck-panel-section__value {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ck-surface--cockpit .ck-panel-section__sub {
+  font-size: 12.5px;
+}
+.ck-surface--cockpit .ck-panel-quick {
+  gap: 2px;
+  margin: 4px -4px 0;
+}
+.ck-surface--cockpit .ck-panel-quick__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ck-text-soft);
+  transition: background 0.3s var(--ck-calm), color 0.3s var(--ck-calm);
+}
+.ck-surface--cockpit .ck-panel-quick__item:hover {
+  background: var(--ck-well);
+  color: var(--ck-text);
+}
+.ck-surface--cockpit .ck-panel-quick__go {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  opacity: 0;
+  transform: translate(-4px, 4px);
+  transition: opacity 0.3s var(--ck-calm), transform 0.45s var(--ck-expo);
+}
+.ck-surface--cockpit .ck-panel-quick__item:hover .ck-panel-quick__go {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- Page header ---- */
+.ck-surface--cockpit .ck-page-header {
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.ck-surface--cockpit .ck-page-header__title {
+  margin: 0 0 6px;
+  font-size: clamp(28px, 2.6vw, 40px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+.ck-surface--cockpit .ck-page-header__sub {
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+/* ---- Panes: cards, stats, tables, toolbars ---- */
+.ck-surface--cockpit :is(.ck-card, .ck-stat, .ck-table-wrap, .ck-toolbar) {
+  background: var(--ck-surface-panel);
+  border: 1px solid var(--ck-rim);
+  border-radius: 22px;
+  box-shadow: var(--ck-shadow);
+  backdrop-filter: var(--ck-pane-blur);
+  -webkit-backdrop-filter: var(--ck-pane-blur);
+}
+.ck-surface--cockpit .ck-card {
+  padding: 22px;
+}
+.ck-surface--cockpit .ck-card--compact {
+  padding: 16px 18px;
+}
+.ck-surface--cockpit .ck-card--flat {
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.ck-surface--cockpit .ck-card :is(.ck-card, .ck-table-wrap, .ck-stat) {
+  background: var(--ck-surface-raised);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: var(--ck-border);
+  border-radius: 16px;
+}
+.ck-surface--cockpit .ck-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ck-surface--cockpit .ck-card__sub {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ck-surface--cockpit .ck-stats {
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.ck-surface--cockpit .ck-stat {
+  padding: 18px 20px 20px;
+  transition: transform 0.6s var(--ck-expo), box-shadow 0.6s var(--ck-expo);
+}
+.ck-surface--cockpit .ck-stat:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--ck-shadow-lg);
+}
+.ck-surface--cockpit .ck-stat__label {
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ck-text-soft);
+}
+.ck-surface--cockpit .ck-stat__value {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.ck-surface--cockpit .ck-stat__delta {
+  font-weight: 500;
+}
+
+.ck-surface--cockpit .ck-table {
+  font-size: 13.5px;
+}
+.ck-surface--cockpit .ck-table th {
+  padding: 14px 16px 10px;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ck-text-muted);
+  border-bottom: 1px solid var(--ck-border);
+}
+.ck-surface--cockpit .ck-table td {
+  padding: 13px 16px;
+  color: var(--ck-text-soft);
+  border-bottom: 1px solid var(--ck-border);
+  vertical-align: middle;
+  transition: background 0.2s var(--ck-calm);
+}
+.ck-surface--cockpit .ck-table tr:hover td {
+  background: var(--ck-well);
+}
+.ck-surface--cockpit .ck-table__cell--strong {
+  color: var(--ck-text);
+}
+
+.ck-surface--cockpit .ck-toolbar {
+  gap: 8px;
+  padding: 8px;
+  border-radius: 18px;
+}
+
+/* ---- Badges ---- */
+.ck-surface--cockpit .ck-badge {
+  width: fit-content;
+  max-width: 100%;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.ck-surface--cockpit .ck-badge--default {
+  background: var(--ck-well);
+  color: var(--ck-text-soft);
+  border: 0;
+}
+.ck-surface--cockpit .ck-badge--accent {
+  background: var(--ck-primary);
+  color: var(--ck-primary-ink);
+}
+
+/* ---- Buttons ---- */
+.ck-surface--cockpit .ck-btn {
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  gap: 8px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  box-shadow: none;
+  transition:
+    background 0.25s var(--ck-calm),
+    color 0.25s var(--ck-calm),
+    border-color 0.25s var(--ck-calm),
+    box-shadow 0.4s var(--ck-expo),
+    transform 0.5s var(--ck-expo);
+}
+.ck-surface--cockpit .ck-btn:hover {
+  transform: translateY(-1px);
+}
+.ck-surface--cockpit .ck-btn:active {
+  transform: scale(0.97);
+}
+.ck-surface--cockpit .ck-btn:disabled {
+  transform: none;
+  filter: none;
+  opacity: 0.45;
+}
+.ck-surface--cockpit .ck-btn--primary {
+  background: var(--ck-primary);
+  color: var(--ck-primary-ink);
+  border: 0;
+}
+.ck-surface--cockpit .ck-btn--primary:hover {
+  background: var(--ck-primary-hover);
+  box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.6);
+}
+.ck-surface--cockpit .ck-btn--secondary {
+  background: var(--ck-surface-raised);
+  color: var(--ck-text);
+  border: 1px solid var(--ck-border);
+  box-shadow: var(--ck-shadow-sm);
+}
+.ck-surface--cockpit .ck-btn--secondary:hover {
+  background: var(--ck-surface-high);
+  border-color: var(--ck-border-strong);
+}
+.ck-surface--cockpit .ck-btn--ghost {
+  background: transparent;
+  color: var(--ck-text-soft);
+  border: 1px solid transparent;
+}
+.ck-surface--cockpit .ck-btn--ghost:hover {
+  background: var(--ck-well);
+  color: var(--ck-text);
+  border-color: transparent;
+}
+.ck-surface--cockpit .ck-btn--danger {
+  background: var(--ck-danger-soft);
+  color: var(--ck-danger);
+  border: 0;
+}
+.ck-surface--cockpit .ck-btn--danger:hover {
+  background: var(--ck-danger);
+  color: #fff;
+}
+.ck-surface--cockpit .ck-btn--sm {
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 12.5px;
+}
+.ck-surface--cockpit .ck-btn--icon {
+  min-width: 40px;
+  padding: 0;
+}
+.ck-surface--cockpit .ck-btn--sm.ck-btn--icon,
+.ck-surface--cockpit .ck-btn--sm:has(> .ck-icon:only-child) {
+  min-width: 32px;
+  padding: 0;
+}
+
+/* ---- Forms ---- */
+.ck-surface--cockpit .ck-field label,
+.ck-surface--cockpit .ck-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ck-text-soft);
+}
+.ck-surface--cockpit :is(.ck-input, .ck-select, .ck-textarea) {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ck-border-strong);
+  background-color: var(--ck-surface-raised);
+  color: var(--ck-text);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: border-color 0.2s var(--ck-calm), box-shadow 0.3s var(--ck-expo), background-color 0.2s var(--ck-calm);
+}
+.ck-surface--cockpit .ck-select {
+  padding-right: 36px;
+}
+.ck-surface--cockpit .ck-textarea {
+  min-height: 100px;
+}
+.ck-surface--cockpit :is(.ck-input, .ck-select, .ck-textarea):hover {
+  border-color: var(--ck-border-focus);
+}
+.ck-surface--cockpit :is(.ck-input, .ck-select, .ck-textarea):focus {
+  border-color: var(--ck-text);
+  background-color: var(--ck-surface-high);
+  box-shadow: 0 0 0 4px var(--ck-well);
+}
+.ck-surface--cockpit :is(.ck-input, .ck-textarea)::placeholder {
+  color: var(--ck-text-muted);
+}
+.ck-surface--cockpit .ck-check-row {
+  border-radius: 14px;
+  background: var(--ck-surface-raised);
+}
+.ck-surface--cockpit .ck-checkbox {
+  accent-color: var(--ck-primary);
+}
+
+/* ---- Segmented tabs ---- */
+.ck-surface--cockpit .ck-tabs {
+  gap: 2px;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ck-well);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.ck-surface--cockpit .ck-tab {
+  min-height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ck-text-muted);
+  transition: background 0.3s var(--ck-calm), color 0.3s var(--ck-calm), box-shadow 0.3s var(--ck-calm);
+}
+.ck-surface--cockpit .ck-tab:hover {
+  color: var(--ck-text);
+}
+.ck-surface--cockpit .ck-tab.is-active {
+  background: var(--ck-seg-pill);
+  color: var(--ck-text);
+  border: 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 6px 14px -8px rgba(0, 0, 0, 0.3);
+  animation: ck-c-pill 0.45s var(--ck-expo);
+}
+
+/* ---- Empty, alerts, code, skeleton ---- */
+.ck-surface--cockpit .ck-empty {
+  gap: 10px;
+  padding: 48px 24px;
+}
+.ck-surface--cockpit .ck-empty__icon {
+  width: 28px;
+  height: 28px;
+  opacity: 0.55;
+  color: var(--ck-text-muted);
+}
+.ck-surface--cockpit .ck-empty__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ck-text);
+}
+.ck-surface--cockpit .ck-alert {
+  border-radius: 14px;
+  font-weight: 500;
+  animation: ck-c-rise 0.5s var(--ck-expo) backwards;
+}
+.ck-surface--cockpit .ck-code {
+  border: 0;
+  border-radius: 14px;
+  background: var(--ck-well);
+}
+.ck-surface--cockpit .ck-skeleton {
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--ck-well) 25%, var(--ck-surface-high) 50%, var(--ck-well) 75%);
+  background-size: 200% 100%;
+}
+.ck-surface--cockpit :is(.ck-nav-card, .ck-card-link) {
+  transition: transform 0.6s var(--ck-expo), box-shadow 0.6s var(--ck-expo), border-color 0.3s var(--ck-calm);
+}
+.ck-surface--cockpit :is(.ck-nav-card, .ck-card-link):hover {
+  transform: translateY(-2px);
+  border-color: var(--ck-border-strong);
+  box-shadow: var(--ck-shadow-lg);
+}
+
+/* ---- Page entrance: sections rise in order ---- */
+.ck-surface--cockpit .ck-content:not(.ck-dash) > * {
+  animation: ck-c-rise 0.8s var(--ck-expo) backwards;
+}
+.ck-surface--cockpit .ck-content:not(.ck-dash) > :nth-child(2) { animation-delay: 0.06s; }
+.ck-surface--cockpit .ck-content:not(.ck-dash) > :nth-child(3) { animation-delay: 0.12s; }
+.ck-surface--cockpit .ck-content:not(.ck-dash) > :nth-child(4) { animation-delay: 0.18s; }
+.ck-surface--cockpit .ck-content:not(.ck-dash) > :nth-child(n + 5) { animation-delay: 0.24s; }
+.ck-surface--cockpit .ck-stats > .ck-stat:nth-child(2) { animation: ck-c-rise 0.8s var(--ck-expo) 0.1s backwards; }
+.ck-surface--cockpit .ck-stats > .ck-stat:nth-child(3) { animation: ck-c-rise 0.8s var(--ck-expo) 0.16s backwards; }
+.ck-surface--cockpit .ck-stats > .ck-stat:nth-child(4) { animation: ck-c-rise 0.8s var(--ck-expo) 0.22s backwards; }
+
+@keyframes ck-c-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ck-c-slide {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ck-c-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ck-c-pill {
+  from { transform: scale(0.92); opacity: 0.5; }
+  to { transform: none; opacity: 1; }
+}
+
+.ck-surface--cockpit .ck-modal-backdrop {
+  background: rgba(10, 10, 10, 0.32);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: ck-c-fade 0.3s var(--ck-calm);
+}
+.ck-surface--cockpit .ck-modal,
+.ck-surface--cockpit .ck-modal.ck-card {
+  background: var(--ck-surface-overlay);
+  box-shadow: var(--ck-shadow-lg);
+  animation: ck-c-pill 0.45s var(--ck-expo);
+}
+
+/* ---- Small screens ---- */
+@media (max-width: 1024px) {
+  .ck-surface--cockpit .ck-user-pill__info { display: none; }
+}
+@media (max-width: 768px) {
+  .ck-surface--cockpit.ck-shell { padding: 0 8px 8px; }
+  .ck-surface--cockpit .ck-appbar { padding: 8px 4px; row-gap: 8px; }
+  .ck-surface--cockpit .ck-topnav { width: 100%; justify-content: flex-start; }
+  .ck-surface--cockpit .ck-topnav__item { padding: 0 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ck-surface--cockpit *,
+  .ck-surface--cockpit *::before,
+  .ck-surface--cockpit *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

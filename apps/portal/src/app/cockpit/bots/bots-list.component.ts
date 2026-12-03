@@ -4,11 +4,12 @@ import { FormsModule } from "@angular/forms";
 import { CockpitStore } from "../cockpit-store.service";
 import { PortalApiService } from "../../core/portal-api.service";
 import { Project } from "../../core/models";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-bots-list",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkIconComponent, RouterModule, FormsModule],
   template: `
     <div class="ck-content">
       <div class="ck-page-header">
@@ -84,7 +85,7 @@ import { Project } from "../../core/models";
                         Edit
                       </a>
                       <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="copySnippet(bot.projectKey)">
-                        {{ copiedKey === bot.projectKey ? '✓ Copied' : 'Snippet' }}
+                        {{ copiedKey === bot.projectKey ? 'Copied' : 'Snippet' }}
                       </button>
                     </div>
                   </td>
@@ -96,7 +97,7 @@ import { Project } from "../../core/models";
       } @else {
         <div class="ck-card">
           <div class="ck-empty">
-            <div class="ck-empty__icon">◈</div>
+            <ck-icon class="ck-empty__icon" name="bots" />
             <p class="ck-empty__title">{{ searchQuery ? 'No results found' : 'No bots yet' }}</p>
             <p class="ck-empty__sub">
               {{ searchQuery ? 'Try a different search term.' : 'Create your first AI assistant to deploy on your website.' }}

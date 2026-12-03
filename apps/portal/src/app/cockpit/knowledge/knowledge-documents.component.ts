@@ -4,11 +4,13 @@ import { FormsModule } from "@angular/forms";
 import { CockpitStore } from "../cockpit-store.service";
 import { PortalApiService } from "../../core/portal-api.service";
 import { DocumentItem } from "../../core/models";
+import { DatePipe } from "@angular/common";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-knowledge-documents",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkIconComponent, DatePipe, RouterModule, FormsModule],
   template: `
     <div class="ck-content">
       <div class="ck-page-header">
@@ -93,7 +95,7 @@ import { DocumentItem } from "../../core/models";
       } @else {
         <div class="ck-card">
           <div class="ck-empty">
-            <div class="ck-empty__icon">≡</div>
+            <ck-icon class="ck-empty__icon" name="documents" />
             <p class="ck-empty__title">{{ searchQuery ? 'No documents found' : 'No documents indexed' }}</p>
             <p class="ck-empty__sub">
               {{ searchQuery ? 'Try a different search term.' : 'Add a knowledge source and run an ingestion job to index documents.' }}

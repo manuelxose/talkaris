@@ -4,11 +4,12 @@ import { ActivatedRoute, RouterModule } from "@angular/router";
 import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { CockpitStore } from "../cockpit-store.service";
 import { PortalApiService } from "../../core/portal-api.service";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-bot-test",
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CkIconComponent, CommonModule, RouterModule],
   template: `
     <div class="ck-content">
       <div class="ck-page-header">
@@ -33,7 +34,7 @@ import { PortalApiService } from "../../core/portal-api.service";
       @if (!runtimeUrl && !loading) {
         <div class="ck-card">
           <div class="ck-empty">
-            <div class="ck-empty__icon">◎</div>
+            <ck-icon class="ck-empty__icon" name="conversations" />
             <p class="ck-empty__title">Runtime unavailable</p>
             <p class="ck-empty__sub">This bot could not be loaded for playground testing.</p>
           </div>

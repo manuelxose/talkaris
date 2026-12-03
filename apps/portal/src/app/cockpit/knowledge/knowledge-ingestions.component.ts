@@ -4,11 +4,13 @@ import { FormsModule } from "@angular/forms";
 import { CockpitStore } from "../cockpit-store.service";
 import { PortalApiService } from "../../core/portal-api.service";
 import { IngestionItem, Project } from "../../core/models";
+import { DatePipe } from "@angular/common";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-knowledge-ingestions",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkIconComponent, DatePipe, RouterModule, FormsModule],
   template: `
     <div class="ck-content">
       <div class="ck-page-header">
@@ -17,7 +19,7 @@ import { IngestionItem, Project } from "../../core/models";
           <p class="ck-page-header__sub">Knowledge sync history and queue status</p>
         </div>
         <div class="ck-page-header__actions">
-          <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="refresh()">↻ Refresh</button>
+          <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="refresh()">Refresh</button>
         </div>
       </div>
 
@@ -63,7 +65,7 @@ import { IngestionItem, Project } from "../../core/models";
                       <td>
                         <span class="ck-badge" [class]="statusBadge(job.status)">
                           @if (job.status === 'running') {
-                            <span class="ck-auto-161">↻</span>
+                            <ck-icon class="ck-auto-161" name="refresh" />
                           } @else {
                             <span class="ck-dot"></span>
                           }
@@ -82,7 +84,7 @@ import { IngestionItem, Project } from "../../core/models";
           } @else {
             <div class="ck-card">
               <div class="ck-empty">
-                <div class="ck-empty__icon">↻</div>
+                <ck-icon class="ck-empty__icon" name="refresh" />
                 <p class="ck-empty__title">No jobs found</p>
                 <p class="ck-empty__sub">Queue an ingestion job to sync your knowledge sources.</p>
               </div>
@@ -112,7 +114,7 @@ import { IngestionItem, Project } from "../../core/models";
               <input class="ck-input" [(ngModel)]="queueForm.sourceKey" placeholder="public-web" />
             </div>
             <button class="ck-btn ck-btn--primary ck-auto-034" (click)="queue()" [disabled]="queuing">
-              {{ queuing ? 'Queuing…' : '↻ Queue Job' }}
+              {{ queuing ? 'Queuing…' : 'Queue job' }}
             </button>
           </div>
 
