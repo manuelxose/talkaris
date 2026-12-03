@@ -1,14 +1,18 @@
 import { Component, OnInit, effect } from "@angular/core";
+import { DatePipe } from "@angular/common";
 import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
 import { PortalApiService } from "../../core/portal-api.service";
 import { SessionStore } from "../../core/session.store";
-import { Project, IngestionItem, SatisfactionStats } from "../../core/models";
+import { Project, IngestionItem, SatisfactionStats, AnalyticsTrends } from "../../core/models";
+import {
+  DayPoint, GAUGE_ARC, GAUGE_TICKS, HeatCell, gaugePoint, heatWeeks, niceMax, shortDate, sparkPath, weekTotals,
+} from "./dashboard-charts";
 
 @Component({
   selector: "app-dashboard",
   standalone: true,
-  imports: [RouterModule],
+  imports: [RouterModule, DatePipe],
   template: `
     <div class="ck-content">
       <!-- Page header -->
@@ -26,45 +30,211 @@ import { Project, IngestionItem, SatisfactionStats } from "../../core/models";
         </div>
       </div>
 
-      <!-- Stats row -->
-      <div class="ck-stats">
-        <div class="ck-stat">
-          <div class="ck-stat__label">Active Bots</div>
-          <div class="ck-stat__value">{{ overview?.stats?.['projects'] ?? '—' }}</div>
-          <div class="ck-stat__delta">Deployed projects</div>
-        </div>
-        <div class="ck-stat">
-          <div class="ck-stat__label">Conversations</div>
-          <div class="ck-stat__value">{{ overview?.stats?.['conversations'] ?? '—' }}</div>
-          <div class="ck-stat__delta">All time</div>
-        </div>
-        <div class="ck-stat">
-          <div class="ck-stat__label">Knowledge Sources</div>
-          <div class="ck-stat__value">{{ overview?.stats?.['sources'] ?? '—' }}</div>
-          <div class="ck-stat__delta">Connected</div>
-        </div>
-        <div class="ck-stat">
-          <div class="ck-stat__label">Ingestion Jobs</div>
-          <div class="ck-stat__value">{{ recentJobs.length }}</div>
-          <div class="ck-stat__delta">Recent activity</div>
-        </div>
-        @if (csat) {
-          <div class="ck-stat">
-            <div class="ck-stat__label">Avg CSAT</div>
-            <div
-              class="ck-stat__value"
-              [class.ck-score--success]="csat.avg >= 4"
-              [class.ck-score--warning]="csat.avg >= 3 && csat.avg < 4"
-              [class.ck-score--danger]="csat.avg < 3"
-            >{{ csat.avg.toFixed(1) }} ★</div>
-            <div class="ck-stat__delta">{{ csat.total }} ratings</div>
+      <!-- Key figures -->
+      <section class="ck-kpis" aria-label="Key figures">
+        <article class="ck-kpi ck-kpi--sky">
+          <h2 class="ck-kpi__label">Messages, 30 days</h2>
+          <div class="ck-kpi__body">
+            <div>
+              <p class="ck-kpi__value">{{ trends ? fmt(totalMessages) : '—' }}</p>
+              <p class="ck-kpi__sub">{{ overview?.stats?.['projects'] ?? 0 }} active bots</p>
+            </div>
+            @if (weeks.length) {
+              <svg class="ck-kpi__chart" viewBox="0 0 84 44" aria-hidden="true">
+                @for (w of weeks; track $index; let i = $index; let last = $last) {
+                  <rect class="ck-kpi__well" [attr.x]="i * 21 + 4" y="0" width="13" height="44" rx="5" />
+                  <rect [class]="last ? 'ck-kpi__bar ck-kpi__bar--on' : 'ck-kpi__bar'" [attr.x]="i * 21 + 4"
+                        [attr.y]="44 - barH(w, weekMax, 44)" width="13" [attr.height]="barH(w, weekMax, 44)" rx="5" />
+                }
+              </svg>
+            }
           </div>
-        }
-      </div>
+          <a class="ck-kpi__more" routerLink="/app/analytics">See analytics</a>
+        </article>
 
-      <div class="ck-grid-two">
+        <article class="ck-kpi ck-kpi--mint">
+          <h2 class="ck-kpi__label">Conversations</h2>
+          <div class="ck-kpi__body">
+            <div>
+              <p class="ck-kpi__value">{{ fmt(overview?.stats?.['conversations']) }}</p>
+              <p class="ck-kpi__sub">All time</p>
+            </div>
+            @if (spark) {
+              <svg class="ck-kpi__chart" viewBox="0 0 84 40" aria-hidden="true">
+                <path class="ck-kpi__spark" [attr.d]="spark" />
+              </svg>
+            }
+          </div>
+          <a class="ck-kpi__more" routerLink="/app/conversations">See conversations</a>
+        </article>
+
+        <article class="ck-kpi ck-kpi--lemon">
+          <h2 class="ck-kpi__label">Knowledge sources</h2>
+          <div class="ck-kpi__body">
+            <div>
+              <p class="ck-kpi__value">{{ fmt(overview?.stats?.['sources']) }}</p>
+              <p class="ck-kpi__sub">{{ recentJobs.length }} recent syncs</p>
+            </div>
+            @if (recentJobs.length) {
+              <svg class="ck-kpi__chart ck-kpi__chart--ring" viewBox="0 0 44 44" role="img"
+                   [attr.aria-label]="syncShare + '% of recent syncs succeeded'">
+                <circle class="ck-kpi__ring-track" cx="22" cy="22" r="17" />
+                <circle class="ck-kpi__ring" cx="22" cy="22" r="17" pathLength="100"
+                        [attr.stroke-dasharray]="syncShare + ' 200'" />
+                <text class="ck-kpi__ring-text" x="22" y="22">{{ syncShare }}%</text>
+              </svg>
+            }
+          </div>
+          <a class="ck-kpi__more" routerLink="/app/knowledge/ingestions">See syncs</a>
+        </article>
+
+        <article class="ck-kpi ck-kpi--coral">
+          <h2 class="ck-kpi__label">Avg CSAT</h2>
+          <div class="ck-kpi__body">
+            <div>
+              <p class="ck-kpi__value">{{ csat ? csat.avg.toFixed(1) + ' / 5' : '—' }}</p>
+              <p class="ck-kpi__sub">{{ csat ? csat.total + ' ratings' : 'No ratings yet' }}</p>
+            </div>
+            @if (csat) {
+              <svg class="ck-kpi__chart" viewBox="0 0 84 44" aria-hidden="true">
+                @for (n of csatDist; track $index; let i = $index; let last = $last) {
+                  <rect class="ck-kpi__well" [attr.x]="i * 16 + 6" y="0" width="8" height="44" rx="3" />
+                  <rect [class]="last ? 'ck-kpi__bar ck-kpi__bar--on' : 'ck-kpi__bar'" [attr.x]="i * 16 + 6"
+                        [attr.y]="44 - barH(n, csatMax, 44)" width="8" [attr.height]="barH(n, csatMax, 44)" rx="3" />
+                }
+              </svg>
+            }
+          </div>
+          <a class="ck-kpi__more" routerLink="/app/analytics">See feedback</a>
+        </article>
+      </section>
+
+      <div class="ck-dash-grid">
+        <!-- Resolution gauge -->
+        <section class="ck-card ck-dash-gauge" aria-label="Resolution score">
+          <div class="ck-card__header">
+            <div>
+              <p class="ck-card__title">Resolution score</p>
+              <p class="ck-card__sub">Conversations solved without a human, 30 days</p>
+            </div>
+          </div>
+          @if (trends?.resolutionRate != null) {
+            <div class="ck-gauge">
+              <svg viewBox="0 0 240 136" role="img" [attr.aria-label]="'Resolution rate ' + resolution + '%'">
+                <defs>
+                  <linearGradient id="ck-gauge-grad" x1="0" x2="1" y1="0" y2="0">
+                    <stop offset="0" class="ck-gauge__stop-a" />
+                    <stop offset="1" class="ck-gauge__stop-b" />
+                  </linearGradient>
+                </defs>
+                @for (t of ticks; track $index) {
+                  <line [class]="t.at <= resolution ? 'ck-gauge__tick is-lit' : 'ck-gauge__tick'"
+                        [attr.x1]="t.x1" [attr.y1]="t.y1" [attr.x2]="t.x2" [attr.y2]="t.y2" />
+                }
+                <path class="ck-gauge__track" [attr.d]="arc" />
+                <path class="ck-gauge__value" [attr.d]="arc" pathLength="100" [attr.stroke-dasharray]="resolution + ' 200'" />
+                <circle class="ck-gauge__knob" r="10" [attr.cx]="knob.x" [attr.cy]="knob.y" />
+                <circle class="ck-gauge__knob-dot" r="4" [attr.cx]="knob.x" [attr.cy]="knob.y" />
+              </svg>
+              <div class="ck-gauge__readout">
+                <b>{{ resolution }}</b><small>% resolved</small>
+              </div>
+            </div>
+            <p class="ck-dash-note__title">{{ scoreNote[0] }}</p>
+            <p class="ck-card__sub">{{ scoreNote[1] }}</p>
+            <a class="ck-dash-link" routerLink="/app/knowledge">Improve answers →</a>
+          } @else {
+            <div class="ck-empty">
+              <p class="ck-empty__title">No score yet</p>
+              <p class="ck-empty__sub">It appears once your bots have had conversations.</p>
+            </div>
+          }
+        </section>
+
+        <!-- Daily messages -->
+        <section class="ck-card ck-dash-bars" aria-label="Messages per day">
+          <div class="ck-card__header">
+            <div>
+              <p class="ck-card__title">Messages per day</p>
+              <p class="ck-card__sub" aria-live="polite">
+                @if (shownDay) {
+                  {{ dateLabel(shownDay.date) }} · {{ fmt(shownDay.messages) }} messages · {{ fmt(shownDay.resolved) }} resolved · {{ fmt(shownDay.handovers) }} handovers
+                } @else {
+                  Last 30 days
+                }
+              </p>
+            </div>
+          </div>
+          @if (series.length) {
+            <div class="ck-bars">
+              <svg class="ck-bars__plot" [attr.viewBox]="'0 0 ' + series.length * 10 + ' 100'" preserveAspectRatio="none" aria-hidden="true">
+                @for (y of [0, 25, 50, 75]; track y) {
+                  <line class="ck-bars__grid" x1="0" [attr.x2]="series.length * 10" [attr.y1]="y" [attr.y2]="y" />
+                }
+                @for (d of series; track d.date; let i = $index) {
+                  <rect [class]="i === shown ? 'ck-bars__bar is-on' : 'ck-bars__bar'"
+                        [attr.x]="i * 10 + 2" width="6" [attr.y]="100 - barH(d.messages, axisMax, 100)" [attr.height]="barH(d.messages, axisMax, 100)" />
+                }
+                <line class="ck-bars__avg" x1="0" [attr.x2]="series.length * 10" [attr.y1]="100 - barH(avgMessages, axisMax, 100)" [attr.y2]="100 - barH(avgMessages, axisMax, 100)" />
+              </svg>
+              <div class="ck-bars__hits" role="group" aria-label="Messages per day. Use the arrow keys to read each day." (mouseleave)="shown = pinned">
+                @for (d of series; track d.date; let i = $index) {
+                  <button type="button" class="ck-bars__hit" [attr.tabindex]="i === pinned ? 0 : -1"
+                          [attr.aria-label]="dateLabel(d.date) + ': ' + d.messages + ' messages'"
+                          (mouseenter)="shown = i" (focus)="shown = i" (blur)="shown = pinned"
+                          (click)="pinned = i; shown = i" (keydown)="onBarKey($event, i)"></button>
+                }
+              </div>
+              <span class="ck-bars__axis-max">{{ fmt(axisMax) }}</span>
+            </div>
+            <div class="ck-bars__dates">
+              <span>{{ dateLabel(series[0].date) }}</span>
+              <span class="ck-bars__avg-label">avg {{ fmt(avgMessages) }}/day</span>
+              <span>{{ dateLabel(series[series.length - 1].date) }}</span>
+            </div>
+          } @else {
+            <div class="ck-empty">
+              <p class="ck-empty__title">No messages yet</p>
+              <p class="ck-empty__sub">Embed a bot on your site to start collecting conversations.</p>
+              <a class="ck-btn ck-btn--secondary" routerLink="/app/developers">Get embed snippet</a>
+            </div>
+          }
+        </section>
+
+        <!-- Weekday heatmap -->
+        <section class="ck-card ck-dash-heat" aria-label="Messages by day of week">
+          <div class="ck-card__header">
+            <div>
+              <p class="ck-card__title">Busy days</p>
+              <p class="ck-card__sub">Messages by weekday, one row per week</p>
+            </div>
+            <div class="ck-heat-legend" aria-hidden="true">
+              <span>less</span>
+              @for (l of [0, 1, 2, 3, 4]; track l) { <i [class]="'ck-heat ck-heat--' + l"></i> }
+              <span>more</span>
+            </div>
+          </div>
+          @if (heat.length) {
+            <div class="ck-heat-grid" role="img" [attr.aria-label]="busiestLabel">
+              <span></span>
+              @for (d of weekdays; track d) { <span class="ck-heat-grid__day">{{ d }}</span> }
+              @for (row of heat; track $index) {
+                <span class="ck-heat-grid__week">{{ weekLabel(row) }}</span>
+                @for (c of row; track $index) {
+                  <i [class]="'ck-heat ck-heat--' + c.level + (c.date ? '' : ' is-blank')"
+                     [attr.title]="c.date ? dateLabel(c.date) + ': ' + c.messages + ' messages' : null"></i>
+                }
+              }
+            </div>
+          } @else {
+            <div class="ck-empty">
+              <p class="ck-empty__sub">Nothing to show yet.</p>
+            </div>
+          }
+        </section>
+
         <!-- Active bots -->
-        <div class="ck-card">
+        <div class="ck-card ck-dash-bots">
           <div class="ck-card__header">
             <div>
               <p class="ck-card__title">Bots</p>
@@ -74,7 +244,7 @@ import { Project, IngestionItem, SatisfactionStats } from "../../core/models";
           </div>
 
           @if (projects.length > 0) {
-            <div class="ck-table-wrap">
+            <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
               <table class="ck-table">
                 <thead>
                   <tr>
@@ -108,6 +278,9 @@ import { Project, IngestionItem, SatisfactionStats } from "../../core/models";
             </div>
           }
         </div>
+      </div>
+
+      <div class="ck-grid-two">
 
         <!-- Recent ingestion activity -->
         <div class="ck-card">
@@ -120,7 +293,7 @@ import { Project, IngestionItem, SatisfactionStats } from "../../core/models";
           </div>
 
           @if (recentJobs.length > 0) {
-            <div class="ck-table-wrap">
+            <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
               <table class="ck-table">
                 <thead>
                   <tr>
@@ -171,7 +344,7 @@ import { Project, IngestionItem, SatisfactionStats } from "../../core/models";
               </a>
             }
             <a class="ck-btn ck-btn--secondary ck-auto-139" routerLink="/app/knowledge" >
-              <span>◫</span> Add knowledge source
+              <span>≡</span> Add knowledge source
             </a>
             <a class="ck-btn ck-btn--secondary ck-auto-139" routerLink="/app/conversations" >
               <span>◎</span> View conversations
@@ -225,6 +398,67 @@ export class DashboardComponent implements OnInit {
   projects: Project[] = [];
   recentJobs: IngestionItem[] = [];
   csat: SatisfactionStats | null = null;
+  trends: AnalyticsTrends | null = null;
+
+  /* chart state, derived once per load */
+  series: DayPoint[] = [];
+  weeks: number[] = [];
+  weekMax = 1;
+  spark = "";
+  heat: HeatCell[][] = [];
+  axisMax = 1;
+  avgMessages = 0;
+  totalMessages = 0;
+  csatDist: number[] = [];
+  csatMax = 1;
+  shown = 0;
+  pinned = 0;
+  readonly arc = GAUGE_ARC;
+  readonly ticks = GAUGE_TICKS;
+  readonly weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  readonly dateLabel = shortDate;
+
+  get shownDay(): DayPoint | undefined { return this.series[this.shown]; }
+  get resolution(): number { return Math.round(this.trends?.resolutionRate ?? 0); }
+  get knob() { return gaugePoint(this.resolution); }
+  get syncShare(): number {
+    const n = this.recentJobs.length;
+    return n ? Math.round((this.recentJobs.filter((j) => j.status === "done").length / n) * 100) : 0;
+  }
+  get scoreNote(): [string, string] {
+    const r = this.resolution;
+    const handover = this.trends?.handoverRate;
+    const tail = handover != null ? ` ${handover}% were handed to a person.` : "";
+    if (r >= 85) return ["Bots are resolving most questions", `Keep sources fresh to hold the score.${tail}`];
+    if (r >= 60) return ["Room to improve the answers", `Gaps in the knowledge base are the usual cause.${tail}`];
+    return ["Many conversations need help", `Add or sync sources for the questions people ask.${tail}`];
+  }
+  get busiestLabel(): string {
+    const top = [...this.series].sort((a, b) => b.messages - a.messages)[0];
+    return top ? `Busiest day: ${shortDate(top.date)} with ${top.messages} messages.` : "No messages";
+  }
+
+  fmt(n: number | null | undefined): string {
+    return n == null ? "—" : Math.round(n).toLocaleString("en-US");
+  }
+
+  barH(v: number, max: number, h: number): number {
+    return max > 0 ? (Math.min(v, max) / max) * h : 0;
+  }
+
+  weekLabel(row: HeatCell[]): string {
+    const first = row.find((c) => c.date);
+    return first?.date ? shortDate(first.date) : "";
+  }
+
+  onBarKey(e: KeyboardEvent, i: number): void {
+    const last = this.series.length - 1;
+    const n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? last : -1;
+    if (n < 0 || n > last) return;
+    e.preventDefault();
+    this.pinned = this.shown = n;
+    ((e.currentTarget as HTMLElement).parentElement?.children[n] as HTMLElement | undefined)?.focus();
+  }
 
   get greeting(): string {
     const h = new Date().getHours();
@@ -263,9 +497,33 @@ export class DashboardComponent implements OnInit {
     // Load CSAT for first project (non-blocking)
     if (this.projects.length) {
       this.api.satisfactionStats(tenantId, this.projects[0].projectKey)
-        .then((s) => { if (s.total > 0) this.csat = s; })
+        .then((s) => {
+          if (s.total <= 0) return;
+          this.csat = s;
+          this.csatDist = [1, 2, 3, 4, 5].map((k) => s.distribution[String(k)] ?? 0);
+          this.csatMax = Math.max(1, ...this.csatDist);
+        })
         .catch(() => {});
     }
+    // Charts are optional: a failed trends call leaves their empty states
+    this.api.analyticsTrends(tenantId, undefined, "30d")
+      .then((t) => this.setTrends(t))
+      .catch(() => this.setTrends(null));
+  }
+
+  private setTrends(t: AnalyticsTrends | null): void {
+    this.trends = t;
+    const s = t?.dailySeries ?? [];
+    const msgs = s.map((d) => d.messages);
+    this.series = s;
+    this.totalMessages = msgs.reduce((a, b) => a + b, 0);
+    this.avgMessages = s.length ? this.totalMessages / s.length : 0;
+    this.axisMax = niceMax(Math.max(0, ...msgs));
+    this.weeks = weekTotals(s);
+    this.weekMax = Math.max(1, ...this.weeks);
+    this.spark = sparkPath(msgs.slice(-14));
+    this.heat = heatWeeks(s);
+    this.shown = this.pinned = Math.max(0, s.length - 1);
   }
 
   csatColor(score: number): string {

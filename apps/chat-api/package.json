@@ -6,7 +6,7 @@
   "main": "dist/main.js",
   "scripts": {
     "dev": "tsx watch src/main.ts",
-    "build": "rm -rf dist && tsc -p tsconfig.json && node ../../scripts/write-entry-shim.mjs dist/main.js ./apps/chat-api/src/main.js",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json && node ../../scripts/write-entry-shim.mjs dist/main.js ./apps/chat-api/src/main.js",
     "migrate": "tsx src/migrate.ts",
     "seed:portal": "tsx src/seed-portal.ts",
     "seed:talkaris": "tsx src/seed-portal.ts",

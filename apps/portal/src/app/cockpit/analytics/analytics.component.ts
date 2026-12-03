@@ -116,7 +116,7 @@ const EVENT_LABELS: Record<string, string> = {
                 <span class="ck-badge ck-badge--danger">{{ summary.unanswered.length }} topics</span>
               </div>
               @if (summary.unanswered.length > 0) {
-                <div class="ck-table-wrap">
+                <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
                   <table class="ck-table">
                     <thead>
                       <tr>
@@ -345,7 +345,7 @@ const EVENT_LABELS: Record<string, string> = {
               <span class="ck-badge ck-badge--danger">{{ rag.topGaps.length }} topics</span>
             </div>
             @if (rag.topGaps.length > 0) {
-              <div class="ck-table-wrap">
+              <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
                 <table class="ck-table">
                   <thead><tr><th>Question</th><th>Times Asked</th></tr></thead>
                   <tbody>

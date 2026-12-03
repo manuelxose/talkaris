@@ -4,6 +4,7 @@ import { FormsModule } from "@angular/forms";
 import { Subscription } from "rxjs";
 import { filter } from "rxjs/operators";
 import { SessionStore } from "../../core/session.store";
+import { ThemeStore } from "../../core/theme.store";
 import { PortalApiService } from "../../core/portal-api.service";
 import { CockpitStore } from "../cockpit-store.service";
 
@@ -12,7 +13,7 @@ import { CockpitStore } from "../cockpit-store.service";
   standalone: true,
   imports: [RouterOutlet, RouterModule, FormsModule],
   template: `
-    <div class="ck-surface--cockpit ck-shell">
+    <div class="ck-surface--cockpit ck-shell" [attr.data-theme]="theme.dataTheme">
 
       <!-- ======================================================= -->
       <!-- TOPBAR — row 1, spans all 3 columns                      -->
@@ -42,7 +43,7 @@ import { CockpitStore } from "../cockpit-store.service";
           <a class="ck-topnav__item"
              routerLink="/app/knowledge"
              [class.is-active]="activeSection === 'knowledge'">
-            <span class="ck-topnav__icon">◫</span> Knowledge
+            <span class="ck-topnav__icon">≡</span> Knowledge
           </a>
           <a class="ck-topnav__item"
              routerLink="/app/analytics"
@@ -62,6 +63,11 @@ import { CockpitStore } from "../cockpit-store.service";
         </nav>
 
         <div class="ck-appbar__actions">
+          <button class="ck-user-pill__btn" type="button" (click)="theme.cycle()"
+                  [title]="'Theme: ' + theme.preference()"
+                  [attr.aria-label]="'Theme preference: ' + theme.preference() + '. Activate to change.'">
+            {{ theme.preference() === 'dark' ? '☾' : theme.preference() === 'light' ? '☀' : '◐' }}
+          </button>
           @if (store.activeTenant()?.name) {
             <span class="ck-badge ck-badge--default">{{ store.activeTenant()?.name }}</span>
           }
@@ -127,7 +133,7 @@ import { CockpitStore } from "../cockpit-store.service";
               <div class="ck-nav__group">
                 <div class="ck-nav__group-label">Knowledge Base</div>
                 <a class="ck-nav__item" routerLink="/app/knowledge" routerLinkActive="is-active" [routerLinkActiveOptions]="{exact:true}">
-                  <span class="ck-nav__icon">◫</span> Sources
+                  <span class="ck-nav__icon">≡</span> Sources
                 </a>
                 <a class="ck-nav__item" routerLink="/app/knowledge/documents" routerLinkActive="is-active">
                   <span class="ck-nav__icon">≡</span> Documents
@@ -276,6 +282,7 @@ export class CockpitShellComponent implements OnInit, OnDestroy {
   constructor(
     readonly session: SessionStore,
     readonly store: CockpitStore,
+    readonly theme: ThemeStore,
     private readonly api: PortalApiService,
     private readonly router: Router
   ) {}

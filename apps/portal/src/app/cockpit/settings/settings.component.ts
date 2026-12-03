@@ -112,7 +112,7 @@ import { SessionStore } from "../../core/session.store";
               ◈ Manage Bots
             </a>
             <a class="ck-btn ck-btn--ghost ck-auto-139" routerLink="/app/knowledge" >
-              ◫ Knowledge Sources
+              ≡ Knowledge Sources
             </a>
             <a class="ck-btn ck-btn--ghost ck-auto-139" routerLink="/app/knowledge/schedules" >
               ⏱ Ingestion Schedules

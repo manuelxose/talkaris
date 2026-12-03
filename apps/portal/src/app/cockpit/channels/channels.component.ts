@@ -39,7 +39,7 @@ type ChannelKind = "telegram" | "whatsapp";
       @if (!selectedProjectKey) {
         <div class="ck-card">
           <div class="ck-empty">
-            <div class="ck-empty__icon">◫</div>
+            <div class="ck-empty__icon">≡</div>
             <p class="ck-empty__title">Select a bot to manage channels</p>
             <p class="ck-empty__sub">Channels are isolated per bot and share the same governed runtime.</p>
           </div>

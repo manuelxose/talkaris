@@ -48,7 +48,7 @@ import { Project } from "../../core/models";
           <div class="ck-skeleton ck-auto-100"></div>
         </div>
       } @else if (filtered.length > 0) {
-        <div class="ck-table-wrap">
+        <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
           <table class="ck-table">
             <thead>
               <tr>

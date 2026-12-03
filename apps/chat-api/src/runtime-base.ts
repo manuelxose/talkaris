@@ -2528,14 +2528,20 @@ app.post("/v1/widget/conversations/:conversationId/handover", asyncHandler(async
 }));
 // Handover status — Portal
 app.get("/v1/portal/tenants/:tenantId/conversations/:conversationId/handover", requireTenantRead, asyncHandler(async (req, res) => {
-    const { conversationId } = req.params;
-    const r = await pool.query(`SELECT id, status, reason, created_at AS "createdAt" FROM handover_events WHERE conversation_id = $1 ORDER BY created_at DESC LIMIT 1`, [conversationId]);
+    const { tenantId, conversationId } = req.params;
+    const r = await pool.query(`SELECT he.id, he.status, he.reason, he.created_at AS "createdAt"
+     FROM handover_events he JOIN projects p ON p.id = he.project_id
+     WHERE he.conversation_id = $1 AND p.tenant_id = $2
+     ORDER BY he.created_at DESC LIMIT 1`, [conversationId, tenantId]);
     res.json(r.rows[0] ?? null);
 }));
-app.put("/v1/portal/tenants/:tenantId/conversations/:conversationId/handover", requireTenantRead, asyncHandler(async (req, res) => {
-    const { conversationId } = req.params;
+app.put("/v1/portal/tenants/:tenantId/conversations/:conversationId/handover", requireTenantWrite, asyncHandler(async (req, res) => {
+    const { tenantId, conversationId } = req.params;
     const { status } = z.object({ status: z.enum(["pending", "assigned", "closed"]) }).parse(req.body);
-    const r = await pool.query(`UPDATE handover_events SET status = $1 WHERE conversation_id = $2 RETURNING id, status, reason, created_at AS "createdAt"`, [status, conversationId]);
+    const r = await pool.query(`UPDATE handover_events he SET status = $1
+     FROM projects p
+     WHERE he.conversation_id = $2 AND he.project_id = p.id AND p.tenant_id = $3
+     RETURNING he.id, he.status, he.reason, he.created_at AS "createdAt"`, [status, conversationId, tenantId]);
     if (!r.rows[0]) {
         res.status(404).json({ code: "NOT_FOUND" });
         return;
@@ -2561,8 +2567,10 @@ app.post("/v1/widget/conversations/:conversationId/rating", asyncHandler(async (
 }));
 // CSAT — Single conversation rating (portal)
 app.get("/v1/portal/tenants/:tenantId/conversations/:conversationId/rating", requireTenantRead, asyncHandler(async (req, res) => {
-    const { conversationId } = req.params;
-    const r = await pool.query(`SELECT score, comment FROM conversation_ratings WHERE conversation_id = $1`, [conversationId]);
+    const { tenantId, conversationId } = req.params;
+    const r = await pool.query(`SELECT cr.score, cr.comment FROM conversation_ratings cr
+     JOIN projects p ON p.id = cr.project_id
+     WHERE cr.conversation_id = $1 AND p.tenant_id = $2`, [conversationId, tenantId]);
     res.json(r.rows[0] ?? null);
 }));
 // CSAT — Analytics

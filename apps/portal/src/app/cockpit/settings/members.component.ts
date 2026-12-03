@@ -50,7 +50,7 @@ import { WorkspaceMember } from "../../core/models";
         </div>
       }
 
-      <div class="ck-table-wrap">
+      <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="ck-table">
           <thead>
             <tr>

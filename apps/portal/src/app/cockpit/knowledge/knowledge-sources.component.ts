@@ -32,7 +32,7 @@ import { SourceItem, Project } from "../../core/models";
               }
             </div>
           } @else if (sources.length > 0) {
-            <div class="ck-table-wrap">
+            <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
               <table class="ck-table">
                 <thead>
                   <tr>
@@ -73,7 +73,7 @@ import { SourceItem, Project } from "../../core/models";
           } @else {
             <div class="ck-card">
               <div class="ck-empty">
-                <div class="ck-empty__icon">◫</div>
+                <div class="ck-empty__icon">≡</div>
                 <p class="ck-empty__title">No sources connected</p>
                 <p class="ck-empty__sub">Add a knowledge source to give your bot information to work with.</p>
               </div>

@@ -3,13 +3,14 @@ import { NavigationEnd, Router, RouterModule, RouterOutlet } from "@angular/rout
 import { Subscription } from "rxjs";
 import { filter } from "rxjs/operators";
 import { SessionStore } from "../../core/session.store";
+import { ThemeStore } from "../../core/theme.store";
 
 @Component({
   selector: "app-admin-shell",
   standalone: true,
   imports: [RouterOutlet, RouterModule],
   template: `
-    <div class="ck-surface--cockpit ck-shell">
+    <div class="ck-surface--cockpit ck-shell" [attr.data-theme]="theme.dataTheme">
 
       <!-- ======================================================= -->
       <!-- TOPBAR — row 1, spans all 3 columns                      -->
@@ -42,6 +43,11 @@ import { SessionStore } from "../../core/session.store";
         </nav>
 
         <div class="ck-appbar__actions">
+          <button class="ck-user-pill__btn" type="button" (click)="theme.cycle()"
+                  [title]="'Theme: ' + theme.preference()"
+                  [attr.aria-label]="'Theme preference: ' + theme.preference() + '. Activate to change.'">
+            {{ theme.preference() === 'dark' ? '☾' : theme.preference() === 'light' ? '☀' : '◐' }}
+          </button>
           <span class="ck-badge ck-badge--danger">Superadmin</span>
           <div class="ck-user-pill">
             <span class="ck-user-pill__avatar ck-auto-030">{{ userInitial }}</span>
@@ -176,6 +182,7 @@ export class AdminShellComponent implements OnInit, OnDestroy {
 
   constructor(
     readonly session: SessionStore,
+    readonly theme: ThemeStore,
     private readonly router: Router
   ) {}
 

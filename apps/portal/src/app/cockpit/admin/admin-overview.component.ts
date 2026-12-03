@@ -66,7 +66,7 @@ import { AdminOverview } from "../../core/models";
               </div>
               <a class="ck-btn ck-btn--secondary ck-btn--sm" routerLink="/admin/requests">View all</a>
             </div>
-            <div class="ck-table-wrap">
+            <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
               <table class="ck-table">
                 <thead>
                   <tr>
