@@ -100,7 +100,19 @@ try {
   await db.query("INSERT INTO documents(project_id,source_id,canonical_url,title,doc_type,visibility) VALUES($1,$2,$3,'synthetic legacy','markdown','private')", [legacyProject.id, legacySource.id, `${origin}/v1/assets/documents/${legacyName}`]);
   assert.equal((await fetch(`${origin}/v1/assets/documents/${legacyName}`)).status, 401, 'legacy anonymous denied');
   assert.equal((await fetch(`${origin}/v1/assets/documents/${legacyName}`, { headers: { cookie: cookies.foreign } })).status, 404, 'legacy foreign denied');
-  assert.equal((await fetch(`${origin}/v1/assets/documents/${legacyName}`, { headers: { cookie: cookies.viewer } })).status, 200, 'legacy owner allowed');
+  assert.equal((await fetch(`${origin}/v1/assets/documents/${legacyName}`, { headers: { cookie: cookies.viewer } })).status, 404, 'unmigrated legacy path no longer served');
+  // M1.4: the migration moves the legacy original under its tenant/project and repoints the document.
+  const migration = start('migrate-assets', ['--import', 'tsx', 'apps/chat-api/src/migrate-private-assets.ts', '--apply']);
+  let migrationOut = ''; migration.stdout.on('data', data => { migrationOut += data; });
+  const migrationCode = await new Promise(resolve => migration.on('exit', resolve));
+  assert.ok([0, 2].includes(migrationCode), migrationOut); // 2 = other leftovers need review in a reused local upload dir
+  const moved = JSON.parse(migrationOut).moved.find(item => item.from === `/v1/assets/documents/${legacyName}`);
+  assert.equal(moved?.to, `/v1/assets/documents/${a.id}/m0-native-bot/${legacyName}`, 'legacy moved under tenant/project');
+  assert.equal((await db.query('SELECT canonical_url FROM documents WHERE canonical_url LIKE $1', [`%${legacyName}`])).rows[0].canonical_url, `${origin}${moved.to}`);
+  assert.equal((await fetch(`${origin}/v1/assets/documents/${legacyName}`, { headers: { cookie: cookies.viewer } })).status, 404, 'old legacy URL gone');
+  assert.equal((await fetch(`${origin}${moved.to}`)).status, 401, 'migrated anonymous denied');
+  assert.equal((await fetch(`${origin}${moved.to}`, { headers: { cookie: cookies.foreign } })).status, 404, 'migrated foreign denied');
+  assert.equal((await fetch(`${origin}${moved.to}`, { headers: { cookie: cookies.viewer } })).status, 200, 'migrated owner allowed');
   const logo = await fetch(`${origin}/v1/portal/tenants/${a.id}/assets/logo`, { method: 'POST', headers: { cookie: cookies.admin, 'content-type': 'image/png', 'x-upload-filename': 'public.png' }, body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64') });
   assert.equal(logo.status, 201); const logoUrl = new URL((await logo.json()).url).pathname.replace(/^\/api/, '');
   const publicLogo = await fetch(origin + logoUrl); assert.equal(publicLogo.status, 200, 'public logo'); assert.match(publicLogo.headers.get('cache-control') || '', /public.*immutable/);

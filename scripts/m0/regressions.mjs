@@ -67,6 +67,28 @@ for (const kind of ['rating','handover']) {
 }
 await control('F01-viewer-foreign-handover-write', async () => assert.equal((await request(tenantPath('a',`conversations/${f.conversations.b.id}/handover`),'viewer','PUT',{status:'assigned'})).status,403));
 await control('F01-editor-foreign-handover-write', async () => assert.equal((await request(tenantPath('a',`conversations/${f.conversations.b.id}/handover`),'editor','PUT',{status:'assigned'})).status,404));
+// M1.4: migrate the seeded legacy flat original; later F02 controls use its new URL.
+const legacyUrl = f.privateDocument.url;
+async function migrateAssets(...args) {
+  const child = spawn(process.execPath,['--import','tsx','apps/chat-api/src/migrate-private-assets.ts',...args],{env:process.env,stdio:['ignore','pipe','pipe']});
+  let out=''; child.stdout.on('data',c=>out+=c); child.stderr.on('data',c=>out+=c);
+  const [code]=await once(child,'exit'); assert.equal(code,0,out); return JSON.parse(out);
+}
+await control('M1.4-dry-run-changes-nothing', async () => {
+  const report = await migrateAssets();
+  assert.equal(report.apply,false); assert.deepEqual(report.moved.map(m=>m.from).sort(),['/v1/assets/documents/m0-a.txt','/v1/assets/documents/m0-b.txt']);
+  assert.equal(await readFile(`${process.env.CHAT_API_UPLOAD_DIR}/assets/documents/m0-a.txt`,'utf8'),f.privateDocument.contentSentinel);
+  // Flat legacy paths are no longer served even before migration.
+  assert.equal((await fetch(legacyUrl,{headers:{Cookie:cookies.admin}})).status,404);
+});
+await control('M1.4-legacy-original-migrated', async () => {
+  const report = await migrateAssets('--apply');
+  const moved = report.moved.find(m=>m.from==='/v1/assets/documents/m0-a.txt');
+  assert.equal(moved?.to,`/v1/assets/documents/${f.tenants.a.id}/${f.projects.a.projectKey}/m0-a.txt`); assert.ok(moved.references>=1);
+  f.privateDocument.url = legacyUrl.replace('/v1/assets/documents/m0-a.txt', moved.to);
+  assert.equal((await fetch(legacyUrl,{headers:{Cookie:cookies.admin}})).status,404);
+  assert.deepEqual((await migrateAssets('--apply')).moved,[]);
+});
 await control('F02-private-original-public', async () => {
   const response = await fetch(f.privateDocument.url);
   assert.ok([401,403,404].includes(response.status)); assert.match(response.headers.get('cache-control') || '', /no-store/);

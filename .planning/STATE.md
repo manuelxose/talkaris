@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-04: M1.4 legacy private originals migration script and flat-path shutdown on branch `feat/m1-4-legacy-assets` (stacked on M1.3, uncommitted). Full M0 green in `evidence/talkaris-m0-8fa48cf5-f63`. Production must run the migration (dry run, backup, --apply) before activating it. See the M1.4 line in docs/talkaris-viability-roadmap.md.
+
 2026-12-04: M1.3 private documents: base already in main; closed private-URL leak in chat citations on branch `feat/m1-3-private-citations` (stacked on M1.2, uncommitted). Full M0 green in `evidence/talkaris-m0-10b94638-94d`. See the M1.3 line in docs/talkaris-viability-roadmap.md.
 
 2026-12-04: M1.2 roles implemented on branch `feat/m1-2-roles` (uncommitted); full M0 green in `evidence/talkaris-m0-184e0f34-8e5`. See the M1.2 line in docs/talkaris-viability-roadmap.md.

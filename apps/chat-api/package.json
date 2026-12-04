@@ -8,6 +8,7 @@
     "dev": "tsx watch src/main.ts",
     "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json && node ../../scripts/write-entry-shim.mjs dist/main.js ./apps/chat-api/src/main.js",
     "migrate": "tsx src/migrate.ts",
+    "migrate:private-assets": "tsx src/migrate-private-assets.ts",
     "seed:portal": "tsx src/seed-portal.ts",
     "seed:talkaris": "tsx src/seed-portal.ts",
     "test": "tsx --test src/**/*.test.ts",
