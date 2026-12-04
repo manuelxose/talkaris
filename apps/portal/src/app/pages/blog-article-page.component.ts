@@ -1,129 +1,96 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
 import { ActivatedRoute, RouterModule } from "@angular/router";
+import { getStaticBlogPost, mergeBlogPosts } from "../content/blog-articles";
 import { DEFAULT_PORTAL_SETTINGS, getPublicNavigation, PublicLocale } from "../content/public-site";
-import { BlogPostDetail, PlatformPublicResponse, PortalSettings } from "../core/models";
+import { BlogPostDetail, BlogPostSummary, PlatformPublicResponse, PortalSettings } from "../core/models";
 import { PortalApiService } from "../core/portal-api.service";
 import { buildBlogArticleSeo } from "../services/seo-utils";
 import { SeoService } from "../services/seo.service";
 import { MarketingFrameComponent } from "../shared/marketing-frame.component";
+import { CkIconComponent } from "../cockpit/shell/ck-icon.component";
 
 @Component({
   selector: "app-blog-article-page",
   standalone: true,
-  imports: [CommonModule, RouterModule, MarketingFrameComponent],
+  imports: [CommonModule, RouterModule, MarketingFrameComponent, CkIconComponent],
   template: `
     <app-marketing-frame
       [locale]="locale"
       [platform]="platform"
       [navigation]="navigation"
-      [alternatePath]="locale === 'es' ? '/en/blog' : '/blog'"
-      [ctaLabel]="locale === 'es' ? 'Solicitar demo' : 'Request demo'"
-      [ctaPath]="locale === 'es' ? '/solicitar-demo' : '/en/request-demo'"
+      [alternatePath]="alternatePath"
+      [ctaLabel]="es ? 'Solicitar demo' : 'Request demo'"
+      [ctaPath]="demoPath"
     >
-      <section class="page-hero page-hero--compact" id="main-content" *ngIf="post; else notFound">
-        <div class="site-shell article-shell">
-          <nav class="breadcrumb-row" aria-label="Breadcrumb">
-            <a [routerLink]="locale === 'es' ? '/' : '/en'">{{ locale === "es" ? "Inicio" : "Home" }}</a>
-            <span aria-hidden="true">/</span>
-            <a [routerLink]="locale === 'es' ? '/blog' : '/en/blog'">Blog</a>
-            <span aria-hidden="true">/</span>
-            <span>{{ post?.title }}</span>
-          </nav>
-
-          <article class="article-hero-card">
-            <span class="eyebrow">{{ post.category || (locale === "es" ? "Editorial" : "Editorial") }}</span>
-            <h1>{{ post.title }}</h1>
-            <p class="hero-copy">{{ post.summary }}</p>
-
-            <div class="hero-meta">
-              <span>{{ post.author }}</span>
-              <span>{{ post.publishedAt | date: "mediumDate" }}</span>
-              <span>{{ post.locale.toUpperCase() }}</span>
-              <span *ngIf="readingTime > 0">
-                {{ readingTime }} {{ locale === "es" ? "min de lectura" : "min read" }}
-              </span>
+      @if (post) {
+        <article id="main-content">
+          <header class="mk-hero mk-article__hero">
+            <div class="mk-wrap mk-article__wrap">
+              <nav class="mk-crumbs" aria-label="Breadcrumb">
+                <a [routerLink]="es ? '/' : '/en'">{{ es ? "Inicio" : "Home" }}</a>
+                <span aria-hidden="true">/</span>
+                <a [routerLink]="blogPath">Blog</a>
+              </nav>
+              <p class="mk-eyebrow">{{ post.category || "Editorial" }}</p>
+              <h1 class="mk-h1 mk-article__title">{{ post.title }}</h1>
+              <p class="mk-lede">{{ post.summary }}</p>
+              <p class="mk-article__meta">
+                <span class="mk-avatar">T</span>
+                <span>{{ post.author }}</span>
+                <span aria-hidden="true">·</span>
+                <time [attr.datetime]="post.publishedAt">{{ formatDate(post.publishedAt) }}</time>
+                @if (readingTime > 0) {
+                  <span aria-hidden="true">·</span>
+                  <span>{{ readingTime }} {{ es ? "min de lectura" : "min read" }}</span>
+                }
+              </p>
             </div>
+          </header>
 
-            <img
-              class="article-hero-card__image"
-              [src]="post.imageUrl || '/assets/talkaris-editorial-campaign.webp'"
-              [alt]="post.imageUrl ? post.title : ''"
-              loading="eager"
-            />
-          </article>
-
-          <div class="article-layout">
-            <aside class="article-sidebar">
-              <div class="article-sidebar__card">
-                <span class="eyebrow">{{ locale === "es" ? "Qué cubre" : "What it covers" }}</span>
-                <h2>{{ locale === "es" ? "Lectura con salida comercial clara." : "Editorial content with a clear commercial exit." }}</h2>
-                <p>
-                  {{
-                    locale === "es"
-                      ? "Cada artículo debe reforzar autoridad, enlazar con la capa comercial correcta y ayudar a decidir el siguiente paso."
-                      : "Every article should reinforce authority, link back to the right commercial surface and clarify the next step."
-                  }}
-                </p>
-              </div>
-              <div class="article-sidebar__card">
-                <span class="eyebrow">{{ locale === "es" ? "Siguiente paso" : "Next step" }}</span>
-                <h2>{{ locale === "es" ? "Lleva el tema a tu caso." : "Apply the topic to your case." }}</h2>
-                <a class="button button-primary button-primary--block" [routerLink]="locale === 'es' ? '/solicitar-demo' : '/en/request-demo'">
-                  {{ locale === "es" ? "Solicitar demo" : "Request demo" }}
-                </a>
+          <div class="mk-wrap mk-article__layout">
+            <div class="mk-prose" [innerHTML]="post.bodyHtml"></div>
+            <aside class="mk-article__aside">
+              <div class="mk-card">
+                <p class="mk-card__eyebrow">{{ es ? "Siguiente paso" : "Next step" }}</p>
+                <h2 class="mk-h3">{{ es ? "Pruébalo con tu propio contenido" : "Try it with your own content" }}</h2>
+                <p>{{ es ? "Montamos un asistente sobre tu web y tus documentos para que veas las respuestas reales." : "We set up an assistant on your site and documents so you can see real answers." }}</p>
+                <a class="mk-btn mk-btn--ink" [routerLink]="demoPath">{{ es ? "Solicitar demo" : "Request demo" }} <ck-icon name="arrow" /></a>
               </div>
             </aside>
+          </div>
 
-            <article class="article-body-card">
-              <div class="article-body" [innerHTML]="post.bodyHtml"></div>
-
-              <!-- Lead magnet block -->
-              <div class="article-lead-magnet">
-                <span class="eyebrow">{{ locale === "es" ? "¿Te resultó útil?" : "Found this useful?" }}</span>
-                <h2>{{ locale === "es" ? "¿Buscas un stack conversacional serio para tu empresa?" : "Looking for a serious conversational stack for your company?" }}</h2>
-                <p>{{ locale === "es" ? "Talkaris es la plataforma que combina widget, conocimiento gobernado y analítica para equipos B2B que necesitan más que un chatbot." : "Talkaris is the platform combining widget, governed knowledge and analytics for B2B teams that need more than a chatbot." }}</p>
-                <div class="hero-actions">
-                  <a class="button button-primary" [routerLink]="locale === 'es' ? '/solicitar-demo' : '/en/request-demo'">
-                    {{ locale === "es" ? "Solicitar demo" : "Request demo" }}
-                  </a>
-                  <a class="button button-secondary" [routerLink]="locale === 'es' ? '/funcionalidades' : '/en/features'">
-                    {{ locale === "es" ? "Ver funcionalidades" : "See features" }}
-                  </a>
+          @if (related.length) {
+            <section class="mk-section mk-section--last">
+              <div class="mk-wrap">
+                <header class="mk-head"><h2 class="mk-h2">{{ es ? "Sigue leyendo" : "Keep reading" }}</h2></header>
+                <div class="mk-grid mk-grid--3">
+                  @for (item of related; track item.slug) {
+                    <a class="mk-card mk-post-card" [routerLink]="articlePath(item)">
+                      <span class="mk-chip">{{ item.category || "Editorial" }}</span>
+                      <h3 class="mk-h3">{{ item.title }}</h3>
+                      <p>{{ item.summary }}</p>
+                      <span class="mk-post-card__more">{{ es ? "Leer artículo" : "Read article" }} <ck-icon name="arrow" /></span>
+                    </a>
+                  }
                 </div>
               </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <ng-template #notFound>
-        <section class="page-hero page-hero--compact" id="main-content">
-          <div class="site-shell">
-            <div class="empty-state-card">
-              <div>
-                <span class="eyebrow">{{ locale === "es" ? "No encontrado" : "Not found" }}</span>
-                <h1>{{ locale === "es" ? "Este artículo no está disponible." : "This article is not available." }}</h1>
-                <p>
-                  {{
-                    locale === "es"
-                      ? "Puede que siga en borrador, que se haya despublicado o que la URL ya no exista."
-                      : "It may still be a draft, it may have been unpublished, or the URL may no longer exist."
-                  }}
-                </p>
-              </div>
-              <div class="hero-actions">
-                <a class="button button-primary" [routerLink]="locale === 'es' ? '/blog' : '/en/blog'">
-                  {{ locale === "es" ? "Volver al blog" : "Back to blog" }}
-                </a>
-                <a class="button button-secondary" [routerLink]="locale === 'es' ? '/' : '/en'">
-                  {{ locale === "es" ? "Volver al inicio" : "Back to home" }}
-                </a>
-              </div>
+            </section>
+          }
+        </article>
+      } @else {
+        <section class="mk-hero mk-section--last" id="main-content">
+          <div class="mk-wrap mk-article__wrap">
+            <p class="mk-eyebrow">{{ es ? "No encontrado" : "Not found" }}</p>
+            <h1 class="mk-h1">{{ es ? "Este artículo no está disponible" : "This article is not available" }}</h1>
+            <p class="mk-lede">{{ es ? "Puede que siga en borrador, que se haya despublicado o que la URL ya no exista." : "It may still be a draft, it may have been unpublished, or the URL may no longer exist." }}</p>
+            <div class="mk-actions">
+              <a class="mk-btn mk-btn--ink mk-btn--lg" [routerLink]="blogPath">{{ es ? "Volver al blog" : "Back to blog" }}</a>
+              <a class="mk-btn mk-btn--glass mk-btn--lg" [routerLink]="es ? '/' : '/en'">{{ es ? "Ir al inicio" : "Go home" }}</a>
             </div>
           </div>
         </section>
-      </ng-template>
+      }
     </app-marketing-frame>
   `,
 })
@@ -132,7 +99,9 @@ export class BlogArticlePageComponent implements OnInit {
   platform: PortalSettings = DEFAULT_PORTAL_SETTINGS;
   navigation = getPublicNavigation("es");
   post: BlogPostDetail | null = null;
+  related: BlogPostSummary[] = [];
   readingTime = 0;
+  private slug = "";
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -140,10 +109,26 @@ export class BlogArticlePageComponent implements OnInit {
     private readonly seo: SeoService
   ) {}
 
+  get es(): boolean { return this.locale === "es"; }
+  get blogPath(): string { return this.es ? "/blog" : "/en/blog"; }
+  get demoPath(): string { return this.es ? "/solicitar-demo" : "/en/request-demo"; }
+  get alternatePath(): string {
+    if (!this.slug) return this.es ? "/en/blog" : "/blog";
+    return this.es ? `/en/blog/${this.slug}` : `/blog/${this.slug}`;
+  }
+
+  formatDate(value: string | null): string {
+    return value ? new Date(value).toLocaleDateString(this.es ? "es-ES" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";
+  }
+
+  articlePath(post: BlogPostSummary): string {
+    return post.locale === "en" ? `/en/blog/${post.slug}` : `/blog/${post.slug}`;
+  }
+
   async ngOnInit(): Promise<void> {
     this.locale = this.route.snapshot.data["locale"] as PublicLocale;
     this.navigation = getPublicNavigation(this.locale);
-    const slug = String(this.route.snapshot.paramMap.get("slug") || "").trim();
+    this.slug = String(this.route.snapshot.paramMap.get("slug") || "").trim();
 
     try {
       const publicData: PlatformPublicResponse = await this.api.publicPlatform();
@@ -152,34 +137,44 @@ export class BlogArticlePageComponent implements OnInit {
       this.platform = DEFAULT_PORTAL_SETTINGS;
     }
 
-    if (!slug) {
+    if (!this.slug) {
       return;
     }
 
     try {
-      this.post = await this.api.publicBlogPost(slug);
-      if (this.post.bodyHtml) {
-        const text = this.post.bodyHtml.replace(/<[^>]+>/g, " ");
-        const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
-        this.readingTime = Math.max(1, Math.round(wordCount / 200));
-      }
-      this.seo.update(
-        buildBlogArticleSeo(
-          {
-            title: this.post.seoTitle || this.post.title,
-            description: this.post.seoDescription || this.post.summary,
-            path: this.post.locale === "en" ? `/en/blog/${this.post.slug}` : `/blog/${this.post.slug}`,
-            locale: this.post.locale,
-            imageUrl: this.post.imageUrl,
-            author: this.post.author,
-            publishedAt: this.post.publishedAt,
-          },
-          this.platform,
-          this.platform.portalBaseUrl
-        )
-      );
+      this.post = await this.api.publicBlogPost(this.slug);
     } catch {
-      this.post = null;
+      this.post = getStaticBlogPost(this.slug, this.locale);
     }
+    if (!this.post) {
+      return;
+    }
+
+    const words = this.post.bodyHtml.replace(/<[^>]+>/g, " ").trim().split(/\s+/).filter(Boolean).length;
+    this.readingTime = Math.max(1, Math.round(words / 200));
+
+    let apiPosts: BlogPostSummary[] = [];
+    try {
+      apiPosts = (await this.api.publicBlog(this.locale, 12)).items;
+    } catch {
+      apiPosts = [];
+    }
+    this.related = mergeBlogPosts(apiPosts, this.locale).filter((item) => item.slug !== this.slug).slice(0, 3);
+
+    this.seo.update(
+      buildBlogArticleSeo(
+        {
+          title: this.post.seoTitle || this.post.title,
+          description: this.post.seoDescription || this.post.summary,
+          path: this.articlePath(this.post),
+          locale: this.post.locale,
+          imageUrl: this.post.imageUrl,
+          author: this.post.author,
+          publishedAt: this.post.publishedAt,
+        },
+        this.platform,
+        this.platform.portalBaseUrl
+      )
+    );
   }
 }

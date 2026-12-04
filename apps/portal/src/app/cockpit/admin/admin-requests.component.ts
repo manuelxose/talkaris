@@ -3,11 +3,13 @@ import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 import { PortalApiService } from "../../core/portal-api.service";
 import { AccessRequest } from "../../core/models";
+import { DatePipe } from "@angular/common";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-admin-requests",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkIconComponent, DatePipe, RouterModule, FormsModule],
   template: `
     <div class="ck-content">
       <div class="ck-page-header">
@@ -17,7 +19,7 @@ import { AccessRequest } from "../../core/models";
         </div>
         <div class="ck-page-header__actions">
           <span class="ck-badge ck-badge--warning">{{ pendingRequests.length }} pending</span>
-          <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="load()">↻ Refresh</button>
+          <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="load()">Refresh</button>
         </div>
       </div>
 
@@ -85,7 +87,7 @@ import { AccessRequest } from "../../core/models";
       } @else {
         <div class="ck-card">
           <div class="ck-empty">
-            <div class="ck-empty__icon">◎</div>
+            <ck-icon class="ck-empty__icon" name="conversations" />
             <p class="ck-empty__title">
               {{ activeTab === 'pending' ? 'No pending requests' : 'No requests found' }}
             </p>

@@ -28,50 +28,37 @@ The repository already includes:
 
 ## Local setup
 
-1. Create local env files from:
-   - `apps/chat-api/.env.example`
-   - `apps/portal/.env.example`
-   - `apps/ingest-worker/.env.example`
-   - `apps/ops-cli/.env.example`
-2. Install dependencies:
+Prerequisites: Node.js 20+ and Docker (Docker is only used to provision PostgreSQL when no local Postgres is reachable).
+
+One command starts everything — Postgres, migrations and all four dev servers with hot reload:
 
 ```bash
-npm install
+npm run dev
 ```
 
-3. Start PostgreSQL:
+It is platform-agnostic (Windows and Linux). On first run it also:
+
+- installs dependencies if `node_modules` is missing,
+- creates `.env` files from the `.env.example` templates,
+- starts PostgreSQL via Docker Compose only when a Postgres is not already reachable at the `DATABASE_URL` in `apps/chat-api/.env`, so a native or remote Postgres works too.
+
+### Specific commands
+
+Private uploaded documents require a dedicated `INGEST_SERVICE_SECRET` of at least 32 characters, set to the same random value in the API and worker environments. Keep it distinct from `JWT_SECRET` and user passwords. Set `INGEST_API_ORIGIN` on the worker to the trusted API origin, for example `http://127.0.0.1:4101` for native development or `http://chat-api:4101` inside the Compose network. This origin is configuration, never taken from a document URL; use TLS when traffic crosses an untrusted network. If either setting is missing, private uploads cannot be ingested. Public logos remain anonymous; document originals require a tenant session.
 
 ```bash
-cd infra
-docker compose up -d postgres
-```
-
-4. Run migrations:
-
-```bash
+npm run dev:api      # chat API, hot reload
+npm run dev:portal   # portal, http://localhost:4103
+npm run dev:widget   # widget, http://localhost:4102
+npm run dev:ingest   # ingest worker, hot reload
 npm run migrate -w @tecnoria-chat/chat-api
 ```
 
-5. Bootstrap Talkaris defaults:
+### Bootstrap demo data (optional)
 
 ```bash
 npm run cli -- create-tenant --slug platform-default --name "Talkaris Platform"
 npm run cli -- seed-talkaris --tenant platform-default
-SUPERADMIN_EMAIL=admin@talkaris.com \
-SUPERADMIN_PASSWORD=change-me-please \
-PORTAL_PUBLIC_URL=https://talkaris.com \
-API_PUBLIC_URL=https://talkaris.com/api \
-WIDGET_PUBLIC_URL=https://talkaris.com/widget/ \
-npm run seed:talkaris -w @tecnoria-chat/chat-api
-```
-
-6. Start services:
-
-```bash
-npm run dev:api
-npm run dev:widget
-npm run dev:portal
-npm run dev:ingest
 ```
 
 Private uploaded documents require a dedicated `INGEST_SERVICE_SECRET` of at least 32 characters, set to the same random value in the API and worker environments. Keep it distinct from `JWT_SECRET` and user passwords. Set `INGEST_API_ORIGIN` on the worker to the trusted API origin, for example `http://127.0.0.1:4101` for native development or `http://chat-api:4101` inside the Compose network. This origin is configuration, never taken from a document URL; use TLS when traffic crosses an untrusted network. If either setting is missing, private uploads cannot be ingested. Public logos remain anonymous; document originals require a tenant session.
@@ -88,6 +75,7 @@ Private uploaded documents require a dedicated `INGEST_SERVICE_SECRET` of at lea
 ## Main commands
 
 ```bash
+npm run dev
 npm run build
 npm run test
 npm run dev:api

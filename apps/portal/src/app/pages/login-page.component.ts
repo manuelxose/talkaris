@@ -5,19 +5,23 @@ import { Router, RouterModule } from "@angular/router";
 import { DEFAULT_PORTAL_SETTINGS } from "../content/public-site";
 import { SessionStore } from "../core/session.store";
 import { PortalApiService } from "../core/portal-api.service";
+import { CkIconComponent } from "../cockpit/shell/ck-icon.component";
+import { AuthAsideComponent } from "../shared/auth-aside.component";
 import { SeoService } from "../services/seo.service";
 import { buildNoIndexSeo } from "../services/seo-utils";
 
 @Component({
   selector: "app-login-page",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, CkIconComponent, AuthAsideComponent],
   template: `
     <div class="ck-surface--cockpit login-shell">
       <div class="login-panel">
 
+        <a class="login-back" routerLink="/"><ck-icon name="back" />Volver a la web</a>
+
         <div class="login-brand">
-          <span class="login-brand__logo">Talkaris</span>
+          <a class="login-brand__logo" routerLink="/" aria-label="Talkaris, ir a la web">Talkaris</a>
           <span class="login-brand__tag">Portal privado</span>
         </div>
 
@@ -80,46 +84,7 @@ import { buildNoIndexSeo } from "../services/seo-utils";
         </div>
       </div>
 
-      <aside class="login-aside" aria-hidden="true">
-        <div class="login-aside__inner">
-          <div class="login-aside__label">
-            <span class="eyebrow">Panel de operaciones</span>
-            <p>Gestiona el conocimiento, los canales y la analítica de cada tenant desde un único lugar.</p>
-          </div>
-          <div class="login-mockup">
-            <div class="login-mockup__bar">
-              <span></span><span></span><span></span>
-            </div>
-            <div class="login-mockup__content">
-              <div class="login-mockup__stat">
-                <strong>98.7%</strong>
-                <span>Uptime últimos 30 días</span>
-              </div>
-              <div class="login-mockup__stat">
-                <strong>4 LLMs</strong>
-                <span>Activos y enrutados</span>
-              </div>
-              <div class="login-mockup__stat">
-                <strong>&lt; 5 min</strong>
-                <span>Despliegue inicial</span>
-              </div>
-              <div class="login-mockup__divider"></div>
-              <div class="login-mockup__row">
-                <span class="login-mockup__dot login-mockup__dot--indigo"></span>
-                <span>Widget activo en 3 dominios</span>
-              </div>
-              <div class="login-mockup__row">
-                <span class="login-mockup__dot login-mockup__dot--violet"></span>
-                <span>Ingest completado · hace 2 min</span>
-              </div>
-              <div class="login-mockup__row">
-                <span class="login-mockup__dot login-mockup__dot--amber"></span>
-                <span>Handover pendiente · 1 sesión</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </aside>
+      <app-auth-aside />
     </div>
   `})
 export class LoginPageComponent implements OnInit, AfterViewInit, OnDestroy {

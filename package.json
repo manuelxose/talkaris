@@ -8,6 +8,7 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "build": "npm run build -w packages/domain -w packages/core -w packages/application -w packages/infrastructure -w apps/chat-api -w apps/ingest-worker -w apps/ops-cli -w apps/portal -w apps/widget",
     "dev:api": "npm run -w @tecnoria-chat/chat-api dev",
     "dev:ingest": "npm run -w @tecnoria-chat/ingest-worker dev",
@@ -16,6 +17,7 @@
     "seed:talkaris": "npm run -w @tecnoria-chat/chat-api seed:talkaris",
     "cli": "npm run -w @tecnoria-chat/ops-cli cli",
     "test": "npm run test --workspaces --if-present",
+    "local:test": "npm test && node --test scripts/dev.test.mjs scripts/m0/entrypoint.test.mjs",
     "m0:test": "node scripts/m0/launch.mjs",
     "m0:down": "node scripts/m0/run.mjs --down"
   }

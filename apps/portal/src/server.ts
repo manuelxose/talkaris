@@ -10,6 +10,7 @@ import https from "node:https";
 import { join } from "node:path";
 import { PUBLIC_PAGES } from "./app/content/public-site";
 import { buildRobotsTxt, buildSitemapXml, ensureBaseUrl, type DynamicSitemapEntry } from "./app/services/seo-utils";
+import { STATIC_BLOG_SLUGS } from "./app/content/blog-articles";
 
 type SessionUser = {
   id: string;
@@ -153,8 +154,13 @@ app.get("/robots.txt", async (_req, res) => {
 });
 
 app.get("/sitemap.xml", async (_req, res) => {
-  const [baseUrl, blogEntries] = await Promise.all([getPlatformBaseUrl(), getBlogSitemapEntries()]);
-  res.type("application/xml").send(buildSitemapXml(baseUrl, PUBLIC_PAGES, blogEntries));
+  const [baseUrl, apiEntries] = await Promise.all([getPlatformBaseUrl(), getBlogSitemapEntries()]);
+  const known = new Set(apiEntries.map((entry) => entry.path));
+  const shipped: DynamicSitemapEntry[] = STATIC_BLOG_SLUGS.flatMap((slug) => [
+    { path: `/blog/${slug}`, locale: "es" as const },
+    { path: `/en/blog/${slug}`, locale: "en" as const },
+  ]).filter((entry) => !known.has(entry.path));
+  res.type("application/xml").send(buildSitemapXml(baseUrl, PUBLIC_PAGES, [...apiEntries, ...shipped]));
 });
 
 app.use("/api", proxyToTarget(getApiInternalUrl()));

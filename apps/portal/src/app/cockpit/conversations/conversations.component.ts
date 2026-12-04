@@ -4,11 +4,13 @@ import { FormsModule } from "@angular/forms";
 import { CockpitStore } from "../cockpit-store.service";
 import { PortalApiService } from "../../core/portal-api.service";
 import { ConversationItem } from "../../core/models";
+import { DatePipe } from "@angular/common";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-conversations",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkIconComponent, DatePipe, RouterModule, FormsModule],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">
@@ -52,7 +54,7 @@ import { ConversationItem } from "../../core/models";
           }
         </div>
       } @else if (filtered.length > 0) {
-        <div class="ck-table-wrap">
+        <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
           <table class="ck-table">
             <thead>
               <tr>
@@ -96,7 +98,7 @@ import { ConversationItem } from "../../core/models";
                   </td>
                   <td>
                     <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="open(conv); $event.stopPropagation()">
-                      Inspect →
+                      Inspect
                     </button>
                   </td>
                 </tr>
@@ -107,7 +109,7 @@ import { ConversationItem } from "../../core/models";
       } @else {
         <div class="ck-card">
           <div class="ck-empty">
-            <div class="ck-empty__icon">◎</div>
+            <ck-icon class="ck-empty__icon" name="conversations" />
             <p class="ck-empty__title">{{ searchQuery ? 'No conversations found' : 'No conversations yet' }}</p>
             <p class="ck-empty__sub">
               Conversations will appear here once users interact with your bots.

@@ -10,24 +10,24 @@ import { PublicLocale } from "../content/public-site";
   standalone: true,
   imports: [CommonModule],
   template: `
-    <section class="testimonial-strip">
-      <div class="site-shell">
-        <div class="section-heading">
-          <span class="eyebrow">{{ locale === "es" ? "Pruebas de producto" : "Product proof" }}</span>
-          <h2>{{ locale === "es" ? "Diseñado para pasar de demo a producción sin improvisar." : "Built to go from demo to production without improvisation." }}</h2>
-          <p>
+    <section class="mk-section">
+      <div class="mk-wrap">
+        <div class="mk-head">
+          <p class="mk-eyebrow">{{ locale === "es" ? "Pruebas de producto" : "Product proof" }}</p>
+          <h2 class="mk-h2">{{ locale === "es" ? "De la demo a producción sin improvisar" : "From demo to production without improvising" }}</h2>
+          <p class="mk-body">
             {{
               locale === "es"
                 ? "Capacidades verificables de la plataforma, sin cifras inventadas ni casos ficticios."
-                : "Verifiable platform capabilities — no invented figures, no fictional cases."
+                : "Verifiable platform capabilities, with no invented figures or fictional cases."
             }}
           </p>
         </div>
-        <div class="testimonial-strip__grid">
-          <article class="testimonial-strip__card" *ngFor="let item of proof">
-            <span class="testimonial-strip__metric">{{ locale === "es" ? item.metricEs : item.metricEn }}</span>
-            <h3 class="testimonial-strip__title">{{ locale === "es" ? item.titleEs : item.titleEn }}</h3>
-            <p class="testimonial-strip__quote">{{ locale === "es" ? item.bodyEs : item.bodyEn }}</p>
+        <div class="mk-grid mk-grid--3">
+          <article class="mk-card" *ngFor="let item of proof">
+            <div class="mk-card__top"><span class="mk-chip">{{ locale === "es" ? item.metricEs : item.metricEn }}</span></div>
+            <h3 class="mk-h3">{{ locale === "es" ? item.titleEs : item.titleEn }}</h3>
+            <p>{{ locale === "es" ? item.bodyEs : item.bodyEn }}</p>
           </article>
         </div>
       </div>

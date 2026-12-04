@@ -13,6 +13,7 @@
   const sourceSite = globalConfig.sourceSite || script?.dataset.sourceSite;
   const contactUrl = globalConfig.contactUrl || script?.dataset.contactUrl;
   const assetVersion = globalConfig.assetVersion || script?.dataset.assetVersion;
+  const theme = globalConfig.theme || script?.dataset.theme;
   const configuredBaseUrl =
     globalConfig.widgetBaseUrl
     || script?.dataset.widgetBaseUrl
@@ -49,6 +50,9 @@
   if (assetVersion) {
     frameUrl.searchParams.set("v", assetVersion);
   }
+  if (theme) {
+    frameUrl.searchParams.set("theme", theme);
+  }
 
   iframe.src = frameUrl.toString();
   iframe.title = "Talkaris Widget";
@@ -56,15 +60,15 @@
   iframe.style.position = "fixed";
   iframe.style.bottom = "20px";
   iframe.style.right = "20px";
-  let collapsedWidth = "252px";
-  let collapsedHeight = "96px";
+  let collapsedWidth = "220px";
+  let collapsedHeight = "60px";
   iframe.style.width = collapsedWidth;
   iframe.style.height = collapsedHeight;
   iframe.style.border = "0";
-  iframe.style.borderRadius = "34px";
+  iframe.style.borderRadius = "30px";
   iframe.style.zIndex = "999999";
   iframe.style.background = "transparent";
-  iframe.style.boxShadow = "none";
+  iframe.style.boxShadow = "0 12px 32px rgba(0,0,0,0.16)";
   iframe.style.overflow = "hidden";
   iframe.style.display = "block";
   iframe.allow = "clipboard-write";
@@ -94,17 +98,17 @@
         : Math.min(760, availableHeight);
       iframe.style.width = `${width}px`;
       iframe.style.height = `${height}px`;
-      iframe.style.borderRadius = isMobile ? "26px" : "30px";
+      iframe.style.borderRadius = isMobile ? "20px" : "24px";
       iframe.style.boxShadow = "0 22px 52px rgba(0,0,0,0.24)";
       return;
     }
 
-    const nextCollapsedWidth = Math.min(parsePixels(collapsedWidth, 252), availableWidth);
-    const nextCollapsedHeight = Math.min(parsePixels(collapsedHeight, 96), availableHeight);
+    const nextCollapsedWidth = Math.min(parsePixels(collapsedWidth, 220), availableWidth);
+    const nextCollapsedHeight = Math.min(parsePixels(collapsedHeight, 60), availableHeight);
     iframe.style.width = `${nextCollapsedWidth}px`;
     iframe.style.height = `${nextCollapsedHeight}px`;
-    iframe.style.borderRadius = isMobile ? "28px" : "34px";
-    iframe.style.boxShadow = "none";
+    iframe.style.borderRadius = "30px";
+    iframe.style.boxShadow = "0 12px 32px rgba(0,0,0,0.16)";
   };
 
   const onMessage = (event) => {

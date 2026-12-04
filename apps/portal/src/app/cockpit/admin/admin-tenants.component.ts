@@ -3,11 +3,12 @@ import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 import { PortalApiService } from "../../core/portal-api.service";
 import { Tenant } from "../../core/models";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-admin-tenants",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkIconComponent, RouterModule, FormsModule],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">
@@ -45,7 +46,7 @@ import { Tenant } from "../../core/models";
               }
             </div>
           } @else if (filtered.length > 0) {
-            <div class="ck-table-wrap">
+            <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
               <table class="ck-table">
                 <thead>
                   <tr>
@@ -76,7 +77,7 @@ import { Tenant } from "../../core/models";
           } @else {
             <div class="ck-card">
               <div class="ck-empty">
-                <div class="ck-empty__icon">◈</div>
+                <ck-icon class="ck-empty__icon" name="bots" />
                 <p class="ck-empty__title">No tenants found</p>
               </div>
             </div>

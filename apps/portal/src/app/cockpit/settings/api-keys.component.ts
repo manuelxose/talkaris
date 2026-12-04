@@ -32,7 +32,7 @@ import { ApiKey } from "../../core/models";
           <p class="ck-card__title ck-auto-176">Key created — copy it now, it won't be shown again</p>
           <div class="ck-auto-177">
             <code class="ck-auto-178">{{ newKey }}</code>
-            <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="copyKey()">{{ copied ? '✓' : 'Copy' }}</button>
+            <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="copyKey()">{{ copied ? 'Copied' : 'Copy' }}</button>
           </div>
         </div>
       }
@@ -61,7 +61,7 @@ import { ApiKey } from "../../core/models";
         </div>
       }
 
-      <div class="ck-table-wrap">
+      <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="ck-table">
           <thead>
             <tr>

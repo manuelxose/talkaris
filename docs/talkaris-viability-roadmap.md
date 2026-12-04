@@ -1,11 +1,13 @@
 # Talkaris: roadmap para un producto viable
 
+Actualización 2026-10-27: existe un candidato de recuperación protegido con restore aislado de la base; la consistencia con archivos, compatibilidad de la aplicación y rollback integral siguen sin verificar. M0 sigue parcial. Evidencia: `evidence/m0-windows-20261027/recovery-continuation-20261027.md`.
+
 Fecha de referencia: 22 de octubre de 2026.
 Estado: **M0 parcial para el árbol local actual; G0 histórico; M1-M8 pendientes**.
-PR #2: el commit `88dbab65a3c2cf0514cdfdaa2f37ed1f27412b7a` pasó CI M0 y development checks; comprobar el head y checks actuales del PR. El release sigue bloqueado por checkout de producción sucio, SHA de artefacto y migraciones desconocidos, y backup/restore y rollback sin verificar. M1 no se ha iniciado.
-Revisión de release: el árbol de producción contiene cambios y su artefacto y migraciones no están verificados. El guard propuesto bloquea despliegues con checkout sucio o SHA distinto y exige preparar el commit exacto antes del workflow; CI remoto, backup/restore y rollback siguen siendo gates independientes.
+El head final del PR #2 `3201fc6741ffae894543468ec5a2ca0246fb80b1` pasó CI M0 y development checks; el PR sigue en borrador y sin fusionar. El release sigue bloqueado por checkout de producción sucio, SHA de artefacto y migraciones desconocidos, y backup/restore y rollback sin verificar. M1 no se ha iniciado.
 El primer flujo completo con el nuevo lanzador aislado pasó en el snapshot `a6526dea0a7260cc40774228e16cae417bcbcf61c6e13df17a42af7b4ff0e0ea`; comprobar por separado la ejecución del árbol final y CI real tras los ajustes de revisión. Véase `docs/m0/report.md`.
-Revisión 2026-10-27: la prueba negativa de la entrada pasa y el comando normal se detiene antes de las etapas; siguen pendientes el lanzador aislado reproducible, su integración en CI y la ejecución completa del árbol final. M1 no se ha iniciado.
+Revisión anterior 2026-10-27: la prueba negativa de la entrada pasó y el comando normal se detenía antes de las etapas; en ese momento seguían pendientes el lanzador aislado, su integración en CI y la ejecución completa del árbol final. El estado posterior del PR se indica arriba.
+Revisión de release: el árbol de producción contiene cambios y su artefacto y migraciones no están verificados. El guard propuesto bloquea despliegues con checkout sucio o SHA distinto y exige preparar el commit exacto antes del workflow; CI remoto, backup/restore y rollback siguen siendo gates independientes.
 Este documento sustituye como plan de ejecución al roadmap histórico V1/V1.5/V2/V3. No certifica como terminadas las funcionalidades que ese documento marcaba con un check.
 
 ## 1. Objetivo y definición de producto viable
@@ -65,7 +67,7 @@ Responsabilidad por defecto: ingeniería implementa y verifica; producto/operaci
 
 ## 4. M0 — Base reproducible y cobertura de regresión
 
-**Salvaguarda 2026-10-27:** la ejecución predeterminada antigua ahora se detiene antes de las etapas si no se selecciona el modo experimental de namespace; la prueba negativa pasó. La variable por sí sola no establece aislamiento. Faltan el lanzador reproducible, integración de CI, ejecución del árbol final y revisión independiente; el job actual de CI fallará hasta integrar el lanzador. M0 sigue parcial y M1 no ha comenzado.
+**Salvaguarda, estado anterior 2026-10-27:** la ejecución predeterminada antigua se detenía antes de las etapas sin el modo experimental de namespace; la prueba negativa pasó. La variable por sí sola no establece aislamiento. En ese momento faltaban el lanzador reproducible y su integración en CI; el estado posterior del PR se indica arriba.
 
 **Inspección de producción de solo lectura 2026-10-27:** el checkout del servidor está en `a23eab97df894e3ee3a4a9eaa7d9083b92be8788` con cambios locales, por lo que el SHA de los artefactos en ejecución sigue sin demostrarse. API, worker, widget y portal están activos; health de API/portal y frame del widget respondieron correctamente. Esto no verifica migraciones, proveedores, backup ni rollback.
 
@@ -77,7 +79,7 @@ Ejecución 2026-10-22: **M0 completado; Gate G0 GO para la base de ingeniería**
 
 **Resultado:** poder demostrar cada reparación sin arriesgar producción.
 
-- [x] **M0.1 Inventario vigente.** Confirmar versión desplegada, migraciones aplicadas, rutas activas y configuración no secreta. Registrar qué funcionalidades están estables, incompletas o sin verificar.
+- [ ] **M0.1 Inventario vigente.** Confirmar versión desplegada, migraciones aplicadas, rutas activas y configuración no secreta. Registrar qué funcionalidades están estables, incompletas o sin verificar. Pendiente: la identidad del artefacto desplegado y las migraciones aplicadas no están verificadas.
 - [x] **M0.2 Entorno de pruebas aislado.** Crear tenants A/B, usuarios superadmin/admin/editor/viewer y visitantes; bots, conversaciones, leads, documentos y jobs ficticios. Configurar receptores locales de correo y webhooks.
 - [x] **M0.3 Regresiones críticas.** Convertir las reproducciones de F01–F12 y F16–F18 en pruebas ejecutables. Incluir datos en las tablas; no probar únicamente estados vacíos.
 - [x] **M0.4 Navegador.** Preparar recorridos autenticados para las 27 rutas, enlaces directos, recarga y vistas de 390/768/1440 px. Capturar errores de consola y fallos de red.
@@ -91,7 +93,7 @@ Ejecución 2026-10-22: **M0 completado; Gate G0 GO para la base de ingeniería**
 
 **Hallazgos:** F01, F02, F03, F04 y F06. **Bloquea incorporar nuevos clientes.**
 
-- [ ] **M1.1 Aislamiento de conversaciones.** Resolver conversación y proyecto dentro del tenant antes de leer/escribir handover o rating. Revisar todos los endpoints que reciben IDs de recursos.
+- [ ] **M1.1 Aislamiento de conversaciones.** Resolver conversación y proyecto dentro del tenant antes de leer/escribir handover o rating. Revisar todos los endpoints que reciben IDs de recursos. *2026-12-03, implementado localmente sin commit:* GET/PUT handover y GET rating del portal filtran por `projects.tenant_id`; PUT handover exige rol de escritura. Las regresiones F01 pasan a controles en `scripts/m0/regressions.mjs`. Verificado: typecheck, tests de chat-api 10/10, SQL contra la base local en transacción revertida y 401 sin sesión. M0 completo `evidence/talkaris-m0-482a107d-802`: migraciones, regresiones (32 pass, 26 defectos conocidos, 0 inesperados; los 5 controles F01 pasan), tests y build OK; la etapa de navegador falla solo por deriva de layout/axe del rediseño del portal sin commit frente a la línea base del 22-oct (54 recortes desaparecen, 12 recortes y 14 `scrollable-region-focusable` nuevos; sin cambios HTTP/consola). Capturas revisadas: la única regresión real era `.ck-table-wrap` sin foco de teclado (axe `scrollable-region-focusable`), corregida con `tabindex="0" role="region" aria-label` en las 18 tablas; las tablas vacías ya estaban así antes del rediseño (F05/F17). Nueva línea base del navegador aprobada (SHA-256 `0811b61f911bc8bcb7eab7b5e4e2a39ea2f9314a035390bc90d4a686b7a92da6`, solo menos recortes a 390 px). Ejecución de confirmación `evidence/talkaris-m0-ac8e253e-f61`: **M0 completo en verde** (exit 0). *2026-12-04, PR #6:* tras el reestilizado Corbel del portal, M0 `evidence/talkaris-m0-d950e312-644` completa las 163 observaciones; correcciones: CSAT fallido se muestra como «Ratings unavailable», path SVG vacío, `aria-label` de columnas con el texto visible, bloques `<pre>` enfocables, botones Refresh/Approve sin recorte a 390 px y selección de workspace estable al recargar (`[selected]`). Línea base aprobada (SHA-256 `9dce8ff64c9d55ef5ac42684feda782f118482b5dbb6d2ee9d18e1cbefa05cc3`); único evento nuevo aceptado: «No prior week yet» junto al 500 conocido de satisfacción (F09), texto correcto con datos de una semana. El resto de rutas con IDs filtran por tenant; `POST .../crawl` permite a viewer lanzar crawls (M1.2/M1.5).
 - [ ] **M1.2 Roles.** Centralizar comprobaciones: superadmin tiene gestión global; admin gestiona equipo y credenciales; editor modifica bots/contenido y opera conversaciones; viewer solo lee datos permitidos. Denegar por defecto operaciones no definidas.
 - [ ] **M1.3 Documentos privados.** Separar originales privados de assets públicos. Definir cómo los obtiene el worker y cómo descarga un miembro autorizado. Usar acceso autenticado o enlaces firmados de caducidad corta, según el consumidor; no URLs públicas permanentes.
 - [ ] **M1.4 Migración de archivos existentes.** Inventariar originales privados, moverlos al almacenamiento protegido, actualizar referencias y comprobar que las URLs antiguas dejan de servirlos. Evaluar cachés si hubo exposición; no limitar el cambio a nuevas subidas.
