@@ -7,11 +7,12 @@ import { PortalApiService } from "../core/portal-api.service";
 import { buildNoIndexSeo } from "../services/seo-utils";
 import { SeoService } from "../services/seo.service";
 import { MarketingFrameComponent } from "../shared/marketing-frame.component";
+import { CkIconComponent } from "../cockpit/shell/ck-icon.component";
 
 @Component({
   selector: "app-access-request-page",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MarketingFrameComponent],
+  imports: [CommonModule, FormsModule, RouterModule, MarketingFrameComponent, CkIconComponent],
   template: `
     <app-marketing-frame
       [locale]="locale"
@@ -21,109 +22,80 @@ import { MarketingFrameComponent } from "../shared/marketing-frame.component";
       [ctaLabel]="copy.ctaLabel"
       [ctaPath]="copy.path"
     >
-      <section class="page-hero page-hero--compact" id="main-content">
-        <div class="site-shell split-panel">
-          <article class="form-pitch-card">
-            <span class="eyebrow">{{ copy.eyebrow }}</span>
-            <h1>{{ copy.title }}</h1>
-            <p class="hero-copy">{{ copy.summary }}</p>
-            <p class="hero-summary">{{ copy.detail }}</p>
+      <section class="mk-hero mk-demo-page" id="main-content">
+        <div class="mk-wrap mk-demo-page__grid">
+          <div class="mk-demo-page__copy">
+            <nav class="mk-crumbs" aria-label="Breadcrumb">
+              <a [routerLink]="locale === 'es' ? '/' : '/en'">{{ locale === "es" ? "Inicio" : "Home" }}</a>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">{{ copy.eyebrow }}</span>
+            </nav>
+            <p class="mk-eyebrow"><span class="mk-live" aria-hidden="true"></span>{{ copy.eyebrow }}</p>
+            <h1 class="mk-h1">{{ copy.title }}</h1>
+            <p class="mk-lede">{{ copy.summary }}</p>
 
-            <div class="hero-stat-grid hero-stat-grid--compact">
-              <article class="stat-card" *ngFor="let item of copy.proofs">
-                <strong>{{ item.value }}</strong>
-                <span>{{ item.label }}</span>
-                <p>{{ item.detail }}</p>
-              </article>
-            </div>
-
-            <!-- What the demo includes -->
-            <div class="demo-includes">
-              <span class="eyebrow">{{ copy.includesEyebrow }}</span>
-              <h2>{{ copy.includesTitle }}</h2>
-              <ul class="demo-checklist">
-                <li *ngFor="let item of copy.includesItems">
-                  <span class="demo-checklist__check">✓</span>
-                  {{ item }}
-                </li>
+            <div class="mk-demo-page__block">
+              <h2 class="mk-demo-page__label">{{ copy.includesTitle }}</h2>
+              <ul class="mk-demo-page__ticks">
+                @for (item of copy.includesItems; track item) { <li><ck-icon name="check" />{{ item }}</li> }
               </ul>
             </div>
 
-            <!-- Why request the demo -->
-            <div class="demo-why">
-              <span class="eyebrow">{{ copy.whyEyebrow }}</span>
-              <div class="demo-why__items">
-                <p *ngFor="let item of copy.whyItems">{{ item }}</p>
-              </div>
+            <div class="mk-demo-page__block">
+              <h2 class="mk-demo-page__label">{{ copy.processTitle }}</h2>
+              <ol class="mk-demo-page__steps">
+                @for (step of copy.steps; track step.step) {
+                  <li><span>{{ step.step }}</span><div><h3>{{ step.title }}</h3><p>{{ step.body }}</p></div></li>
+                }
+              </ol>
             </div>
+          </div>
 
-            <div class="section-heading section-heading--inline">
-              <span class="eyebrow">{{ copy.processEyebrow }}</span>
-              <h2>{{ copy.processTitle }}</h2>
-            </div>
-            <div class="timeline-grid timeline-grid--compact">
-              <article class="timeline-card" *ngFor="let step of copy.steps">
-                <span class="timeline-card__step">{{ step.step }}</span>
-                <h3>{{ step.title }}</h3>
-                <p>{{ step.body }}</p>
-              </article>
-            </div>
-          </article>
-
-          <article class="form-shell">
-            <div class="form-shell__header">
-              <span class="eyebrow">{{ copy.formEyebrow }}</span>
-              <h2>{{ copy.formTitle }}</h2>
+          <div class="mk-demo-page__panel">
+            <header>
+              <h2 class="mk-h3">{{ copy.formTitle }}</h2>
               <p>{{ copy.formSummary }}</p>
-            </div>
+            </header>
 
-            <div class="ck-alert ck-alert--success" *ngIf="successMessage">{{ successMessage }}</div>
-            <div class="ck-alert ck-alert--danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+            @if (successMessage) { <div class="ck-alert ck-alert--success" role="status">{{ successMessage }}</div> }
+            @if (errorMessage) { <div class="ck-alert ck-alert--danger" role="alert">{{ errorMessage }}</div> }
 
-            <form class="ck-form-stack" (ngSubmit)="submit()">
-              <div class="form-grid">
-                <div class="ck-field">
-                  <label class="ck-label" for="access-name">{{ copy.nameLabel }}</label>
+            <form class="mk-demo-page__form" (ngSubmit)="submit()">
+              <div class="mk-demo-page__row">
+                <div class="mk-demo-page__field">
+                  <label for="access-name">{{ copy.nameLabel }}</label>
                   <input id="access-name" class="ck-input" [(ngModel)]="form.name" name="name" required autocomplete="name" />
                 </div>
-
-                <div class="ck-field">
-                  <label class="ck-label" for="access-company">{{ copy.companyLabel }}</label>
+                <div class="mk-demo-page__field">
+                  <label for="access-company">{{ copy.companyLabel }}</label>
                   <input id="access-company" class="ck-input" [(ngModel)]="form.company" name="company" required autocomplete="organization" />
                 </div>
               </div>
-
-              <div class="form-grid">
-                <div class="ck-field">
-                  <label class="ck-label" for="access-email">{{ copy.emailLabel }}</label>
+              <div class="mk-demo-page__row">
+                <div class="mk-demo-page__field">
+                  <label for="access-email">{{ copy.emailLabel }}</label>
                   <input id="access-email" class="ck-input" [(ngModel)]="form.email" name="email" type="email" required autocomplete="email" />
                 </div>
-
-                <div class="ck-field">
-                  <label class="ck-label" for="access-phone">{{ copy.phoneLabel }}</label>
-                  <input id="access-phone" class="ck-input" [(ngModel)]="form.phone" name="phone" autocomplete="tel" />
+                <div class="mk-demo-page__field">
+                  <label for="access-phone">{{ copy.phoneLabel }} <span>{{ copy.optional }}</span></label>
+                  <input id="access-phone" class="ck-input" [(ngModel)]="form.phone" name="phone" type="tel" autocomplete="tel" />
                 </div>
               </div>
-
-              <div class="ck-field">
-                <label class="ck-label" for="access-tenant">{{ copy.tenantLabel }}</label>
+              <div class="mk-demo-page__field">
+                <label for="access-tenant">{{ copy.tenantLabel }} <span>{{ copy.optional }}</span></label>
                 <input id="access-tenant" class="ck-input" [(ngModel)]="form.requestedTenantName" name="requestedTenantName" />
               </div>
-
-              <div class="ck-field">
-                <label class="ck-label" for="access-context">{{ copy.contextLabel }}</label>
-                <textarea id="access-context" class="ck-textarea" [(ngModel)]="form.message" name="message" rows="6"></textarea>
+              <div class="mk-demo-page__field">
+                <label for="access-context">{{ copy.contextLabel }}</label>
+                <textarea id="access-context" class="ck-textarea" [(ngModel)]="form.message" name="message" rows="5"></textarea>
               </div>
-
-              <div class="form-shell__footnote">
-                <span>{{ copy.note }}</span>
-              </div>
-
-              <button class="ck-btn ck-btn--primary ck-btn--fill" type="submit" [disabled]="submitting">
+              <button class="mk-btn mk-btn--ink mk-btn--lg" type="submit" [disabled]="submitting">
                 {{ submitting ? copy.submitting : copy.submit }}
+                @if (!submitting) { <ck-icon name="arrow" /> }
               </button>
+              <p class="mk-demo-page__note">{{ copy.note }}</p>
             </form>
-          </article>
+          </div>
         </div>
       </section>
     </app-marketing-frame>
@@ -199,15 +171,9 @@ type AccessRequestCopy = {
   eyebrow: string;
   title: string;
   summary: string;
-  detail: string;
-  includesEyebrow: string;
   includesTitle: string;
   includesItems: string[];
-  whyEyebrow: string;
-  whyItems: string[];
-  processEyebrow: string;
   processTitle: string;
-  formEyebrow: string;
   formTitle: string;
   formSummary: string;
   nameLabel: string;
@@ -226,22 +192,19 @@ type AccessRequestCopy = {
   path: string;
   alternatePath: string;
   ctaLabel: string;
-  proofs: Array<{ value: string; label: string; detail: string }>;
+  optional: string;
   steps: Array<{ step: string; title: string; body: string }>;
 };
 
 const ACCESS_REQUEST_COPY: Record<PublicLocale, AccessRequestCopy> = {
   es: {
     eyebrow: "Solicitud de demo",
-    title: "Solicita una demo de Talkaris con contexto, no una llamada genérica.",
+    title: "Una demo de Talkaris sobre tu caso, no una llamada genérica",
     summary:
       "Cuéntanos qué superficie quieres activar y qué necesitas resolver. La revisión está pensada para evaluar encaje real entre experiencia, contenido y operación.",
-    detail:
-      "No vendemos humo ni trials vacíos. Si hay fit, saldrás con una idea clara de cómo desplegar Talkaris en tu web, tu SaaS o tu circuito de soporte.",
-    processEyebrow: "Qué ocurre después",
-    processTitle: "Un proceso corto, consultivo y orientado a decisión.",
-    formEyebrow: "Formulario",
+    processTitle: "Qué pasa después",
     formTitle: "Pídenos la demo",
+    optional: "(opcional)",
     formSummary:
       "Con unos pocos datos podemos enfocar la conversación hacia el caso de uso, la integración y el nivel de gobierno que necesitas.",
     nameLabel: "Nombre",
@@ -252,7 +215,7 @@ const ACCESS_REQUEST_COPY: Record<PublicLocale, AccessRequestCopy> = {
     contextLabel: "¿Qué quieres resolver con Talkaris?",
     note: "Usaremos esta información solo para preparar la demo y evaluar el encaje operativo.",
     submit: "Solicitar demo",
-    submitting: "Enviando solicitud...",
+    submitting: "Enviando solicitud…",
     successMessage: "Solicitud enviada. Revisaremos el caso y te contactaremos con el siguiente paso.",
     errorMessage: "No se pudo registrar la solicitud. Revisa los datos e inténtalo de nuevo.",
     seoTitle: "Solicitar demo de Talkaris",
@@ -260,8 +223,7 @@ const ACCESS_REQUEST_COPY: Record<PublicLocale, AccessRequestCopy> = {
     path: "/solicitar-demo",
     alternatePath: "/en/request-demo",
     ctaLabel: "Solicitar demo",
-    includesEyebrow: "Lo que incluye",
-    includesTitle: "Lo que incluye la demo.",
+    includesTitle: "Qué incluye la demo",
     includesItems: [
       "Review de tu caso de uso concreto (30 min)",
       "Demo en vivo del widget en tu tipo de web",
@@ -269,29 +231,6 @@ const ACCESS_REQUEST_COPY: Record<PublicLocale, AccessRequestCopy> = {
       "Estimación de tiempo hasta producción",
       "Acceso a entorno de pruebas si hay fit",
       "Sin compromiso ni permanencia",
-    ],
-    whyEyebrow: "Por qué pedirla",
-    whyItems: [
-      "Sin permanencia mínima, cancelación en cualquier momento.",
-      "Demo orientada a tu caso: no una presentación genérica.",
-      "Acceso a producción en 48h si hay fit.",
-    ],
-    proofs: [
-      {
-        value: "48h",
-        label: "De solicitud a entorno activo",
-        detail: "Si hay fit técnico, estás en producción rápido.",
-      },
-      {
-        value: "0€",
-        label: "Coste de la demo",
-        detail: "Revisar el encaje no te cuesta nada.",
-      },
-      {
-        value: "1 snippet",
-        label: "Integración completa en web",
-        detail: "Sin frameworks, sin build steps, sin riesgos.",
-      },
     ],
     steps: [
       {
@@ -313,15 +252,12 @@ const ACCESS_REQUEST_COPY: Record<PublicLocale, AccessRequestCopy> = {
   },
   en: {
     eyebrow: "Demo request",
-    title: "Request a Talkaris demo with context, not a generic sales call.",
+    title: "A Talkaris demo on your case, not a generic sales call",
     summary:
       "Tell us which surface you want to activate and what problem you need to solve. The review is designed to evaluate real fit across experience, content and operations.",
-    detail:
-      "We do not sell hype or empty trials. If there is fit, you will leave with a clear sense of how Talkaris should be deployed on your website, SaaS or support stack.",
-    processEyebrow: "What happens next",
-    processTitle: "A short consultative process focused on decision-making.",
-    formEyebrow: "Form",
+    processTitle: "What happens next",
     formTitle: "Request your demo",
+    optional: "(optional)",
     formSummary:
       "With a few details we can focus the review on the use case, integration surface and governance level you actually need.",
     nameLabel: "Name",
@@ -332,7 +268,7 @@ const ACCESS_REQUEST_COPY: Record<PublicLocale, AccessRequestCopy> = {
     contextLabel: "What do you want to solve with Talkaris?",
     note: "We will use this information only to prepare the demo and review operational fit.",
     submit: "Request demo",
-    submitting: "Submitting request...",
+    submitting: "Submitting request…",
     successMessage: "Request sent. We will review the case and contact you with the next step.",
     errorMessage: "The request could not be submitted. Review the details and try again.",
     seoTitle: "Request a Talkaris demo",
@@ -340,8 +276,7 @@ const ACCESS_REQUEST_COPY: Record<PublicLocale, AccessRequestCopy> = {
     path: "/en/request-demo",
     alternatePath: "/solicitar-demo",
     ctaLabel: "Request demo",
-    includesEyebrow: "What is included",
-    includesTitle: "What the demo includes.",
+    includesTitle: "What the demo includes",
     includesItems: [
       "Review of your specific use case (30 min)",
       "Live widget demo on your type of website",
@@ -349,29 +284,6 @@ const ACCESS_REQUEST_COPY: Record<PublicLocale, AccessRequestCopy> = {
       "Estimated time to production",
       "Access to test environment if there is fit",
       "No commitment or lock-in",
-    ],
-    whyEyebrow: "Why request it",
-    whyItems: [
-      "No minimum commitment, cancel at any time.",
-      "Demo tailored to your case: not a generic presentation.",
-      "Production access in 48h if there is fit.",
-    ],
-    proofs: [
-      {
-        value: "48h",
-        label: "From request to active environment",
-        detail: "If there is technical fit, you are live fast.",
-      },
-      {
-        value: "€0",
-        label: "Cost of the demo",
-        detail: "Reviewing the fit costs you nothing.",
-      },
-      {
-        value: "1 snippet",
-        label: "Full web integration",
-        detail: "No frameworks, no build steps, no risk.",
-      },
     ],
     steps: [
       {

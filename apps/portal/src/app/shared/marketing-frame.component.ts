@@ -6,6 +6,8 @@ import { PortalSettings } from "../core/models";
 import { LogoBarComponent } from "./logo-bar.component";
 import { CkIconComponent } from "../cockpit/shell/ck-icon.component";
 
+const NAV_ORDER = ["features", "integrations", "use-cases", "customers", "pricing", "blog"];
+
 @Component({
   selector: "app-marketing-frame",
   standalone: true,
@@ -25,10 +27,8 @@ import { CkIconComponent } from "../cockpit/shell/ck-icon.component";
 
           <nav class="mk-nav" id="marketing-navigation" [class.is-open]="menuOpen" aria-label="Primary">
             <div class="mk-nav__links">
-              @for (item of navigation; track item.key) {
-                @if (item.key !== 'home') {
-                  <a class="mk-nav__link" [routerLink]="item.path" routerLinkActive="is-active" (click)="menuOpen = false">{{ item.navLabel }}</a>
-                }
+              @for (item of navLinks; track item.key) {
+                <a class="mk-nav__link" [routerLink]="item.path" routerLinkActive="is-active" (click)="menuOpen = false">{{ item.navLabel }}</a>
               }
             </div>
             <div class="mk-nav__end">
@@ -36,6 +36,7 @@ import { CkIconComponent } from "../cockpit/shell/ck-icon.component";
                  [attr.aria-label]="locale === 'es' ? 'View in English' : 'Ver en español'" [attr.hreflang]="locale === 'es' ? 'en' : 'es'">
                 {{ locale === "es" ? "EN" : "ES" }}
               </a>
+              <span class="mk-nav__sep" aria-hidden="true"></span>
               <a class="mk-nav__link mk-nav__link--quiet" routerLink="/login" (click)="menuOpen = false">{{ locale === "es" ? "Acceder" : "Sign in" }}</a>
               <a class="mk-btn mk-btn--ink" [routerLink]="ctaPath" (click)="menuOpen = false">{{ ctaLabel }}</a>
             </div>
@@ -128,6 +129,13 @@ export class MarketingFrameComponent implements OnInit {
   year = new Date().getFullYear();
 
   constructor(@Inject(DOCUMENT) private readonly document: Document) {}
+
+  /** Product first, then proof, price and resources. FAQ lives in the footer. */
+  get navLinks(): PublicPageDefinition[] {
+    return NAV_ORDER.map((key) => this.navigation.find((item) => item.key === key)).filter(
+      (item): item is PublicPageDefinition => !!item
+    );
+  }
 
   get footerTagline(): string {
     return this.locale === "es"
