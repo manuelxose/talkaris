@@ -10,8 +10,8 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: 'Successful "Build attested release artifact" run id on main'
-        required: true
+        description: 'Run id of a successful "Build attested release artifact" on main (empty: the latest one; an older one rolls back)'
+        required: false
 
 permissions:
   contents: read
@@ -36,13 +36,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          read -r sha branch conclusion < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" -q '[.head_sha, .head_branch, .conclusion] | @tsv')
-          [ "$branch" = main ] && [ "$conclusion" = success ] && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Run $RUN_ID is not a successful main build" >&2; exit 1; }
+          set -euo pipefail
+          run_id="$RUN_ID"
+          if [ -z "$run_id" ]; then
+            run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release-artifact.yml/runs?branch=main&status=success&per_page=20" \
+              -q '[.workflow_runs[] | select(.event != "pull_request")][0].id // empty')"
+            [ -n "$run_id" ] || { echo 'No successful "Build attested release artifact" run on main yet; run it first' >&2; exit 1; }
+            echo "Deploying the latest successful main build: run $run_id"
+          fi
+          [[ "$run_id" =~ ^[0-9]+$ ]] || { echo "run_id must be a number" >&2; exit 1; }
+          read -r sha branch conclusion event < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" -q '[.head_sha, .head_branch, .conclusion, .event] | @tsv')
+          [ "$branch" = main ] && [ "$conclusion" = success ] && [ "$event" != pull_request ] && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Run $run_id is not a successful main build" >&2; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-${{ steps.run.outputs.sha }}
-          run-id: ${{ env.RUN_ID }}
+          run-id: ${{ steps.run.outputs.run_id }}
           github-token: ${{ github.token }}
           path: artifact
       - name: Download the attestation bundle
