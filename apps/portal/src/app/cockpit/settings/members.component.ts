@@ -1,3 +1,4 @@
+import { SlicePipe } from "@angular/common";
 import { Component, OnInit, effect } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
@@ -9,7 +10,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
 @Component({
   selector: "app-members",
   standalone: true,
-  imports: [CkIconComponent, RouterModule, FormsModule],
+  imports: [CkIconComponent, RouterModule, FormsModule, SlicePipe],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">

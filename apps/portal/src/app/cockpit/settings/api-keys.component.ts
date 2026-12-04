@@ -1,3 +1,4 @@
+import { SlicePipe } from "@angular/common";
 import { Component, OnInit, effect } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
@@ -8,7 +9,7 @@ import { ApiKey } from "../../core/models";
 @Component({
   selector: "app-api-keys",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [RouterModule, FormsModule, SlicePipe],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">
