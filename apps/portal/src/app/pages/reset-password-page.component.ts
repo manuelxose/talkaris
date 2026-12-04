@@ -5,13 +5,14 @@ import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { DEFAULT_PORTAL_SETTINGS } from "../content/public-site";
 import { PortalApiService } from "../core/portal-api.service";
 import { CkIconComponent } from "../cockpit/shell/ck-icon.component";
+import { AuthAsideComponent } from "../shared/auth-aside.component";
 import { SeoService } from "../services/seo.service";
 import { buildNoIndexSeo } from "../services/seo-utils";
 
 @Component({
   selector: "app-reset-password-page",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, CkIconComponent],
+  imports: [CommonModule, FormsModule, RouterModule, CkIconComponent, AuthAsideComponent],
   template: `
     <div class="ck-surface--cockpit login-shell">
       <div class="login-panel">
@@ -71,46 +72,7 @@ import { buildNoIndexSeo } from "../services/seo-utils";
         </div>
       </div>
 
-      <aside class="login-aside" aria-hidden="true">
-        <div class="login-aside__inner">
-          <div class="login-aside__label">
-            <span class="eyebrow">Flujo controlado</span>
-            <p>Activa usuarios, restablece acceso y devuelve a cada operador a su workspace sin romper el contexto.</p>
-          </div>
-          <div class="login-mockup">
-            <div class="login-mockup__bar">
-              <span></span><span></span><span></span>
-            </div>
-            <div class="login-mockup__content">
-              <div class="login-mockup__stat">
-                <strong>1 enlace</strong>
-                <span>Activación o recovery unificados</span>
-              </div>
-              <div class="login-mockup__stat">
-                <strong>JWT seguro</strong>
-                <span>Redirección al cockpit correcto</span>
-              </div>
-              <div class="login-mockup__stat">
-                <strong>Operación limpia</strong>
-                <span>Sin pantallas auxiliares innecesarias</span>
-              </div>
-              <div class="login-mockup__divider"></div>
-              <div class="login-mockup__row">
-                <span class="login-mockup__dot login-mockup__dot--violet"></span>
-                <span>Tokens gestionados desde una sola entrada</span>
-              </div>
-              <div class="login-mockup__row">
-                <span class="login-mockup__dot login-mockup__dot--indigo"></span>
-                <span>Experiencia consistente con el portal privado</span>
-              </div>
-              <div class="login-mockup__row">
-                <span class="login-mockup__dot login-mockup__dot--amber"></span>
-                <span>Expiración y errores visibles con feedback crítico</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </aside>
+      <app-auth-aside />
     </div>
   `,
 })

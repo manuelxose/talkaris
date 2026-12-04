@@ -1,8 +1,6 @@
 {
   "/app/dashboard@390:direct": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
       "http:500:/api/v1/portal/tenants/:uuid/analytics/satisfaction",
@@ -11,12 +9,10 @@
     "dataChecks": {
       "axe": []
     },
-    "signature": "d0695789c2ff03a05b741b2b7c9a4b3cf13e97fc90ae4982da408c993a79ce18"
+    "signature": "c204a58a79ed430767fc54f9fc47ba7065fe874660ff167b00ba9e9ad49f66b4"
   },
   "/app/dashboard@390:reload": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
       "http:500:/api/v1/portal/tenants/:uuid/analytics/satisfaction",
@@ -25,7 +21,7 @@
     "dataChecks": {
       "axe": []
     },
-    "signature": "d0695789c2ff03a05b741b2b7c9a4b3cf13e97fc90ae4982da408c993a79ce18"
+    "signature": "c204a58a79ed430767fc54f9fc47ba7065fe874660ff167b00ba9e9ad49f66b4"
   },
   "/app/bots@390:direct": {
     "events": [
@@ -90,7 +86,6 @@
       "axe:critical:label",
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:1",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -107,14 +102,13 @@
         }
       ]
     },
-    "signature": "9a5b67fd429b71b22c25f53210fb505ab184a68b1b8030b518a488b5d229e168"
+    "signature": "6f96f40b4133715c710e194a9ed61bdf84f021012834a045bd691bd470d850da"
   },
   "/app/bots/:botKey@390:reload": {
     "events": [
       "axe:critical:label",
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:1",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -131,7 +125,7 @@
         }
       ]
     },
-    "signature": "9a5b67fd429b71b22c25f53210fb505ab184a68b1b8030b518a488b5d229e168"
+    "signature": "6f96f40b4133715c710e194a9ed61bdf84f021012834a045bd691bd470d850da"
   },
   "/app/bots/:botKey/test@390:direct": {
     "events": [
@@ -180,14 +174,12 @@
   "/app/conversations@390:direct": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 0,
+      "tableRows": 1,
       "axe": [
         {
           "id": "select-name",
@@ -196,19 +188,17 @@
         }
       ]
     },
-    "signature": "1638d6343e2495e10e41dd98dbfb2d1ff31865b964f554ff259b51bf2b19f365"
+    "signature": "82fad9e53d9d99453e0af625d56ae5a237b0c13d26e4c9a4d34e0917877f30c5"
   },
   "/app/conversations@390:reload": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 0,
+      "tableRows": 1,
       "axe": [
         {
           "id": "select-name",
@@ -217,7 +207,7 @@
         }
       ]
     },
-    "signature": "1638d6343e2495e10e41dd98dbfb2d1ff31865b964f554ff259b51bf2b19f365"
+    "signature": "82fad9e53d9d99453e0af625d56ae5a237b0c13d26e4c9a4d34e0917877f30c5"
   },
   "/app/conversations/live@390:direct": {
     "events": [
@@ -328,15 +318,12 @@
   "/app/knowledge/documents@390:direct": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 50,
       "axe": [
         {
           "id": "select-name",
@@ -345,20 +332,17 @@
         }
       ]
     },
-    "signature": "45c5e72085dc125e685f2f33de9e2581e4640cdceed500bc29f3769d6ae7ecdd"
+    "signature": "6015862e4924c7e7e0468507ff93ac1ce3c733745cce7e2310628033f3fd904a"
   },
   "/app/knowledge/documents@390:reload": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 50,
       "axe": [
         {
           "id": "select-name",
@@ -367,21 +351,18 @@
         }
       ]
     },
-    "signature": "45c5e72085dc125e685f2f33de9e2581e4640cdceed500bc29f3769d6ae7ecdd"
+    "signature": "6015862e4924c7e7e0468507ff93ac1ce3c733745cce7e2310628033f3fd904a"
   },
   "/app/knowledge/ingestions@390:direct": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "layout:clipped-header-or-actions:1",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 5,
       "axe": [
         {
           "id": "select-name",
@@ -390,21 +371,18 @@
         }
       ]
     },
-    "signature": "48f64ca44c26b3296fd4c9bfcf4e53ed31105c3fef6987272fbeb99cec9018d8"
+    "signature": "aba2f8bf394c81a54e09c0e9f1e8d6008d7119f5ab1edf1a95fa22e92b250789"
   },
   "/app/knowledge/ingestions@390:reload": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "layout:clipped-header-or-actions:1",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 5,
       "axe": [
         {
           "id": "select-name",
@@ -413,7 +391,7 @@
         }
       ]
     },
-    "signature": "48f64ca44c26b3296fd4c9bfcf4e53ed31105c3fef6987272fbeb99cec9018d8"
+    "signature": "aba2f8bf394c81a54e09c0e9f1e8d6008d7119f5ab1edf1a95fa22e92b250789"
   },
   "/app/knowledge/schedules@390:direct": {
     "events": [
@@ -512,15 +490,12 @@
   "/app/leads@390:direct": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 2,
       "axe": [
         {
           "id": "select-name",
@@ -529,20 +504,17 @@
         }
       ]
     },
-    "signature": "d1fd71081ff57b96be6276c40ae7499f03cf574f665d89724b61254e88e6e995"
+    "signature": "076f338d17e3e6547a13cc1c80ad9a40cf9f38a783933de43c5784a95348e263"
   },
   "/app/leads@390:reload": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 2,
       "axe": [
         {
           "id": "select-name",
@@ -551,7 +523,7 @@
         }
       ]
     },
-    "signature": "d1fd71081ff57b96be6276c40ae7499f03cf574f665d89724b61254e88e6e995"
+    "signature": "076f338d17e3e6547a13cc1c80ad9a40cf9f38a783933de43c5784a95348e263"
   },
   "/app/developers@390:direct": {
     "events": [
@@ -735,57 +707,47 @@
   },
   "/admin/overview@390:direct": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "e40b54d537ea623132a78d6aa594930ae8323fd149c6e3e8b39f2467d103e9ff"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/admin/overview@390:reload": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "e40b54d537ea623132a78d6aa594930ae8323fd149c6e3e8b39f2467d103e9ff"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/admin/requests@390:direct": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
+      "sentinelPresent": true,
       "tableRows": 0,
       "axe": []
     },
-    "signature": "ebc3cfdcedc3f629968e8cc0dd1ba0d9e48fec9a0cac31d3b295e68b563de179"
+    "signature": "2d39dce58f49e2c58144a552c0e7527d9750af06a3b33fa810584283a7924f09"
   },
   "/admin/requests@390:reload": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
+      "sentinelPresent": true,
       "tableRows": 0,
       "axe": []
     },
-    "signature": "ebc3cfdcedc3f629968e8cc0dd1ba0d9e48fec9a0cac31d3b295e68b563de179"
+    "signature": "2d39dce58f49e2c58144a552c0e7527d9750af06a3b33fa810584283a7924f09"
   },
   "/admin/tenants@390:direct": {
     "events": [
@@ -889,31 +851,29 @@
   },
   "/app/dashboard@768:direct": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "error:server-failure-presented-as-empty",
       "http:500:/api/v1/portal/tenants/:uuid/analytics/satisfaction",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "d0695789c2ff03a05b741b2b7c9a4b3cf13e97fc90ae4982da408c993a79ce18"
+    "signature": "c78396b3ad8362375120a7290b42c61c73efb342d0e7a7bd69b9dd4ee2e3e72d"
   },
   "/app/dashboard@768:reload": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "error:server-failure-presented-as-empty",
       "http:500:/api/v1/portal/tenants/:uuid/analytics/satisfaction",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "d0695789c2ff03a05b741b2b7c9a4b3cf13e97fc90ae4982da408c993a79ce18"
+    "signature": "c78396b3ad8362375120a7290b42c61c73efb342d0e7a7bd69b9dd4ee2e3e72d"
   },
   "/app/bots@768:direct": {
     "events": [
@@ -1066,14 +1026,12 @@
   "/app/conversations@768:direct": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 0,
+      "tableRows": 1,
       "axe": [
         {
           "id": "select-name",
@@ -1082,19 +1040,17 @@
         }
       ]
     },
-    "signature": "1638d6343e2495e10e41dd98dbfb2d1ff31865b964f554ff259b51bf2b19f365"
+    "signature": "82fad9e53d9d99453e0af625d56ae5a237b0c13d26e4c9a4d34e0917877f30c5"
   },
   "/app/conversations@768:reload": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 0,
+      "tableRows": 1,
       "axe": [
         {
           "id": "select-name",
@@ -1103,7 +1059,7 @@
         }
       ]
     },
-    "signature": "1638d6343e2495e10e41dd98dbfb2d1ff31865b964f554ff259b51bf2b19f365"
+    "signature": "82fad9e53d9d99453e0af625d56ae5a237b0c13d26e4c9a4d34e0917877f30c5"
   },
   "/app/conversations/live@768:direct": {
     "events": [
@@ -1214,15 +1170,12 @@
   "/app/knowledge/documents@768:direct": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 50,
       "axe": [
         {
           "id": "select-name",
@@ -1231,20 +1184,17 @@
         }
       ]
     },
-    "signature": "45c5e72085dc125e685f2f33de9e2581e4640cdceed500bc29f3769d6ae7ecdd"
+    "signature": "6015862e4924c7e7e0468507ff93ac1ce3c733745cce7e2310628033f3fd904a"
   },
   "/app/knowledge/documents@768:reload": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 50,
       "axe": [
         {
           "id": "select-name",
@@ -1253,20 +1203,17 @@
         }
       ]
     },
-    "signature": "45c5e72085dc125e685f2f33de9e2581e4640cdceed500bc29f3769d6ae7ecdd"
+    "signature": "6015862e4924c7e7e0468507ff93ac1ce3c733745cce7e2310628033f3fd904a"
   },
   "/app/knowledge/ingestions@768:direct": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 5,
       "axe": [
         {
           "id": "select-name",
@@ -1275,20 +1222,17 @@
         }
       ]
     },
-    "signature": "45c5e72085dc125e685f2f33de9e2581e4640cdceed500bc29f3769d6ae7ecdd"
+    "signature": "a588624d080ae1220073f4d44183235da9af0ec1289f5b47168f31c9ff32b9a6"
   },
   "/app/knowledge/ingestions@768:reload": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 5,
       "axe": [
         {
           "id": "select-name",
@@ -1297,7 +1241,7 @@
         }
       ]
     },
-    "signature": "45c5e72085dc125e685f2f33de9e2581e4640cdceed500bc29f3769d6ae7ecdd"
+    "signature": "a588624d080ae1220073f4d44183235da9af0ec1289f5b47168f31c9ff32b9a6"
   },
   "/app/knowledge/schedules@768:direct": {
     "events": [
@@ -1394,15 +1338,12 @@
   "/app/leads@768:direct": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 2,
       "axe": [
         {
           "id": "select-name",
@@ -1411,20 +1352,17 @@
         }
       ]
     },
-    "signature": "d1fd71081ff57b96be6276c40ae7499f03cf574f665d89724b61254e88e6e995"
+    "signature": "076f338d17e3e6547a13cc1c80ad9a40cf9f38a783933de43c5784a95348e263"
   },
   "/app/leads@768:reload": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 2,
       "axe": [
         {
           "id": "select-name",
@@ -1433,7 +1371,7 @@
         }
       ]
     },
-    "signature": "d1fd71081ff57b96be6276c40ae7499f03cf574f665d89724b61254e88e6e995"
+    "signature": "076f338d17e3e6547a13cc1c80ad9a40cf9f38a783933de43c5784a95348e263"
   },
   "/app/developers@768:direct": {
     "events": [
@@ -1617,57 +1555,47 @@
   },
   "/admin/overview@768:direct": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "e40b54d537ea623132a78d6aa594930ae8323fd149c6e3e8b39f2467d103e9ff"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/admin/overview@768:reload": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "e40b54d537ea623132a78d6aa594930ae8323fd149c6e3e8b39f2467d103e9ff"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/admin/requests@768:direct": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
+      "sentinelPresent": true,
       "tableRows": 0,
       "axe": []
     },
-    "signature": "ebc3cfdcedc3f629968e8cc0dd1ba0d9e48fec9a0cac31d3b295e68b563de179"
+    "signature": "2d39dce58f49e2c58144a552c0e7527d9750af06a3b33fa810584283a7924f09"
   },
   "/admin/requests@768:reload": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
+      "sentinelPresent": true,
       "tableRows": 0,
       "axe": []
     },
-    "signature": "ebc3cfdcedc3f629968e8cc0dd1ba0d9e48fec9a0cac31d3b295e68b563de179"
+    "signature": "2d39dce58f49e2c58144a552c0e7527d9750af06a3b33fa810584283a7924f09"
   },
   "/admin/tenants@768:direct": {
     "events": [
@@ -1769,45 +1697,29 @@
   },
   "/app/dashboard@1440:direct": {
     "events": [
-      "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "error:server-failure-presented-as-empty",
       "http:500:/api/v1/portal/tenants/:uuid/analytics/satisfaction",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "98965dbc328cfca8eac9a728e1cb13f354d944b4f4ac67e36188aadf4b45f386"
+    "signature": "c78396b3ad8362375120a7290b42c61c73efb342d0e7a7bd69b9dd4ee2e3e72d"
   },
   "/app/dashboard@1440:reload": {
     "events": [
-      "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "error:server-failure-presented-as-empty",
       "http:500:/api/v1/portal/tenants/:uuid/analytics/satisfaction",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "98965dbc328cfca8eac9a728e1cb13f354d944b4f4ac67e36188aadf4b45f386"
+    "signature": "c78396b3ad8362375120a7290b42c61c73efb342d0e7a7bd69b9dd4ee2e3e72d"
   },
   "/app/bots@1440:direct": {
     "events": [
@@ -1822,11 +1734,11 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "d2bc9f2dc85b61c95596c44e8020e2bfeb398350c9f0b347d8227cea113a8852"
+    "signature": "82fad9e53d9d99453e0af625d56ae5a237b0c13d26e4c9a4d34e0917877f30c5"
   },
   "/app/bots@1440:reload": {
     "events": [
@@ -1841,45 +1753,31 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "d2bc9f2dc85b61c95596c44e8020e2bfeb398350c9f0b347d8227cea113a8852"
+    "signature": "82fad9e53d9d99453e0af625d56ae5a237b0c13d26e4c9a4d34e0917877f30c5"
   },
   "/app/bots/new@1440:direct": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/bots/new@1440:reload": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/bots/:botKey@1440:direct": {
     "events": [
@@ -1898,11 +1796,11 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 4
+          "count": 3
         }
       ]
     },
-    "signature": "5e71fb262b312ff98b32f38df0b7318e0a86febb98d149be0f1958d21aa8667c"
+    "signature": "6f96f40b4133715c710e194a9ed61bdf84f021012834a045bd691bd470d850da"
   },
   "/app/bots/:botKey@1440:reload": {
     "events": [
@@ -1921,129 +1819,96 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 4
+          "count": 3
         }
       ]
     },
-    "signature": "5e71fb262b312ff98b32f38df0b7318e0a86febb98d149be0f1958d21aa8667c"
+    "signature": "6f96f40b4133715c710e194a9ed61bdf84f021012834a045bd691bd470d850da"
   },
   "/app/bots/:botKey/test@1440:direct": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "runtime:unavailable"
     ],
     "dataChecks": {
       "runtimeIframe": 0,
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "79e5ea4c13a10d510c50d80fcd25e35d413bd2e555b2afbc1700453cec0bd3dd"
+    "signature": "d0154cef3193c3c2050287be3bd21dd8f2bb4318e1285283ebe8246f3561e0d0"
   },
   "/app/bots/:botKey/test@1440:reload": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "runtime:unavailable"
     ],
     "dataChecks": {
       "runtimeIframe": 0,
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "79e5ea4c13a10d510c50d80fcd25e35d413bd2e555b2afbc1700453cec0bd3dd"
+    "signature": "d0154cef3193c3c2050287be3bd21dd8f2bb4318e1285283ebe8246f3561e0d0"
   },
   "/app/deployments@1440:direct": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/deployments@1440:reload": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/conversations@1440:direct": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 0,
+      "tableRows": 1,
       "axe": [
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "702c1073688cfeb2c9aa0079810149bd408bb11215aa0e5ad027c58ceff0fc7b"
+    "signature": "82fad9e53d9d99453e0af625d56ae5a237b0c13d26e4c9a4d34e0917877f30c5"
   },
   "/app/conversations@1440:reload": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 0,
+      "tableRows": 1,
       "axe": [
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "702c1073688cfeb2c9aa0079810149bd408bb11215aa0e5ad027c58ceff0fc7b"
+    "signature": "82fad9e53d9d99453e0af625d56ae5a237b0c13d26e4c9a4d34e0917877f30c5"
   },
   "/app/conversations/live@1440:direct": {
     "events": [
-      "axe:critical:select-name",
       "console:ERROR Y",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
@@ -2052,19 +1917,12 @@
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "ff5e43aa2315a53c84e715d631f73ca98b2a180b0dcf2bbd99d654eab5387ab4"
+    "signature": "378fc7be3562fca7b67e3a3f06299eb60614f83ea00fd9b704294ef289a2cd8b"
   },
   "/app/conversations/live@1440:reload": {
     "events": [
-      "axe:critical:select-name",
       "console:ERROR Y",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
@@ -2073,19 +1931,12 @@
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "ff5e43aa2315a53c84e715d631f73ca98b2a180b0dcf2bbd99d654eab5387ab4"
+    "signature": "378fc7be3562fca7b67e3a3f06299eb60614f83ea00fd9b704294ef289a2cd8b"
   },
   "/app/conversations/:id@1440:direct": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
@@ -2093,19 +1944,12 @@
     "dataChecks": {
       "sentinelPresent": false,
       "tableRows": 0,
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "0c3a6c5ae49d4781b411ceba9223fab7a7c4ecb80cfeaa9bae88cc5da0a45ff0"
+    "signature": "bb752aee56e53e6549d8b9a6c879a65cb4f3b9838df72aa1a41fa4896c4410c5"
   },
   "/app/conversations/:id@1440:reload": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
@@ -2113,15 +1957,9 @@
     "dataChecks": {
       "sentinelPresent": false,
       "tableRows": 0,
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "0c3a6c5ae49d4781b411ceba9223fab7a7c4ecb80cfeaa9bae88cc5da0a45ff0"
+    "signature": "bb752aee56e53e6549d8b9a6c879a65cb4f3b9838df72aa1a41fa4896c4410c5"
   },
   "/app/knowledge@1440:direct": {
     "events": [
@@ -2142,11 +1980,11 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 4
+          "count": 3
         }
       ]
     },
-    "signature": "8f797dce6a7840fbb0d393a90c4d6f0a3e195048403c73abf64f0f8c7486ec8b"
+    "signature": "941cda72803c317120553d06dc569c35c8365f985b80824e2992bde18c0e6aca"
   },
   "/app/knowledge@1440:reload": {
     "events": [
@@ -2167,137 +2005,111 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 4
+          "count": 3
         }
       ]
     },
-    "signature": "8f797dce6a7840fbb0d393a90c4d6f0a3e195048403c73abf64f0f8c7486ec8b"
+    "signature": "941cda72803c317120553d06dc569c35c8365f985b80824e2992bde18c0e6aca"
   },
   "/app/knowledge/documents@1440:direct": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 50,
       "axe": [
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 3
+          "count": 2
         }
       ]
     },
-    "signature": "2d282d605c6c3d2cea9490087ce52757465ffa038ecad9d05d90fec3903ab71a"
+    "signature": "6015862e4924c7e7e0468507ff93ac1ce3c733745cce7e2310628033f3fd904a"
   },
   "/app/knowledge/documents@1440:reload": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 50,
       "axe": [
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 3
+          "count": 2
         }
       ]
     },
-    "signature": "2d282d605c6c3d2cea9490087ce52757465ffa038ecad9d05d90fec3903ab71a"
+    "signature": "6015862e4924c7e7e0468507ff93ac1ce3c733745cce7e2310628033f3fd904a"
   },
   "/app/knowledge/ingestions@1440:direct": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 5,
       "axe": [
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 3
+          "count": 2
         }
       ]
     },
-    "signature": "2d282d605c6c3d2cea9490087ce52757465ffa038ecad9d05d90fec3903ab71a"
+    "signature": "a588624d080ae1220073f4d44183235da9af0ec1289f5b47168f31c9ff32b9a6"
   },
   "/app/knowledge/ingestions@1440:reload": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 5,
       "axe": [
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 3
+          "count": 2
         }
       ]
     },
-    "signature": "2d282d605c6c3d2cea9490087ce52757465ffa038ecad9d05d90fec3903ab71a"
+    "signature": "a588624d080ae1220073f4d44183235da9af0ec1289f5b47168f31c9ff32b9a6"
   },
   "/app/knowledge/schedules@1440:direct": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "sentinelPresent": true,
       "tableRows": 1,
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "82fad9e53d9d99453e0af625d56ae5a237b0c13d26e4c9a4d34e0917877f30c5"
+    "signature": "6f9f7201c59029569a9e41cfe19bcd9c8eb173f1d2dd00f4bedfdb8ab2905ca7"
   },
   "/app/knowledge/schedules@1440:reload": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "sentinelPresent": true,
       "tableRows": 1,
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "82fad9e53d9d99453e0af625d56ae5a237b0c13d26e4c9a4d34e0917877f30c5"
+    "signature": "6f9f7201c59029569a9e41cfe19bcd9c8eb173f1d2dd00f4bedfdb8ab2905ca7"
   },
   "/app/analytics@1440:direct": {
     "events": [
@@ -2310,11 +2122,11 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "5d609b30417a24d3a3fd85e27520d417b152696ba6e75c3eba3e71664ce969f5"
+    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
   },
   "/app/analytics@1440:reload": {
     "events": [
@@ -2327,11 +2139,11 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "5d609b30417a24d3a3fd85e27520d417b152696ba6e75c3eba3e71664ce969f5"
+    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
   },
   "/app/channels@1440:direct": {
     "events": [
@@ -2344,11 +2156,11 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "5d609b30417a24d3a3fd85e27520d417b152696ba6e75c3eba3e71664ce969f5"
+    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
   },
   "/app/channels@1440:reload": {
     "events": [
@@ -2361,55 +2173,49 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "5d609b30417a24d3a3fd85e27520d417b152696ba6e75c3eba3e71664ce969f5"
+    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
   },
   "/app/leads@1440:direct": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 2,
       "axe": [
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "45c5e72085dc125e685f2f33de9e2581e4640cdceed500bc29f3769d6ae7ecdd"
+    "signature": "076f338d17e3e6547a13cc1c80ad9a40cf9f38a783933de43c5784a95348e263"
   },
   "/app/leads@1440:reload": {
     "events": [
       "axe:critical:select-name",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
-      "tableRows": 0,
+      "sentinelPresent": true,
+      "tableRows": 2,
       "axe": [
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "45c5e72085dc125e685f2f33de9e2581e4640cdceed500bc29f3769d6ae7ecdd"
+    "signature": "076f338d17e3e6547a13cc1c80ad9a40cf9f38a783933de43c5784a95348e263"
   },
   "/app/developers@1440:direct": {
     "events": [
@@ -2422,11 +2228,11 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "5d609b30417a24d3a3fd85e27520d417b152696ba6e75c3eba3e71664ce969f5"
+    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
   },
   "/app/developers@1440:reload": {
     "events": [
@@ -2439,49 +2245,34 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "5d609b30417a24d3a3fd85e27520d417b152696ba6e75c3eba3e71664ce969f5"
+    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
   },
   "/app/settings@1440:direct": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/settings@1440:reload": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/settings/members@1440:direct": {
     "events": [
-      "axe:critical:select-name",
       "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
       "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
@@ -2491,19 +2282,12 @@
     "dataChecks": {
       "sentinelPresent": false,
       "tableRows": 1,
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "14f72bf1fd3868fadce73078e9847f489640f4599e281b42d2163e65b7638aa0"
+    "signature": "5be4c6ee42372b4f996e2d19c1b149000104aabecb2a72312b576ca6afde6e31"
   },
   "/app/settings/members@1440:reload": {
     "events": [
-      "axe:critical:select-name",
       "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
       "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
@@ -2513,19 +2297,12 @@
     "dataChecks": {
       "sentinelPresent": false,
       "tableRows": 1,
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "14f72bf1fd3868fadce73078e9847f489640f4599e281b42d2163e65b7638aa0"
+    "signature": "5be4c6ee42372b4f996e2d19c1b149000104aabecb2a72312b576ca6afde6e31"
   },
   "/app/settings/api-keys@1440:direct": {
     "events": [
-      "axe:critical:select-name",
       "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
       "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
@@ -2535,19 +2312,12 @@
     "dataChecks": {
       "sentinelPresent": false,
       "tableRows": 1,
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "14f72bf1fd3868fadce73078e9847f489640f4599e281b42d2163e65b7638aa0"
+    "signature": "5be4c6ee42372b4f996e2d19c1b149000104aabecb2a72312b576ca6afde6e31"
   },
   "/app/settings/api-keys@1440:reload": {
     "events": [
-      "axe:critical:select-name",
       "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
       "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
@@ -2557,49 +2327,29 @@
     "dataChecks": {
       "sentinelPresent": false,
       "tableRows": 1,
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "14f72bf1fd3868fadce73078e9847f489640f4599e281b42d2163e65b7638aa0"
+    "signature": "5be4c6ee42372b4f996e2d19c1b149000104aabecb2a72312b576ca6afde6e31"
   },
   "/app/settings/webhooks@1440:direct": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/settings/webhooks@1440:reload": {
     "events": [
-      "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "axe": [
-        {
-          "id": "select-name",
-          "impact": "critical",
-          "count": 1
-        }
-      ]
+      "axe": []
     },
-    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/settings/notifications@1440:direct": {
     "events": [
@@ -2618,11 +2368,11 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "0fd4fba59495098ed2e2c1bb90be03305f70bc23e2e8a32d931af9924dc8ebec"
+    "signature": "84a8af210c229251ec48da5689d8fbd8cfa17a388df2b9bd6bd5cf3d26963ea4"
   },
   "/app/settings/notifications@1440:reload": {
     "events": [
@@ -2641,65 +2391,55 @@
         {
           "id": "select-name",
           "impact": "critical",
-          "count": 2
+          "count": 1
         }
       ]
     },
-    "signature": "0fd4fba59495098ed2e2c1bb90be03305f70bc23e2e8a32d931af9924dc8ebec"
+    "signature": "84a8af210c229251ec48da5689d8fbd8cfa17a388df2b9bd6bd5cf3d26963ea4"
   },
   "/admin/overview@1440:direct": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "e40b54d537ea623132a78d6aa594930ae8323fd149c6e3e8b39f2467d103e9ff"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/admin/overview@1440:reload": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "e40b54d537ea623132a78d6aa594930ae8323fd149c6e3e8b39f2467d103e9ff"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/admin/requests@1440:direct": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
+      "sentinelPresent": true,
       "tableRows": 0,
       "axe": []
     },
-    "signature": "ebc3cfdcedc3f629968e8cc0dd1ba0d9e48fec9a0cac31d3b295e68b563de179"
+    "signature": "2d39dce58f49e2c58144a552c0e7527d9750af06a3b33fa810584283a7924f09"
   },
   "/admin/requests@1440:reload": {
     "events": [
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'factory')",
-      "console:ERROR TypeError: Cannot read properties of undefined (reading 'onDestroy')",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "data:seeded-record-not-visible",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
-      "sentinelPresent": false,
+      "sentinelPresent": true,
       "tableRows": 0,
       "axe": []
     },
-    "signature": "ebc3cfdcedc3f629968e8cc0dd1ba0d9e48fec9a0cac31d3b295e68b563de179"
+    "signature": "2d39dce58f49e2c58144a552c0e7527d9750af06a3b33fa810584283a7924f09"
   },
   "/admin/tenants@1440:direct": {
     "events": [
