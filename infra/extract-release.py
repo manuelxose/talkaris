@@ -64,7 +64,7 @@ def main():
         subprocess.run(['mv', '-Tn', '--', str(content), str(target)], check=True)
         if content.exists():
             raise SystemExit('Destination already exists')
-        print(f'Extracted verified release to {target}; activation is not implemented')
+        print(f'Extracted verified release to {target}')
 
 
 if __name__ == '__main__':
