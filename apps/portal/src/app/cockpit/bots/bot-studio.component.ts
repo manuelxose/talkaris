@@ -702,7 +702,7 @@ interface LogoUploadState {
                       <input class="ck-input ck-input--readonly" [value]="form.siteKey" readonly />
                     </div>
                   </div>
-                  <pre class="ck-code">{{ snippetText || "Generating snippet…" }}</pre>
+                  <pre class="ck-code" tabindex="0" role="region" aria-label="Code sample">{{ snippetText || "Generating snippet…" }}</pre>
                   <div class="ck-flow-inline">
                     <a class="ck-btn ck-btn--primary" [routerLink]="['/app/bots', form.projectKey, 'test']">Open Playground</a>
                     <button class="ck-btn ck-btn--secondary" (click)="save()" [disabled]="saving">

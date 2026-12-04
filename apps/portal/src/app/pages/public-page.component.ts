@@ -19,11 +19,12 @@ import { MarketingFrameComponent } from "../shared/marketing-frame.component";
 import { TestimonialStripComponent } from "../shared/testimonial-strip.component";
 import { WidgetDemoComponent } from "../shared/widget-demo.component";
 import { CkIconComponent } from "../cockpit/shell/ck-icon.component";
+import { MkSceneComponent, MkSceneKind } from "../shared/mk-scene.component";
 
 @Component({
   selector: "app-public-page",
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, MarketingFrameComponent, TestimonialStripComponent, WidgetDemoComponent, CkIconComponent],
+  imports: [CommonModule, RouterModule, FormsModule, MarketingFrameComponent, TestimonialStripComponent, WidgetDemoComponent, CkIconComponent, MkSceneComponent],
   template: `
     <app-marketing-frame
       [locale]="locale"
@@ -61,58 +62,7 @@ import { CkIconComponent } from "../cockpit/shell/ck-icon.component";
             </ul>
           </div>
 
-          @if (isHome) {
-            <div class="mk-scene" role="img" [attr.aria-label]="scene.label">
-              <div class="mk-browser">
-                <div class="mk-browser__bar">
-                  <span class="mk-browser__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="mk-browser__url">{{ scene.url }}</span>
-                </div>
-                <div class="mk-browser__page" aria-hidden="true">
-                  <span class="mk-sk mk-sk--title"></span>
-                  <span class="mk-sk"></span><span class="mk-sk mk-sk--short"></span>
-                  <span class="mk-sk mk-sk--block"></span>
-                  <span class="mk-sk"></span><span class="mk-sk mk-sk--short"></span>
-                </div>
-
-                <div class="mk-widget">
-                  <div class="mk-widget__head">
-                    <span class="mk-widget__avatar">T</span>
-                    <span class="mk-widget__who">
-                      <strong>{{ scene.assistant }}</strong>
-                      <small><span class="mk-live mk-live--sm" aria-hidden="true"></span>{{ scene.online }}</small>
-                    </span>
-                  </div>
-                  <div class="mk-widget__body">
-                    <p class="mk-msg mk-msg--bot mk-msg--1">{{ scene.m1 }}</p>
-                    <p class="mk-msg mk-msg--user mk-msg--2">{{ scene.m2 }}</p>
-                    <div class="mk-msg mk-msg--bot mk-msg--3">
-                      {{ scene.m3 }}
-                      <span class="mk-sources">
-                        <span class="mk-source">1 · {{ scene.s1 }}</span>
-                        <span class="mk-source">2 · {{ scene.s2 }}</span>
-                      </span>
-                    </div>
-                    <p class="mk-msg mk-msg--user mk-msg--4">{{ scene.m4 }}</p>
-                    <span class="mk-typing mk-msg--5" aria-hidden="true"><i></i><i></i><i></i></span>
-                  </div>
-                  <div class="mk-widget__input" aria-hidden="true">
-                    <span>{{ scene.placeholder }}</span>
-                    <ck-icon name="send" />
-                  </div>
-                </div>
-              </div>
-
-              <div class="mk-scene__lead" aria-hidden="true">
-                <span class="mk-scene__lead-icon"><ck-icon name="leads" /></span>
-                <span><strong>{{ scene.leadTitle }}</strong><small>{{ scene.leadSub }}</small></span>
-              </div>
-            </div>
-          } @else {
-            <figure class="mk-hero__figure">
-              <img [src]="page.heroImage" [alt]="page.heroImageAlt" width="1200" height="900" fetchpriority="high" />
-            </figure>
-          }
+          <mk-scene class="mk-hero__visual" [kind]="heroScene" [locale]="locale" />
         </div>
 
         @if (page.heroStats?.length) {
@@ -190,11 +140,9 @@ import { CkIconComponent } from "../cockpit/shell/ck-icon.component";
                   </div>
                 }
                 @default {
-                  <div class="mk-bento" [class.mk-bento--media]="!!section.image" [ngClass]="'mk-bento--' + (section.layout || 'three-up')">
-                    @if (section.image) {
-                      <figure class="mk-card mk-bento__media">
-                        <img [src]="section.image" [alt]="section.imageAlt || section.title" loading="lazy" width="960" height="720" />
-                      </figure>
+                  <div class="mk-bento" [class.mk-bento--media]="!!sectionScene(section)" [ngClass]="'mk-bento--' + (section.layout || 'three-up')">
+                    @if (sectionScene(section); as kind) {
+                      <div class="mk-bento__media"><mk-scene [kind]="kind" [locale]="locale" /></div>
                     }
                     @for (card of section.cards; track card.title; let i = $index) {
                       <article class="mk-card">
@@ -366,41 +314,30 @@ export class PublicPageComponent implements OnInit {
     return this.page.key === "home";
   }
 
-  /** Copy for the hero product scene; plausible but clearly illustrative. */
-  get scene() {
-    return this.locale === "es"
-      ? {
-          label: "Ejemplo de conversación con el chatbot de Talkaris en la web de una empresa, con respuestas que citan sus fuentes",
-          url: "tuempresa.com/precios",
-          assistant: "Asistente de Tuempresa",
-          online: "En línea",
-          m1: "Hola, soy el asistente de Tuempresa. ¿En qué te ayudo?",
-          m2: "¿El plan Growth incluye integración con nuestro CRM?",
-          m3: "Growth incluye API y handover humano. La integración con CRM está en Enterprise.",
-          s1: "Precios",
-          s2: "Integraciones",
-          m4: "Vale, quiero hablar con ventas",
-          placeholder: "Escribe tu pregunta",
-          leadTitle: "Lead cualificado",
-          leadSub: "Demo solicitada · Growth",
-        }
-      : {
-          label: "Example conversation with the Talkaris chatbot on a company website, with answers that cite their sources",
-          url: "yourcompany.com/pricing",
-          assistant: "Yourcompany assistant",
-          online: "Online",
-          m1: "Hi, I am the Yourcompany assistant. How can I help?",
-          m2: "Does the Growth plan include a CRM integration?",
-          m3: "Growth includes the API and human handover. CRM integrations come with Enterprise.",
-          s1: "Pricing",
-          s2: "Integrations",
-          m4: "OK, I would like to talk to sales",
-          placeholder: "Type your question",
-          leadTitle: "Qualified lead",
-          leadSub: "Demo requested · Growth",
-        };
+  get heroScene(): MkSceneKind {
+    const byPage: Partial<Record<string, MkSceneKind>> = {
+      features: "platform",
+      integrations: "integrations",
+      "use-cases": "inbox",
+      faq: "answers",
+      blog: "editorial",
+      pricing: "pricing",
+      customers: "outcomes",
+    };
+    return byPage[this.page.key] ?? "chat";
   }
 
+  /** Sections that get a product scene next to their cards (they used to carry static images). */
+  sectionScene(section: PublicPageSection): MkSceneKind | null {
+    const bySection: Partial<Record<string, MkSceneKind>> = {
+      "bento-outcomes": "integrations",
+      "llm-providers": "models",
+      knowledge: "knowledge",
+      operations: "inbox",
+      support: "answers",
+    };
+    return bySection[section.id] ?? (section.image ? "integrations" : null);
+  }
   sectionKind(section: PublicPageSection): "logos" | "quotes" | "compare" | "cards" {
     if (section.type === "logos") return "logos";
     if (section.type === "testimonials") return "quotes";
