@@ -4,6 +4,7 @@ import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
 import { PortalApiService } from "../../core/portal-api.service";
 import { AnalyticsTrends, Project, RagQualityStats, SatisfactionStats } from "../../core/models";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 interface AnalyticsSummary {
   projectKey: string;
@@ -26,7 +27,7 @@ const EVENT_LABELS: Record<string, string> = {
 @Component({
   selector: "app-analytics",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkIconComponent, RouterModule, FormsModule],
   template: `
     <!-- Export modal -->
     @if (exportOpen) {
@@ -34,17 +35,17 @@ const EVENT_LABELS: Record<string, string> = {
         <div class="ck-card ck-auto-041" (click)="$event.stopPropagation()">
           <div class="ck-card__header">
             <p class="ck-card__title">Export Data</p>
-            <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="exportOpen = false">✕</button>
+            <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="exportOpen = false" aria-label="Close"><ck-icon name="close" /></button>
           </div>
           <div class="ck-auto-021">
             <button class="ck-btn ck-btn--secondary" (click)="exportData('conversations')" [disabled]="exporting">
-              ↓ Conversations CSV
+              Conversations CSV
             </button>
             <button class="ck-btn ck-btn--secondary" (click)="exportData('leads')" [disabled]="exporting">
-              ↓ Leads CSV
+              Leads CSV
             </button>
             <button class="ck-btn ck-btn--secondary" (click)="exportData('analytics')" [disabled]="exporting">
-              ↓ Analytics Events CSV
+              Analytics events CSV
             </button>
           </div>
           @if (exportMsg) {
@@ -61,7 +62,7 @@ const EVENT_LABELS: Record<string, string> = {
           <p class="ck-page-header__sub">Usage metrics across your bots</p>
         </div>
         <div class="ck-page-header__actions">
-          <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="exportOpen = !exportOpen">↓ Export</button>
+          <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="exportOpen = !exportOpen">Export</button>
           <select class="ck-select ck-auto-043" [(ngModel)]="selectedProjectKey" (ngModelChange)="onProjectChange($event)">
             @for (p of projects; track p.projectKey) {
               <option [value]="p.projectKey">{{ p.botName }} · {{ p.projectKey }}</option>
@@ -81,7 +82,7 @@ const EVENT_LABELS: Record<string, string> = {
       @if (!selectedProjectKey) {
         <div class="ck-card">
           <div class="ck-empty">
-            <div class="ck-empty__icon">▣</div>
+            <ck-icon class="ck-empty__icon" name="analytics" />
             <p class="ck-empty__title">Select a bot to view analytics</p>
           </div>
         </div>
@@ -116,7 +117,7 @@ const EVENT_LABELS: Record<string, string> = {
                 <span class="ck-badge ck-badge--danger">{{ summary.unanswered.length }} topics</span>
               </div>
               @if (summary.unanswered.length > 0) {
-                <div class="ck-table-wrap">
+                <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
                   <table class="ck-table">
                     <thead>
                       <tr>
@@ -276,7 +277,7 @@ const EVENT_LABELS: Record<string, string> = {
         } @else {
           <div class="ck-card">
             <div class="ck-empty">
-              <div class="ck-empty__icon">★</div>
+              <ck-icon class="ck-empty__icon" name="star" />
               <p class="ck-empty__title">No satisfaction data yet</p>
               <p class="ck-empty__sub">Ratings appear when users score conversations via the widget.</p>
             </div>
@@ -345,7 +346,7 @@ const EVENT_LABELS: Record<string, string> = {
               <span class="ck-badge ck-badge--danger">{{ rag.topGaps.length }} topics</span>
             </div>
             @if (rag.topGaps.length > 0) {
-              <div class="ck-table-wrap">
+              <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
                 <table class="ck-table">
                   <thead><tr><th>Question</th><th>Times Asked</th></tr></thead>
                   <tbody>
@@ -368,7 +369,7 @@ const EVENT_LABELS: Record<string, string> = {
         } @else {
           <div class="ck-card">
             <div class="ck-empty">
-              <div class="ck-empty__icon">◈</div>
+              <ck-icon class="ck-empty__icon" name="bots" />
               <p class="ck-empty__title">No quality data yet</p>
               <p class="ck-empty__sub">Metrics appear once your bot has handled conversations.</p>
             </div>
@@ -487,7 +488,7 @@ const EVENT_LABELS: Record<string, string> = {
         } @else {
           <div class="ck-card">
             <div class="ck-empty">
-              <div class="ck-empty__icon">↗</div>
+              <ck-icon class="ck-empty__icon" name="arrow" />
               <p class="ck-empty__title">No trends data yet</p>
               <p class="ck-empty__sub">Metrics appear once your bot has handled conversations.</p>
             </div>

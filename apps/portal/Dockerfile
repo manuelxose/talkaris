@@ -1,8 +1,5 @@
-FROM node:22-alpine
+FROM node:22.23.2-bookworm
 WORKDIR /app
-COPY package.json package-lock.json tsconfig.base.json ./
-COPY apps/portal/package.json ./apps/portal/package.json
-RUN npm install
-COPY apps/portal ./apps/portal
-RUN npm run build -w @tecnoria-chat/portal
+COPY . .
+RUN npm ci --no-audit --no-fund && npm run build -w @tecnoria-chat/portal
 CMD ["npm", "run", "serve:ssr", "-w", "@tecnoria-chat/portal"]

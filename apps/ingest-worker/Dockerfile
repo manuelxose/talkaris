@@ -1,10 +1,5 @@
-FROM node:22-alpine
+FROM node:22.23.2-bookworm
 WORKDIR /app
-COPY package.json tsconfig.base.json ./
-COPY apps/ingest-worker/package.json ./apps/ingest-worker/package.json
-COPY packages/core/package.json ./packages/core/package.json
-RUN npm install
-COPY packages ./packages
-COPY apps/ingest-worker ./apps/ingest-worker
-RUN npm run build -w @tecnoria-chat/core && npm run build -w @tecnoria-chat/ingest-worker
+COPY . .
+RUN npm ci --no-audit --no-fund && npm run build -w packages/domain -w packages/core -w packages/application -w packages/infrastructure -w apps/ingest-worker
 CMD ["npm", "run", "start", "-w", "@tecnoria-chat/ingest-worker", "--", "--watch"]

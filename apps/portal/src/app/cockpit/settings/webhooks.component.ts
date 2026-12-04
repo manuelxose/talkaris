@@ -41,7 +41,7 @@ const ALL_EVENTS = [
           <p class="ck-card__title ck-auto-176">Webhook secret — copy it now, it won't be shown again</p>
           <div class="ck-auto-177">
             <code class="ck-auto-200">{{ secret }}</code>
-            <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="copySecret()">{{ copied ? '✓' : 'Copy' }}</button>
+            <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="copySecret()">{{ copied ? 'Copied' : 'Copy' }}</button>
           </div>
         </div>
       }
@@ -71,7 +71,7 @@ const ALL_EVENTS = [
         </div>
       }
 
-      <div class="ck-table-wrap">
+      <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="ck-table">
           <thead>
             <tr>

@@ -14,11 +14,12 @@ import { PortalApiService } from "../core/portal-api.service";
 import { SeoService } from "../services/seo.service";
 import { buildPageSeo } from "../services/seo-utils";
 import { MarketingFrameComponent } from "../shared/marketing-frame.component";
+import { MkSceneComponent } from "../shared/mk-scene.component";
 
 @Component({
   selector: "app-pricing-page",
   standalone: true,
-  imports: [CommonModule, RouterModule, MarketingFrameComponent],
+  imports: [CommonModule, RouterModule, MarketingFrameComponent, MkSceneComponent],
   template: `
     <app-marketing-frame
       [locale]="locale"
@@ -57,8 +58,8 @@ import { MarketingFrameComponent } from "../shared/marketing-frame.component";
                 </article>
               </div>
             </div>
-            <aside class="hero-visual">
-              <img class="hero-visual__image" [src]="page.heroImage" [alt]="page.heroImageAlt" />
+            <aside class="hero-visual hero-visual--scene">
+              <mk-scene kind="pricing" [locale]="locale" />
             </aside>
           </div>
         </div>

@@ -4,11 +4,12 @@ import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
 import { PortalApiService } from "../../core/portal-api.service";
 import { WorkspaceMember } from "../../core/models";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-members",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkIconComponent, RouterModule, FormsModule],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">
@@ -31,7 +32,7 @@ import { WorkspaceMember } from "../../core/models";
         <div class="ck-card ck-auto-175">
           <div class="ck-card__header">
             <p class="ck-card__title">Invite Member</p>
-            <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="inviteOpen = false">✕</button>
+            <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="inviteOpen = false" aria-label="Close"><ck-icon name="close" /></button>
           </div>
           <div class="ck-auto-180">
             <input class="ck-input" type="email" placeholder="email@example.com" [(ngModel)]="inviteEmail" />
@@ -50,7 +51,7 @@ import { WorkspaceMember } from "../../core/models";
         </div>
       }
 
-      <div class="ck-table-wrap">
+      <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="ck-table">
           <thead>
             <tr>

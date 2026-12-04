@@ -4,11 +4,13 @@ import { FormsModule } from "@angular/forms";
 import { CockpitStore } from "../cockpit-store.service";
 import { PortalApiService } from "../../core/portal-api.service";
 import { HandoverEvent, MessageItem } from "../../core/models";
+import { DatePipe } from "@angular/common";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-conversation-detail",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkIconComponent, DatePipe, RouterModule, FormsModule],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">
@@ -24,7 +26,7 @@ import { HandoverEvent, MessageItem } from "../../core/models";
           <h1 class="ck-page-header__title">Conversation</h1>
           <p class="ck-page-header__sub ck-auto-115">{{ conversationId }}</p>
         </div>
-        <a class="ck-btn ck-btn--secondary ck-btn--sm" routerLink="/app/conversations">← Back</a>
+        <a class="ck-btn ck-btn--secondary ck-btn--sm" routerLink="/app/conversations">Back</a>
       </div>
 
       @if (loading) {
@@ -133,7 +135,7 @@ import { HandoverEvent, MessageItem } from "../../core/models";
       } @else {
         <div class="ck-card">
           <div class="ck-empty">
-            <div class="ck-empty__icon">◎</div>
+            <ck-icon class="ck-empty__icon" name="conversations" />
             <p class="ck-empty__title">No messages found</p>
             <p class="ck-empty__sub">This conversation appears to be empty.</p>
           </div>

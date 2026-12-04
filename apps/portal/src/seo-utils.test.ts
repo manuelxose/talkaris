@@ -30,6 +30,15 @@ test("buildPageSeo emits canonical plus es/en/x-default hreflang links", () => {
   assert.equal(payload.links.some((link) => link.rel === "canonical"), true);
 });
 
+test("buildPageSeo adds FAQPage and priced SoftwareApplication markup to the home page", () => {
+  const payload = buildPageSeo(getPublicPage("home", "es"), DEFAULT_PORTAL_SETTINGS, "https://talkaris.com");
+  const faq = payload.schemas.find((s) => s["@type"] === "FAQPage") as { mainEntity: unknown[] } | undefined;
+  assert.ok(faq && faq.mainEntity.length >= 4);
+  const app = payload.schemas.find((s) => s["@type"] === "SoftwareApplication") as { offers: { lowPrice: string } };
+  assert.equal(app.offers.lowPrice, "149");
+  assert.match(payload.pageTitle, /chatbot con ia/i);
+});
+
 test("buildPageSeo treats legal pages as indexable with proper alternates", () => {
   const page = getPublicPage("privacy", "en");
   const payload = buildPageSeo(page, DEFAULT_PORTAL_SETTINGS, "https://talkaris.com");

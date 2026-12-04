@@ -16,6 +16,7 @@ import {
 } from "../../core/models";
 import { PortalApiService } from "../../core/portal-api.service";
 import { CockpitStore } from "../cockpit-store.service";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 type StudioSection = "identity" | "messaging" | "widget" | "conversion" | "operations" | "history" | "deploy";
 
@@ -62,7 +63,7 @@ interface LogoUploadState {
 @Component({
   selector: "app-bot-studio",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CkIconComponent, CommonModule, FormsModule, RouterModule],
   template: `
     <div class="ck-content">
       @if (error) {
@@ -663,7 +664,7 @@ interface LogoUploadState {
                           </div>
                         } @else {
                           <div class="ck-empty">
-                            <div class="ck-empty__icon">◎</div>
+                            <ck-icon class="ck-empty__icon" name="conversations" />
                             <p class="ck-empty__title">No transcript loaded</p>
                             <p class="ck-empty__sub">This conversation has no visible messages yet.</p>
                           </div>
@@ -672,7 +673,7 @@ interface LogoUploadState {
                     }
                   } @else {
                     <div class="ck-empty">
-                      <div class="ck-empty__icon">◎</div>
+                      <ck-icon class="ck-empty__icon" name="conversations" />
                       <p class="ck-empty__title">No conversations for this bot yet</p>
                       <p class="ck-empty__sub">History will appear here as soon as this bot starts serving users.</p>
                     </div>
@@ -701,7 +702,7 @@ interface LogoUploadState {
                       <input class="ck-input ck-input--readonly" [value]="form.siteKey" readonly />
                     </div>
                   </div>
-                  <pre class="ck-code">{{ snippetText || "Generating snippet…" }}</pre>
+                  <pre class="ck-code" tabindex="0" role="region" aria-label="Code sample">{{ snippetText || "Generating snippet…" }}</pre>
                   <div class="ck-flow-inline">
                     <a class="ck-btn ck-btn--primary" [routerLink]="['/app/bots', form.projectKey, 'test']">Open Playground</a>
                     <button class="ck-btn ck-btn--secondary" (click)="save()" [disabled]="saving">

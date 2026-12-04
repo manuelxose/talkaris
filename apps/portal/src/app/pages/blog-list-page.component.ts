@@ -14,11 +14,14 @@ import { PortalApiService } from "../core/portal-api.service";
 import { buildPageSeo } from "../services/seo-utils";
 import { SeoService } from "../services/seo.service";
 import { MarketingFrameComponent } from "../shared/marketing-frame.component";
+import { MkSceneComponent } from "../shared/mk-scene.component";
+import { CkIconComponent } from "../cockpit/shell/ck-icon.component";
+import { mergeBlogPosts } from "../content/blog-articles";
 
 @Component({
   selector: "app-blog-list-page",
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, MarketingFrameComponent],
+  imports: [CommonModule, RouterModule, FormsModule, MarketingFrameComponent, MkSceneComponent, CkIconComponent],
   template: `
     <app-marketing-frame
       [locale]="locale"
@@ -28,232 +31,124 @@ import { MarketingFrameComponent } from "../shared/marketing-frame.component";
       [ctaLabel]="page.primaryCtaLabel"
       [ctaPath]="page.primaryCtaPath"
     >
-      <section class="page-hero" id="main-content">
-        <div class="site-shell">
-          <nav class="breadcrumb-row" aria-label="Breadcrumb">
-            <a [routerLink]="locale === 'es' ? '/' : '/en'">{{ locale === "es" ? "Inicio" : "Home" }}</a>
-            <span aria-hidden="true">/</span>
-            <span>Blog</span>
-          </nav>
-
-          <div class="hero-surface">
-            <div class="hero-copy-pane">
-              <span class="eyebrow">{{ page.heroEyebrow }}</span>
-              <div class="badge-row">
-                <span class="badge" *ngFor="let badge of page.heroBadges">{{ badge }}</span>
-              </div>
-              <h1>{{ page.heroTitle }}</h1>
-              <p class="hero-copy">{{ page.heroCopy }}</p>
-              <p class="hero-summary">{{ page.heroSummary }}</p>
-              <div class="hero-actions">
-                <a class="button button-primary" [routerLink]="page.primaryCtaPath">{{ page.primaryCtaLabel }}</a>
-                <a class="button button-secondary" [routerLink]="page.secondaryCtaPath">{{ page.secondaryCtaLabel }}</a>
-              </div>
+      <section class="mk-hero" id="main-content">
+        <div class="mk-wrap mk-hero__grid">
+          <div class="mk-hero__copy">
+            <nav class="mk-crumbs" aria-label="Breadcrumb">
+              <a [routerLink]="es ? '/' : '/en'">{{ es ? "Inicio" : "Home" }}</a>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">Blog</span>
+            </nav>
+            <p class="mk-eyebrow"><span class="mk-live" aria-hidden="true"></span>{{ page.heroEyebrow }}</p>
+            <h1 class="mk-h1">{{ page.heroTitle }}</h1>
+            <p class="mk-lede">{{ page.heroCopy }}</p>
+            <div class="mk-actions">
+              <a class="mk-btn mk-btn--ink mk-btn--lg" href="#articles">{{ es ? "Leer artículos" : "Read articles" }} <ck-icon name="arrow" /></a>
+              <a class="mk-btn mk-btn--glass mk-btn--lg" [routerLink]="page.primaryCtaPath">{{ page.primaryCtaLabel }}</a>
             </div>
-
-            <aside class="hero-visual hero-visual--editorial">
-              <img class="hero-visual__image" [src]="page.heroImage" [alt]="page.heroImageAlt" />
-              <div class="hero-visual__note">
-                <span class="eyebrow">{{ locale === "es" ? "Mapa editorial" : "Editorial map" }}</span>
-                <h2>
-                  {{
-                    locale === "es"
-                      ? "Contenido pensado para posicionar, educar y empujar a demo."
-                      : "Content built to rank, educate and move people toward a demo."
-                  }}
-                </h2>
-                <ul class="plain-list plain-list--tight">
-                  <li *ngFor="let proof of page.leadInProofs">{{ proof }}</li>
-                </ul>
-              </div>
-            </aside>
           </div>
+          <mk-scene kind="editorial" [locale]="locale" />
         </div>
       </section>
 
-      <section class="lead-in-section">
-        <div class="site-shell lead-in-panel">
-          <div>
-            <span class="eyebrow">{{ locale === "es" ? "Enfoque editorial" : "Editorial focus" }}</span>
-            <h2>{{ page.leadInTitle }}</h2>
-            <p>{{ page.leadInBody }}</p>
-          </div>
-          <div class="proof-list">
-            <article class="proof-item" *ngFor="let proof of page.leadInProofs">
-              <span class="proof-item__dot"></span>
-              <p>{{ proof }}</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="content-section" *ngFor="let section of page.sections">
-        <div class="site-shell">
-          <div class="section-heading">
-            <span class="eyebrow">{{ section.eyebrow }}</span>
-            <h2>{{ section.title }}</h2>
-            <p>{{ section.intro }}</p>
-          </div>
-          <div class="content-grid content-grid--three">
-            <article class="feature-card" *ngFor="let card of section.cards">
-              <h3>{{ card.title }}</h3>
-              <p>{{ card.body }}</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="content-section">
-        <div class="site-shell">
-          <div class="section-heading">
-            <span class="eyebrow">{{ locale === "es" ? "Artículos" : "Articles" }}</span>
-            <h2>
-              {{
-                locale === "es"
-                  ? "Contenido publicado y preparado para enlazar con la propuesta principal."
-                  : "Published content prepared to link back into the main value proposition."
-              }}
-            </h2>
-            <p>
-              {{
-                locale === "es"
-                  ? "Cada pieza debe ayudar a rankear, reforzar autoridad y enviar tráfico a las páginas comerciales correctas."
-                  : "Every piece should help rankings, reinforce authority and send traffic to the right commercial pages."
-              }}
-            </p>
-          </div>
-
-          <!-- Search + category filter -->
-          <div class="blog-controls" *ngIf="posts.length">
-            <div class="blog-search">
+      <section class="mk-section" id="articles" aria-labelledby="articles-title">
+        <div class="mk-wrap">
+          <header class="mk-blog__bar">
+            <div>
+              <p class="mk-eyebrow">{{ es ? "Artículos" : "Articles" }}</p>
+              <h2 class="mk-h2" id="articles-title">{{ es ? "Guías para poner un asistente en producción" : "Guides for putting an assistant into production" }}</h2>
+            </div>
+            <label class="mk-blog__search">
               <input
+                class="ck-input"
+                type="search"
+                [attr.aria-label]="es ? 'Buscar artículos' : 'Search articles'"
                 [(ngModel)]="searchQuery"
                 (ngModelChange)="applyFilters()"
-                [placeholder]="locale === 'es' ? 'Buscar artículos...' : 'Search articles...'"
-                class="blog-search__input ck-input"
-                type="search"
-                aria-label="Search blog posts"
+                [placeholder]="es ? 'Buscar' : 'Search'"
               />
-            </div>
-            <div class="blog-categories" *ngIf="categories.length > 1">
-              <button
-                class="blog-category-btn"
-                [class.blog-category-btn--active]="activeCategory === ''"
-                (click)="setCategory('')"
-              >
-                {{ locale === "es" ? "Todos" : "All" }}
-              </button>
-              <button
-                class="blog-category-btn"
-                [class.blog-category-btn--active]="activeCategory === cat"
-                *ngFor="let cat of categories"
-                (click)="setCategory(cat)"
-              >
-                {{ cat }}
-              </button>
-            </div>
-          </div>
+            </label>
+          </header>
 
-          <ng-container *ngIf="posts.length; else emptyState">
-            <!-- Featured post (first result) -->
-            <article class="blog-card blog-card--featured" *ngIf="featuredPost">
-              <img
-                class="blog-card__image"
-                [src]="featuredPost.imageUrl || '/assets/talkaris-editorial-campaign.webp'"
-                [alt]="featuredPost.imageUrl ? featuredPost.title : ''"
-                loading="eager"
-              />
-              <div class="blog-card__body">
-                <span class="badge">{{ featuredPost.category || (locale === "es" ? "Editorial" : "Editorial") }}</span>
-                <h2>
-                  <a [routerLink]="articlePath(featuredPost)">{{ featuredPost.title }}</a>
-                </h2>
-                <p>{{ featuredPost.summary }}</p>
-                <div class="hero-meta">
-                  <span>{{ featuredPost.author }}</span>
-                  <span>{{ featuredPost.publishedAt | date: "mediumDate" }}</span>
-                </div>
-                <a class="plain-link" [routerLink]="articlePath(featuredPost)">
-                  {{ locale === "es" ? "Leer artículo" : "Read article" }} →
-                </a>
+          @if (categories.length > 1) {
+            <div class="mk-blog__filters" role="group" [attr.aria-label]="es ? 'Filtrar por categoría' : 'Filter by category'">
+              <button type="button" class="mk-filter" [class.is-active]="activeCategory === ''" [attr.aria-pressed]="activeCategory === ''" (click)="setCategory('')">{{ es ? "Todos" : "All" }} <span>{{ posts.length }}</span></button>
+              @for (cat of categories; track cat) {
+                <button type="button" class="mk-filter" [class.is-active]="activeCategory === cat" [attr.aria-pressed]="activeCategory === cat" (click)="setCategory(cat)">{{ cat }} <span>{{ countIn(cat) }}</span></button>
+              }
+            </div>
+          }
+
+          @if (featuredPost; as post) {
+            <a class="mk-feature" [routerLink]="articlePath(post)">
+              <div class="mk-cover mk-cover--lg" data-tone="0" aria-hidden="true">
+                <span class="mk-cover__cat">{{ post.category || "Editorial" }}</span>
+                <span class="mk-cover__lines"><i></i><i></i><i></i><i></i></span>
+                <span class="mk-cover__n">01</span>
               </div>
-            </article>
+              <div class="mk-feature__body">
+                <span class="mk-chip">{{ es ? "Destacado" : "Featured" }}</span>
+                <h3 class="mk-feature__title">{{ post.title }}</h3>
+                <p class="mk-body">{{ post.summary }}</p>
+                <p class="mk-entry__meta">{{ post.author }} · <time [attr.datetime]="post.publishedAt">{{ formatDate(post.publishedAt) }}</time></p>
+                <span class="mk-post-card__more">{{ es ? "Leer artículo" : "Read article" }} <ck-icon name="arrow" /></span>
+              </div>
+            </a>
+          }
 
-            <!-- Post grid -->
-            <div class="blog-grid" *ngIf="listedPosts.length">
-              <article class="blog-card" *ngFor="let post of listedPosts">
-                <img
-                  class="blog-card__image"
-                  [src]="post.imageUrl || '/assets/talkaris-editorial-campaign.webp'"
-                  [alt]="post.imageUrl ? post.title : ''"
-                  loading="lazy"
-                />
-                <div class="blog-card__body">
-                  <span class="badge badge--ghost">{{ post.category || (locale === "es" ? "Editorial" : "Editorial") }}</span>
-                  <h3>
-                    <a [routerLink]="articlePath(post)">{{ post.title }}</a>
-                  </h3>
-                  <p>{{ post.summary }}</p>
-                  <div class="hero-meta">
-                    <span>{{ post.author }}</span>
-                    <span>{{ post.publishedAt | date: "mediumDate" }}</span>
+          @if (listedPosts.length) {
+            <div class="mk-entries">
+              @for (post of listedPosts; track post.slug; let i = $index) {
+                <a class="mk-entry" [routerLink]="articlePath(post)">
+                  <div class="mk-cover" [attr.data-tone]="(i + 1) % 4" aria-hidden="true">
+                    <span class="mk-cover__cat">{{ post.category || "Editorial" }}</span>
+                    <span class="mk-cover__lines"><i></i><i></i><i></i></span>
+                    <span class="mk-cover__n">{{ (i + 2).toString().padStart(2, "0") }}</span>
                   </div>
-                  <a class="plain-link" [routerLink]="articlePath(post)">
-                    {{ locale === "es" ? "Leer artículo" : "Read article" }}
-                  </a>
-                </div>
-              </article>
-            </div>
-
-            <!-- No results after filter -->
-            <div class="blog-no-results" *ngIf="!featuredPost && !listedPosts.length">
-              <p>{{ locale === "es" ? "No hay artículos que coincidan con tu búsqueda." : "No articles match your search." }}</p>
-              <button class="ck-btn ck-btn--secondary" (click)="clearFilters()">
-                {{ locale === "es" ? "Limpiar filtros" : "Clear filters" }}
-              </button>
-            </div>
-          </ng-container>
-
-          <ng-template #emptyState>
-            <div class="empty-state-card">
-              <div>
-                <span class="eyebrow">{{ locale === "es" ? "Próximamente" : "Coming soon" }}</span>
-                <h3>
-                  {{
-                    locale === "es"
-                      ? "El blog ya tiene arquitectura editorial aunque aún no tenga piezas publicadas."
-                      : "The blog already has an editorial architecture even if no posts are live yet."
-                  }}
-                </h3>
-                <p>
-                  {{
-                    locale === "es"
-                      ? "Las publicaciones llegarán desde Auctorio. Mientras tanto, la capa de diseño, enlazado y SEO queda preparada para escalar contenido sin rehacer el front."
-                      : "Posts will arrive from Auctorio. In the meantime, the design, linking and SEO layer is already prepared to scale content without reworking the front end."
-                  }}
-                </p>
-              </div>
-              <div class="hero-actions">
-                <a class="button button-primary" [routerLink]="page.primaryCtaPath">{{ page.primaryCtaLabel }}</a>
-                <a class="button button-secondary" [routerLink]="locale === 'es' ? '/funcionalidades' : '/en/features'">
-                  {{ locale === "es" ? "Ver plataforma" : "See platform" }}
+                  <h3 class="mk-h3">{{ post.title }}</h3>
+                  <p>{{ post.summary }}</p>
+                  <p class="mk-entry__meta">{{ post.author }} · <time [attr.datetime]="post.publishedAt">{{ formatDate(post.publishedAt) }}</time></p>
                 </a>
-              </div>
+              }
             </div>
-          </ng-template>
+          }
+
+          @if (!featuredPost) {
+            <div class="mk-blog__empty">
+              <p>{{ es ? "No hay artículos que coincidan con tu búsqueda" : "No articles match your search" }}</p>
+              <button type="button" class="mk-btn mk-btn--glass" (click)="clearFilters()">{{ es ? "Limpiar filtros" : "Clear filters" }}</button>
+            </div>
+          }
         </div>
       </section>
 
-      <section class="cta-section">
-        <div class="site-shell cta-panel">
+      <section class="mk-section">
+        <div class="mk-wrap mk-statement">
           <div>
-            <span class="eyebrow">{{ page.ctaPanel.eyebrow }}</span>
-            <h2>{{ page.ctaPanel.title }}</h2>
-            <p>{{ page.ctaPanel.body }}</p>
+            <p class="mk-eyebrow">{{ es ? "Enfoque editorial" : "Editorial focus" }}</p>
+            <h2 class="mk-h2">{{ page.leadInTitle }}</h2>
+            <p class="mk-body">{{ page.leadInBody }}</p>
           </div>
-          <div class="hero-actions">
-            <a class="button button-primary" [routerLink]="page.ctaPanel.primaryPath">{{ page.ctaPanel.primaryLabel }}</a>
-            <a class="button button-secondary" [routerLink]="page.ctaPanel.secondaryPath">{{ page.ctaPanel.secondaryLabel }}</a>
+          <ol class="mk-proofs">
+            @for (section of page.sections; track section.id; let i = $index) {
+              <li><span class="mk-proofs__n">{{ (i + 1).toString().padStart(2, "0") }}</span><p><strong>{{ section.title }}</strong> {{ section.intro }}</p></li>
+            }
+          </ol>
+        </div>
+      </section>
+
+      <section class="mk-section mk-section--last">
+        <div class="mk-wrap">
+          <div class="mk-ink mk-cta">
+            <div>
+              <p class="mk-eyebrow mk-eyebrow--ink">{{ page.ctaPanel.eyebrow }}</p>
+              <h2 class="mk-h2">{{ page.ctaPanel.title }}</h2>
+              <p class="mk-body">{{ page.ctaPanel.body }}</p>
+            </div>
+            <div class="mk-actions">
+              <a class="mk-btn mk-btn--paper mk-btn--lg" [routerLink]="page.ctaPanel.primaryPath">{{ page.ctaPanel.primaryLabel }} <ck-icon name="arrow" /></a>
+              <a class="mk-btn mk-btn--ghost-ink mk-btn--lg" [routerLink]="page.ctaPanel.secondaryPath">{{ page.ctaPanel.secondaryLabel }}</a>
+            </div>
           </div>
         </div>
       </section>
@@ -293,15 +188,27 @@ export class BlogListPageComponent implements OnInit {
 
     this.seo.update(buildPageSeo(this.page, this.platform, this.platform.portalBaseUrl));
 
+    let apiPosts: BlogPostSummary[] = [];
     try {
-      const response = await this.api.publicBlog(this.locale, 24);
-      this.posts = response.items;
-      this.filteredPosts = this.posts;
-      this.categories = [...new Set(this.posts.map((p) => p.category).filter(Boolean))] as string[];
+      apiPosts = (await this.api.publicBlog(this.locale, 24)).items;
     } catch {
-      this.posts = [];
-      this.filteredPosts = [];
+      apiPosts = [];
     }
+    this.posts = mergeBlogPosts(apiPosts, this.locale);
+    this.filteredPosts = this.posts;
+    this.categories = [...new Set(this.posts.map((p) => p.category).filter(Boolean))] as string[];
+  }
+
+  get es(): boolean {
+    return this.locale === "es";
+  }
+
+  countIn(category: string): number {
+    return this.posts.filter((post) => post.category === category).length;
+  }
+
+  formatDate(value: string | null): string {
+    return value ? new Date(value).toLocaleDateString(this.es ? "es-ES" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";
   }
 
   get featuredPost(): BlogPostSummary | null {

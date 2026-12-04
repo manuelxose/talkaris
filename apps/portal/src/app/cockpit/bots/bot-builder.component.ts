@@ -287,7 +287,7 @@ interface SiteProfile extends CrawlBrandSignals {
                     {{ copiedEmbed ? "Copied" : "Copy Code" }}
                   </button>
                 </div>
-                <pre class="ck-code">{{ snippetText || "Generating snippet…" }}</pre>
+                <pre class="ck-code" tabindex="0" role="region" aria-label="Code sample">{{ snippetText || "Generating snippet…" }}</pre>
               </div>
 
               <div class="ck-flow-inline ck-mt-3xl">

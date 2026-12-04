@@ -31,7 +31,7 @@ import { Project } from "../../core/models";
             <p class="ck-card__sub">Talkaris detects the sitemap first, falls back to crawl, queues ingestion and returns the live snippet.</p>
           </div>
           <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="copy()" [disabled]="!snippetText">
-            {{ copied ? '✓ Copied' : 'Copy Code' }}
+            {{ copied ? 'Copied' : 'Copy Code' }}
           </button>
         </div>
 
@@ -67,7 +67,7 @@ import { Project } from "../../core/models";
           }
 
           @if (snippetText) {
-            <pre class="ck-code">{{ snippetText }}</pre>
+            <pre class="ck-code" tabindex="0" role="region" aria-label="Code sample">{{ snippetText }}</pre>
           } @else if (selectedProjectKey) {
             <div class="ck-skeleton ck-auto-052"></div>
           } @else {
@@ -90,7 +90,7 @@ import { Project } from "../../core/models";
           <div class="ck-form-stack">
             <div>
               <p class="ck-section-title">Global Config</p>
-              <pre class="ck-code ck-auto-147">window.TalkarisWidgetConfig = &#123;
+              <pre class="ck-code ck-auto-147" tabindex="0" role="region" aria-label="Code sample">window.TalkarisWidgetConfig = &#123;
   siteKey: "YOUR_SITE_KEY",
   apiBase: "https://talkaris.com/api",
   widgetBaseUrl: "https://talkaris.com/widget/"
@@ -98,7 +98,7 @@ import { Project } from "../../core/models";
             </div>
             <div>
               <p class="ck-section-title">Embed Contract</p>
-              <pre class="ck-code ck-auto-147">&lt;script async src="https://talkaris.com/widget/embed.js"&gt;&lt;/script&gt;
+              <pre class="ck-code ck-auto-147" tabindex="0" role="region" aria-label="Code sample">&lt;script async src="https://talkaris.com/widget/embed.js"&gt;&lt;/script&gt;
 
 The widget bootstrap is configured through window.TalkarisWidgetConfig.
 No extra SDK wiring is required for a standard website embed.</pre>
@@ -143,7 +143,7 @@ No extra SDK wiring is required for a standard website embed.</pre>
           </p>
           <div class="ck-auto-152">
             <strong class="ck-auto-076">Payload example:</strong>
-            <pre class="ck-code ck-auto-153">&#123;
+            <pre class="ck-code ck-auto-153" tabindex="0" role="region" aria-label="Code sample">&#123;
   "event": "lead_submitted",
   "projectKey": "my-bot",
   "conversationId": "uuid",
@@ -154,7 +154,7 @@ No extra SDK wiring is required for a standard website embed.</pre>
 &#125;</pre>
           </div>
           <a class="ck-btn ck-btn--secondary ck-auto-154" routerLink="/app/bots">
-            Configure in Bot Settings →
+            Configure in bot settings
           </a>
         </div>
 

@@ -5,19 +5,22 @@ import { Router, RouterModule } from "@angular/router";
 import { DEFAULT_PORTAL_SETTINGS } from "../content/public-site";
 import { SessionStore } from "../core/session.store";
 import { PortalApiService } from "../core/portal-api.service";
+import { CkIconComponent } from "../cockpit/shell/ck-icon.component";
 import { SeoService } from "../services/seo.service";
 import { buildNoIndexSeo } from "../services/seo-utils";
 
 @Component({
   selector: "app-login-page",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, CkIconComponent],
   template: `
     <div class="ck-surface--cockpit login-shell">
       <div class="login-panel">
 
+        <a class="login-back" routerLink="/"><ck-icon name="back" />Volver a la web</a>
+
         <div class="login-brand">
-          <span class="login-brand__logo">Talkaris</span>
+          <a class="login-brand__logo" routerLink="/" aria-label="Talkaris, ir a la web">Talkaris</a>
           <span class="login-brand__tag">Portal privado</span>
         </div>
 

@@ -6,7 +6,7 @@
   "description": "Angular SSR portal for the Talkaris platform.",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "ng serve --port 4103",
     "build": "npm run clean && ng build --configuration production",
     "watch": "ng build --watch --configuration development",
     "serve:ssr": "node dist/portal/server/server.mjs",
