@@ -121,7 +121,7 @@ const QUICK: NavLink[] = [
                   [ngModel]="store.activeTenantId()"
                   (ngModelChange)="store.setActiveTenantId($event)">
             @for (t of store.tenants(); track t.id) {
-              <option [value]="t.id">{{ t.name }}</option>
+              <option [value]="t.id" [selected]="t.id === store.activeTenantId()">{{ t.name }}</option>
             }
           </select>
         </label>
