@@ -187,6 +187,13 @@ await control('F02-new-private-upload-public', async () => {
   assert.ok([401,403,404].includes(downloaded.status)); assert.match(downloaded.headers.get('cache-control') || '', /no-store/);
   const authorized=await fetch(api+path,{headers:{Cookie:cookies.admin}}); assert.equal(authorized.status,200); assert.equal(await authorized.text(),sentinel);
 });
+// M1.3: private knowledge still answers visitors, but its original URL never reaches them.
+await control('F02-private-original-not-cited', async () => {
+  const r=await request('/v1/widget/messages',null,'POST',{conversationId:f.conversations.a.id,message:'M0 synthetic knowledge'});
+  assert.equal(r.status,200); const answer=r.text.split('\n').filter(l=>l.startsWith('data: ')).map(l=>JSON.parse(l.slice(6))).find(e=>e.type==='answer')?.payload;
+  assert.match(answer?.message??'',/synthetic knowledge/i,r.text);
+  assert.ok(!r.text.includes('v1/assets/documents'), r.text);
+});
 await defect('F03-loopback-website-fetch', async () => {
   const before=await (await fetch('http://127.0.0.1:45124/state')).json();
   const r=await request(tenantPath('a',`projects/${f.projects.a.projectKey}/website-integration`),'admin','POST',{baseUrl:'http://127.0.0.1:45124/ssrf-probe'});

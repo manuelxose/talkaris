@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-04: M1.3 private documents: base already in main; closed private-URL leak in chat citations on branch `feat/m1-3-private-citations` (stacked on M1.2, uncommitted). Full M0 green in `evidence/talkaris-m0-10b94638-94d`. See the M1.3 line in docs/talkaris-viability-roadmap.md.
+
 2026-12-04: M1.2 roles implemented on branch `feat/m1-2-roles` (uncommitted); full M0 green in `evidence/talkaris-m0-184e0f34-8e5`. See the M1.2 line in docs/talkaris-viability-roadmap.md.
 
 2026-12-03: M1 started. M1.1 handover/rating tenant scoping implemented locally (uncommitted): see the M1.1 line in docs/talkaris-viability-roadmap.md. Full M0 launcher/CI run not yet performed. Local dev Postgres container was recreated on its existing volume (stale Docker network).
