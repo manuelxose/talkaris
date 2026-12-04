@@ -52,4 +52,4 @@ node "$script_dir/release-manifest.mjs" verify "$staging/content" "$digest"
 mv -Tn -- "$staging/content" "$destination"
 [ ! -e "$staging/content" ] || { echo 'Destination already exists' >&2; exit 1; }
 rmdir "$staging"
-echo "Sealed $destination; activation is not implemented"
+echo "Sealed $destination"
