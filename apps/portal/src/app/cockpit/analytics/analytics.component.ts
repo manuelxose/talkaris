@@ -1,3 +1,4 @@
+import { SlicePipe } from "@angular/common";
 import { Component, OnInit, effect } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
@@ -27,7 +28,7 @@ const EVENT_LABELS: Record<string, string> = {
 @Component({
   selector: "app-analytics",
   standalone: true,
-  imports: [CkIconComponent, RouterModule, FormsModule],
+  imports: [CkIconComponent, RouterModule, FormsModule, SlicePipe],
   template: `
     <!-- Export modal -->
     @if (exportOpen) {
