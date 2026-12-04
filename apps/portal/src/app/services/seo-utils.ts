@@ -227,13 +227,18 @@ function buildPageSchemas(
       url: canonicalUrl,
       description: page.seoDescription || page.description,
       offers: {
-        "@type": "Offer",
+        "@type": "AggregateOffer",
+        priceCurrency: "EUR",
+        lowPrice: "149",
+        highPrice: "399",
+        offerCount: 2,
         availability: "https://schema.org/InStock",
       },
     });
   }
 
-  if (page.key === "faq" && page.faqs?.length) {
+  // Every page that shows questions answers them in the DOM, so each can carry FAQPage markup.
+  if (page.faqs?.length) {
     schemas.push({
       "@context": "https://schema.org",
       "@type": "FAQPage",

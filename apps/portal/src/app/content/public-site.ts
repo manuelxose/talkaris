@@ -153,30 +153,30 @@ const HOME_ES: PublicPageDefinition = {
   breadcrumbLabel: "Inicio",
   title: "Talkaris",
   description:
-    "Plataforma de IA conversacional para empresas que necesitan captar demanda, asistir usuarios y operar asistentes embebidos sin improvisar.",
-  seoTitle: "Talkaris | Plataforma de IA conversacional para webs, SaaS y soporte",
+    "Chatbot con IA para webs, productos SaaS y soporte que responde con la documentación de tu empresa, capta leads y deriva a tu equipo.",
+  seoTitle: "Chatbot con IA para tu web y soporte | Talkaris",
   seoDescription:
-    "Convierte tu web, producto o portal en una experiencia conversacional seria: widget embebible, base de conocimiento controlada, leads y gobierno multi-tenant.",
+    "Crea un chatbot con IA que responde con la documentación de tu empresa, capta leads cualificados y deriva a tu equipo. Se instala en cualquier web con una línea de código.",
   seoKeywords: [
-    "plataforma ia conversacional",
+    "chatbot con ia para web",
     "chatbot ia para empresas",
-    "widget chatbot embebible",
-    "asistente ia para saas",
-    "chatbot para soporte y ventas",
-    "chatbot para web b2b",
-    "asistente ia soporte cliente",
-    "widget chat inteligente",
-    "plataforma rag empresa",
-    "chatbot multimodal",
-    "alternativa intercom ia",
+    "asistente virtual con ia",
+    "chatbot con base de conocimiento",
+    "chatbot para atención al cliente",
+    "chatbot para saas",
+    "widget de chat con ia",
+    "chatbot rag",
+    "chatbot para captar leads",
+    "plataforma ia conversacional",
+    "alternativa a intercom con ia",
   ],
-  heroEyebrow: "Infraestructura de IA conversacional",
-  heroTitle: "Despliega un asistente de IA que trabaja de verdad. Widget, conocimiento y analítica en un stack.",
+  heroEyebrow: "Chatbot con IA para empresas",
+  heroTitle: "Un chatbot con IA para tu web que responde con tu propia documentación",
   heroCopy:
-    "Talkaris unifica widget embebible, conocimiento controlado, analítica conversacional y operación multi-tenant para que tu equipo lance experiencias útiles, no demos vacías.",
+    "Talkaris convierte tus páginas, PDF y guías en un asistente que resuelve dudas de clientes, capta leads cualificados y pasa a tu equipo las conversaciones que lo necesitan.",
   heroSummary:
-    "Pensado para equipos B2B que necesitan claridad comercial, gobierno técnico y una capa pública capaz de convertir desde el primer scroll.",
-  heroBadges: ["Widget white-label", "Base de conocimiento gobernada", "Operación multi-proyecto"],
+    "Para equipos de marketing, producto y soporte en empresas B2B y SaaS. Se instala con una línea de código y se gestiona desde una consola.",
+  heroBadges: ["Widget con tu marca", "Respuestas con fuentes", "Varios proyectos y marcas"],
   heroStats: [
     {
       value: "< 5 min",
@@ -201,19 +201,19 @@ const HOME_ES: PublicPageDefinition = {
   secondaryCtaLabel: "Explorar plataforma",
   secondaryCtaPath: "/funcionalidades",
   indexable: true,
-  leadInTitle: "Una web bonita no basta. Un chatbot bonito tampoco.",
+  leadInTitle: "Por qué la mayoría de chatbots no resuelven nada",
   leadInBody:
-    "La mayoría de soluciones conversacionales fallan por tres motivos: promesa vaga, experiencia mediocre y operación frágil. Talkaris nace para resolver las tres a la vez.",
+    "Responden con frases genéricas, no conocen tu producto y nadie revisa lo que dicen. Talkaris parte de tu propio contenido, cita de dónde sale cada respuesta y te deja revisar cada conversación.",
   leadInProofs: [
-    "Experiencia pública preparada para captar y calificar demanda.",
-    "Producto embebible con branding, CTA y política conversacional por proyecto.",
-    "Operación seria con ingestas, leads, conversaciones y gobierno global.",
+    "Responde con tu sitemap, páginas HTML, PDF y markdown, no con información genérica.",
+    "Detecta intención de compra y lleva al visitante a la demo o al formulario adecuado.",
+    "Leads, conversaciones e ingestas en una consola, con un panel global para varias marcas.",
   ],
   sections: [
     {
       id: "social-proof",
-      eyebrow: "Cómo se usa",
-      title: "Tres superficies donde Talkaris ya trabaja.",
+      eyebrow: "Casos de uso",
+      title: "Dónde trabaja un chatbot con IA de Talkaris",
       intro:
         "Los equipos activan Talkaris en web, producto y portales internos con un mismo núcleo conversacional, sin reinventar la operación en cada sitio.",
       layout: "three-up",
@@ -244,7 +244,7 @@ const HOME_ES: PublicPageDefinition = {
     {
       id: "value-pillars",
       eyebrow: "Lo que cambia",
-      title: "De chat accesorio a capa operativa real.",
+      title: "Capta, responde y escala con el mismo asistente",
       intro:
         "Cada bloque de Talkaris existe para empujar un resultado concreto: captar mejor, responder con contexto y escalar sin improvisación.",
       layout: "three-up",
@@ -272,7 +272,7 @@ const HOME_ES: PublicPageDefinition = {
     {
       id: "bento-outcomes",
       eyebrow: "Plataforma",
-      title: "Diseñada para equipos que combinan marketing, producto, soporte y operaciones.",
+      title: "Una plataforma para marketing, producto, soporte y operaciones",
       intro:
         "No vendemos un widget aislado: vendemos una infraestructura conversacional lista para trabajar en varios puntos del funnel y varias superficies digitales.",
       layout: "spotlight",
@@ -308,7 +308,7 @@ const HOME_ES: PublicPageDefinition = {
     {
       id: "why-talkaris",
       eyebrow: "Diferencial",
-      title: "Más serio que un chatbot de marketing. Más claro que una plataforma de IA genérica.",
+      title: "Talkaris frente a un chat widget genérico",
       intro:
         "Talkaris se posiciona donde el negocio lo necesita: suficiente sofisticación técnica para operar de verdad y suficiente claridad comercial para convencer.",
       layout: "two-up",
@@ -330,7 +330,7 @@ const HOME_ES: PublicPageDefinition = {
     {
       id: "pricing-teaser",
       eyebrow: "Precios",
-      title: "Claro desde el primer día.",
+      title: "Precios claros por proyecto",
       intro: "Sin sorpresas, sin contratos eternos. Un plan por proyecto, escalable cuando lo necesites.",
       layout: "three-up",
       cards: [
@@ -352,7 +352,7 @@ const HOME_ES: PublicPageDefinition = {
       ],
     },
   ],
-  timelineTitle: "Cómo se implanta sin convertirlo en otro proyecto eterno.",
+  timelineTitle: "Cómo se implanta un chatbot con IA en tres pasos",
   timelineIntro:
     "El proceso está pensado para llegar rápido a producción, pero sin perder rigor en contenido, permisos, dominios ni experiencia de marca.",
   timeline: [
@@ -373,6 +373,26 @@ const HOME_ES: PublicPageDefinition = {
     },
   ],
   faqs: [
+    {
+      question: "¿Qué es un chatbot con IA para web?",
+      answer:
+        "Es un asistente que se integra en tu web y responde a los visitantes en lenguaje natural. Talkaris responde a partir de tus propias fuentes (sitemap, HTML, PDF y markdown), así que cada respuesta se basa en tu contenido y no en información genérica.",
+    },
+    {
+      question: "¿Cómo se instala el chatbot en mi web?",
+      answer:
+        "Copias un snippet con tu site key y lo pegas en tu web. No necesita dependencias de build, así que funciona en webs a medida y en cualquier gestor de contenidos que permita añadir un script. El primer widget queda activo en menos de cinco minutos.",
+    },
+    {
+      question: "¿Qué modelos de IA utiliza Talkaris?",
+      answer:
+        "OpenAI, Anthropic, DeepSeek y Gemini. Puedes cambiar de modelo sin tocar la integración ni el snippet de tu web.",
+    },
+    {
+      question: "¿Cuánto cuesta un chatbot con IA de Talkaris?",
+      answer:
+        "Starter desde 149 €/mes, Growth desde 399 €/mes y Enterprise a medida. Sin permanencia: un plan por proyecto que puedes ampliar cuando lo necesites.",
+    },
     {
       question: "¿Talkaris sirve solo para captar leads?",
       answer:
@@ -396,7 +416,7 @@ const HOME_ES: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Siguiente paso",
-    title: "Si necesitas una capa conversacional seria, la conversación ya no es si poner IA, sino cómo operarla bien.",
+    title: "Pon un chatbot con IA a trabajar en tu web",
     body:
       "Solicita una demo para revisar tu caso, la superficie de integración y el tipo de flujo comercial o de soporte que quieres activar.",
     primaryLabel: "Solicitar demo",
@@ -429,7 +449,7 @@ const FEATURES_ES: PublicPageDefinition = {
     "ingestión pdf chatbot",
   ],
   heroEyebrow: "Plataforma conversacional",
-  heroTitle: "Todo lo que hace falta para lanzar, medir y gobernar asistentes de IA embebidos.",
+  heroTitle: "Todo lo que hace falta para lanzar, medir y gobernar asistentes de IA embebidos",
   heroCopy:
     "Talkaris conecta experiencia pública, operación de contenido y control de plataforma sin obligarte a montar un puzzle de herramientas.",
   heroSummary:
@@ -459,7 +479,7 @@ const FEATURES_ES: PublicPageDefinition = {
   secondaryCtaLabel: "Ver integraciones",
   secondaryCtaPath: "/integraciones",
   indexable: true,
-  leadInTitle: "Funcionalidad que suma negocio, no checklists por postureo.",
+  leadInTitle: "Funcionalidad que suma negocio, no checklists por postureo",
   leadInBody:
     "Cada capacidad de Talkaris está pensada para responder a una necesidad operativa concreta: integrar rápido, responder mejor y mantener gobierno a medida que el uso crece.",
   leadInProofs: [
@@ -471,7 +491,7 @@ const FEATURES_ES: PublicPageDefinition = {
     {
       id: "widget",
       eyebrow: "Widget y experiencia",
-      title: "El front conversacional está listo para convivir con una web premium o un SaaS serio.",
+      title: "El front conversacional está listo para convivir con una web premium o un SaaS serio",
       intro:
         "La capa visible debe convertir y resolver dudas. Por eso el widget se configura como una extensión coherente de la marca, no como un injerto visual.",
       layout: "two-up",
@@ -491,7 +511,7 @@ const FEATURES_ES: PublicPageDefinition = {
     {
       id: "knowledge",
       eyebrow: "Conocimiento y respuesta",
-      title: "La utilidad real aparece cuando el conocimiento está gobernado.",
+      title: "La utilidad real aparece cuando el conocimiento está gobernado",
       intro:
         "No basta con conectar documentos. Hay que controlar fuentes, visibilidad, reindexación y trazabilidad para que la IA responda con contexto y límites claros.",
       layout: "three-up",
@@ -513,7 +533,7 @@ const FEATURES_ES: PublicPageDefinition = {
     {
       id: "operations",
       eyebrow: "Operación",
-      title: "Leads, conversaciones y analítica en el mismo circuito.",
+      title: "Leads, conversaciones y analítica en el mismo circuito",
       intro:
         "El objetivo no es solo responder. El objetivo es entender qué ocurre, detectar demanda y mejorar el sistema con criterio.",
       layout: "three-up",
@@ -535,7 +555,7 @@ const FEATURES_ES: PublicPageDefinition = {
     {
       id: "llm-providers",
       eyebrow: "Modelos LLM",
-      title: "Tú eliges el modelo. Nosotros ponemos el stack.",
+      title: "Tú eliges el modelo. Nosotros ponemos el stack",
       intro: "OpenAI, Anthropic Claude, DeepSeek y Google Gemini disponibles sin cambiar la integración.",
       layout: "two-up",
       image: "/assets/talkaris-llm-scene.png",
@@ -554,7 +574,7 @@ const FEATURES_ES: PublicPageDefinition = {
     {
       id: "integrations-teaser",
       eyebrow: "Ecosistema",
-      title: "Conecta con lo que ya usas.",
+      title: "Conecta con lo que ya usas",
       intro: "Webhooks, API keys, HubSpot, Zendesk, Notion, YouTube, Google Drive y más.",
       layout: "three-up",
       cards: [
@@ -576,7 +596,7 @@ const FEATURES_ES: PublicPageDefinition = {
       ],
     },
   ],
-  timelineTitle: "Arquitectura preparada para crecer sin rehacerlo todo.",
+  timelineTitle: "Arquitectura preparada para crecer sin rehacerlo todo",
   timelineIntro:
     "La plataforma separa integración, conocimiento y gobierno para que puedas avanzar por fases sin perder coherencia técnica.",
   timeline: [
@@ -598,7 +618,7 @@ const FEATURES_ES: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Demo",
-    title: "Revisa las funcionalidades sobre un caso concreto, no sobre una lista abstracta.",
+    title: "Revisa las funcionalidades sobre un caso concreto, no sobre una lista abstracta",
     body:
       "En la demo bajamos la conversación a tu web, tu producto y tu operación real para validar encaje técnico y comercial.",
     primaryLabel: "Solicitar demo",
@@ -631,7 +651,7 @@ const INTEGRATIONS_ES: PublicPageDefinition = {
     "chatbot youtube transcripcion",
   ],
   heroEyebrow: "Contextos de despliegue",
-  heroTitle: "Una sola plataforma. Varias superficies conversacionales bien resueltas.",
+  heroTitle: "Una sola plataforma. Varias superficies conversacionales bien resueltas",
   heroCopy:
     "Talkaris está preparado para convivir con una web corporativa, un SaaS, una extranet o un portal de soporte sin perder coherencia entre experiencia y operación.",
   heroSummary:
@@ -661,7 +681,7 @@ const INTEGRATIONS_ES: PublicPageDefinition = {
   secondaryCtaLabel: "Explorar plataforma",
   secondaryCtaPath: "/funcionalidades",
   indexable: true,
-  leadInTitle: "El contexto de integración importa tanto como el modelo.",
+  leadInTitle: "El contexto de integración importa tanto como el modelo",
   leadInBody:
     "No se conversa igual en una landing de captación que en un panel operativo. Talkaris permite adaptar la experiencia sin multiplicar la complejidad interna.",
   leadInProofs: [
@@ -673,7 +693,7 @@ const INTEGRATIONS_ES: PublicPageDefinition = {
     {
       id: "marketing",
       eyebrow: "Web corporativa",
-      title: "Una landing comercial puede vender mejor cuando la conversación está bien diseñada.",
+      title: "Una landing comercial puede vender mejor cuando la conversación está bien diseñada",
       intro:
         "Talkaris ayuda a explicar propuesta de valor, filtrar objeciones y llevar al usuario a demo sin romper la navegación ni sonar robótico.",
       layout: "two-up",
@@ -691,7 +711,7 @@ const INTEGRATIONS_ES: PublicPageDefinition = {
     {
       id: "saas",
       eyebrow: "Producto SaaS",
-      title: "El mismo núcleo sirve para activación, soporte y expansión dentro del producto.",
+      title: "El mismo núcleo sirve para activación, soporte y expansión dentro del producto",
       intro:
         "Un asistente útil dentro del SaaS reduce fricción, acelera onboarding y abre oportunidades de adopción sin depender siempre de tickets o calls.",
       layout: "three-up",
@@ -713,7 +733,7 @@ const INTEGRATIONS_ES: PublicPageDefinition = {
     {
       id: "ops",
       eyebrow: "Portales y soporte",
-      title: "También encaja en entornos donde la precisión y el gobierno pesan más que el marketing.",
+      title: "También encaja en entornos donde la precisión y el gobierno pesan más que el marketing",
       intro:
         "Centros de ayuda, áreas privadas, extranets o bases documentales pueden beneficiarse de una capa conversacional siempre que exista control operacional detrás.",
       layout: "three-up",
@@ -735,7 +755,7 @@ const INTEGRATIONS_ES: PublicPageDefinition = {
     {
       id: "developer-api",
       eyebrow: "Para desarrolladores",
-      title: "API REST + Webhooks + SDK de widget.",
+      title: "API REST + Webhooks + SDK de widget",
       intro: "Construye sobre Talkaris con documentación clara, API keys con scopes y webhooks con HMAC signing.",
       layout: "three-up",
       cards: [
@@ -759,7 +779,7 @@ const INTEGRATIONS_ES: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Encaje",
-    title: "La mejor integración no es la más llamativa: es la que encaja con tu superficie y tu operación real.",
+    title: "La mejor integración no es la más llamativa: es la que encaja con tu superficie y tu operación real",
     body:
       "Solicita una demo y revisamos el mejor punto de entrada para Talkaris en tu web, tu producto o tu circuito de soporte.",
     primaryLabel: "Solicitar demo",
@@ -792,7 +812,7 @@ const USE_CASES_ES: PublicPageDefinition = {
     "asistente ia web corporativa",
   ],
   heroEyebrow: "Aplicaciones reales",
-  heroTitle: "Preventa, soporte, onboarding y documentación: donde la conversación aporta valor de verdad.",
+  heroTitle: "Preventa, soporte, onboarding y documentación: donde la conversación aporta valor de verdad",
   heroCopy:
     "Talkaris funciona mejor cuando parte de un objetivo claro. Cada caso de uso define qué debe resolver el asistente, qué objeciones debe tratar y a qué acción debe empujar.",
   heroSummary:
@@ -822,7 +842,7 @@ const USE_CASES_ES: PublicPageDefinition = {
   secondaryCtaLabel: "Ver integraciones",
   secondaryCtaPath: "/integraciones",
   indexable: true,
-  leadInTitle: "Un mismo producto, varios problemas resueltos con precisión.",
+  leadInTitle: "Un mismo producto, varios problemas resueltos con precisión",
   leadInBody:
     "Talkaris no compite por ser el chatbot más vistoso. Compite por ser la solución que mejor conecta conversación, contenido y siguiente paso según el momento del usuario.",
   leadInProofs: [
@@ -834,7 +854,7 @@ const USE_CASES_ES: PublicPageDefinition = {
     {
       id: "pre-sales",
       eyebrow: "Preventa",
-      title: "Explica mejor lo complejo y detecta intención real.",
+      title: "Explica mejor lo complejo y detecta intención real",
       intro:
         "Cuando la propuesta de valor necesita contexto, una buena conversación acorta el tiempo entre visita y demo.",
       layout: "three-up",
@@ -856,7 +876,7 @@ const USE_CASES_ES: PublicPageDefinition = {
     {
       id: "support",
       eyebrow: "Soporte y documentación",
-      title: "Reduce fricción cuando el usuario ya está dentro y necesita avanzar.",
+      title: "Reduce fricción cuando el usuario ya está dentro y necesita avanzar",
       intro:
         "Aquí el objetivo no es impresionar: es ayudar bien, rápido y con conocimiento autorizado.",
       layout: "three-up",
@@ -878,7 +898,7 @@ const USE_CASES_ES: PublicPageDefinition = {
     {
       id: "activation",
       eyebrow: "Onboarding y adopción",
-      title: "La conversación también puede acelerar time-to-value.",
+      title: "La conversación también puede acelerar time-to-value",
       intro:
         "Dentro del producto, Talkaris puede guiar pasos iniciales, aclarar configuración y reducir abandono en fases tempranas.",
       layout: "two-up",
@@ -896,7 +916,7 @@ const USE_CASES_ES: PublicPageDefinition = {
     {
       id: "channels",
       eyebrow: "Canales",
-      title: "El mismo bot, en tu web y en Telegram.",
+      title: "El mismo bot, en tu web y en Telegram",
       intro: "Conecta tu asistente a Telegram con un token. El mismo conocimiento y política conversacional, en otro canal.",
       layout: "two-up",
       cards: [
@@ -915,7 +935,7 @@ const USE_CASES_ES: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Aplicación",
-    title: "Si el caso de uso está claro, la conversación empieza a generar valor muy rápido.",
+    title: "Si el caso de uso está claro, la conversación empieza a generar valor muy rápido",
     body:
       "Solicita una demo y revisamos juntos qué caso de uso deberías atacar primero para conseguir impacto real con el menor despliegue posible.",
     primaryLabel: "Solicitar demo",
@@ -945,7 +965,7 @@ const FAQ_ES: PublicPageDefinition = {
     "ingesta conocimiento ia",
   ],
   heroEyebrow: "Respuestas rápidas",
-  heroTitle: "Lo importante sobre Talkaris, sin vaguedad ni humo.",
+  heroTitle: "Lo importante sobre Talkaris, sin vaguedad ni humo",
   heroCopy:
     "Si estás evaluando una plataforma conversacional seria, estas son las preguntas que suelen aparecer antes de una demo o una implantación real.",
   heroSummary:
@@ -975,7 +995,7 @@ const FAQ_ES: PublicPageDefinition = {
   secondaryCtaLabel: "Volver al inicio",
   secondaryCtaPath: "/",
   indexable: true,
-  leadInTitle: "Las preguntas útiles suelen ser las que aterrizan la conversación.",
+  leadInTitle: "Las preguntas útiles suelen ser las que aterrizan la conversación",
   leadInBody:
     "Hemos priorizado dudas que ayudan a entender cómo encaja Talkaris en una operación real, no preguntas de relleno pensadas solo para SEO.",
   leadInProofs: [
@@ -987,7 +1007,7 @@ const FAQ_ES: PublicPageDefinition = {
     {
       id: "faq-intro",
       eyebrow: "FAQ",
-      title: "Preguntas que suelen determinar si hay encaje o no.",
+      title: "Preguntas que suelen determinar si hay encaje o no",
       intro:
         "La mejor forma de aprovechar esta sección es usarla como filtro inicial. Si tu caso encaja, lo siguiente es revisar una demo con contexto.",
       layout: "two-up",
@@ -1037,7 +1057,7 @@ const FAQ_ES: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Siguiente paso",
-    title: "Si tu pregunta no aparece aquí, seguramente merece una demo con tu contexto encima de la mesa.",
+    title: "Si tu pregunta no aparece aquí, seguramente merece una demo con tu contexto encima de la mesa",
     body:
       "Solicita una demo y revisamos integración, caso de uso, contenidos necesarios y criterios de implantación sin humo.",
     primaryLabel: "Solicitar demo",
@@ -1067,7 +1087,7 @@ const BLOG_ES: PublicPageDefinition = {
     "estrategia conversacional b2b",
   ],
   heroEyebrow: "Contenido editorial",
-  heroTitle: "Ideas, guías y criterio práctico para equipos que quieren desplegar IA conversacional con cabeza.",
+  heroTitle: "Ideas, guías y criterio práctico para equipos que quieren desplegar IA conversacional con cabeza",
   heroCopy:
     "El blog de Talkaris está pensado para quienes necesitan integrar, gobernar y rentabilizar experiencias conversacionales en webs, productos y operaciones de soporte.",
   heroSummary:
@@ -1097,7 +1117,7 @@ const BLOG_ES: PublicPageDefinition = {
   secondaryCtaLabel: "Ver plataforma",
   secondaryCtaPath: "/funcionalidades",
   indexable: true,
-  leadInTitle: "Una base SEO útil empieza con contenido que sirva al negocio y a la audiencia.",
+  leadInTitle: "Una base SEO útil empieza con contenido que sirva al negocio y a la audiencia",
   leadInBody:
     "La capa editorial de Talkaris está diseñada para atacar términos comerciales e informacionales sin canibalizar la propuesta principal ni caer en SEO artificial.",
   leadInProofs: [
@@ -1109,7 +1129,7 @@ const BLOG_ES: PublicPageDefinition = {
     {
       id: "editorial-lanes",
       eyebrow: "Líneas editoriales",
-      title: "Tres territorios de contenido para construir autoridad útil.",
+      title: "Tres territorios de contenido para construir autoridad útil",
       intro:
         "Mientras el blog se sigue poblando desde Auctorio, estas son las líneas editoriales previstas para escalar relevancia semántica con sentido.",
       layout: "three-up",
@@ -1131,7 +1151,7 @@ const BLOG_ES: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Conversión",
-    title: "Si el contenido te ayuda a ver el encaje, la siguiente conversación debe ser sobre tu implementación real.",
+    title: "Si el contenido te ayuda a ver el encaje, la siguiente conversación debe ser sobre tu implementación real",
     body:
       "Solicita una demo y aterrizamos la estrategia conversacional en tu web, tu producto o tu soporte operativo.",
     primaryLabel: "Solicitar demo",
@@ -1148,46 +1168,52 @@ const HOME_EN: PublicPageDefinition = {
   navLabel: "Home",
   breadcrumbLabel: "Home",
   description:
-    "Conversational AI platform for companies that need to capture demand, assist users and operate embedded assistants without improvised tooling.",
-  seoTitle: "Talkaris | Conversational AI platform for websites, SaaS and support operations",
+    "AI chatbot for websites, SaaS products and support that answers from your company documentation, captures leads and hands over to your team.",
+  seoTitle: "AI chatbot for your website and support | Talkaris",
   seoDescription:
-    "Turn your website, product or support portal into a serious conversational experience with embedded widget, governed knowledge and multi-tenant operations.",
+    "Build an AI chatbot that answers from your company documentation, captures qualified leads and hands conversations to your team. Installs on any website with one line of code.",
   seoKeywords: [
+    "ai chatbot for website",
+    "ai chatbot for business",
+    "ai virtual assistant",
+    "knowledge base chatbot",
+    "customer service chatbot",
+    "ai chatbot for saas",
+    "ai chat widget",
+    "rag chatbot",
+    "lead generation chatbot",
     "conversational ai platform",
-    "embedded ai chat widget",
-    "ai assistant for saas",
-    "customer support ai platform",
-    "multi tenant chatbot platform",
-    "b2b web chatbot",
-    "ai customer support assistant",
-    "intelligent chat widget",
-    "enterprise rag platform",
-    "multimodal chatbot",
     "intercom ai alternative",
   ],
-  heroEyebrow: "Conversational AI infrastructure",
-  heroTitle: "Deploy an AI assistant that actually works. Widget, knowledge and analytics in one stack.",
+  heroEyebrow: "AI chatbot for business",
+  heroTitle: "An AI chatbot for your website that answers from your own documentation",
   heroCopy:
-    "Talkaris combines embeddable widget, governed knowledge, conversation analytics and multi-tenant operations so B2B teams can launch useful experiences instead of empty demos.",
+    "Talkaris turns your pages, PDFs and guides into an assistant that answers customer questions, captures qualified leads and hands your team the conversations that need a person.",
   heroSummary:
-    "Built for teams that need commercial clarity, technical governance and a public layer capable of converting from the first scroll.",
+    "For marketing, product and support teams at B2B and SaaS companies. Installs with one line of code and runs from a single console.",
+  heroBadges: ["Widget in your brand", "Answers with sources", "Several projects and brands"],
+  heroStats: [
+    { value: "< 5 min", label: "Time to first live widget", detail: "Snippet plus site key, no build dependencies." },
+    { value: "100%", label: "Knowledge under your control", detail: "No data leaves your architecture without your permission." },
+    { value: "Multi-LLM", label: "OpenAI, Anthropic, DeepSeek, Gemini", detail: "Switch models without touching the integration." },
+  ],
   primaryCtaLabel: "Request demo",
   primaryCtaPath: "/en/request-demo",
   secondaryCtaLabel: "Explore platform",
   secondaryCtaPath: "/en/features",
-  leadInTitle: "A nice website is not enough. A nice-looking chatbot is not enough either.",
+  leadInTitle: "Why most chatbots solve nothing",
   leadInBody:
-    "Most conversational products fail for three reasons: vague positioning, mediocre experience and fragile operations. Talkaris is built to solve all three together.",
+    "They answer with generic phrases, do not know your product and nobody reviews what they say. Talkaris starts from your own content, shows where each answer comes from and lets you review every conversation.",
   leadInProofs: [
-    "Public experience ready to capture and qualify demand.",
-    "Embeddable product with branding, CTA and conversation policy per project.",
-    "Serious operations with ingestions, leads, conversations and global governance.",
+    "Answers from your sitemap, HTML pages, PDFs and markdown, not from generic information.",
+    "Detects buying intent and takes the visitor to the demo or the right form.",
+    "Leads, conversations and ingestions in one console, with a global panel for several brands.",
   ],
   sections: [
     {
       id: "social-proof",
-      eyebrow: "How it is used",
-      title: "Three surfaces where Talkaris already works.",
+      eyebrow: "Use cases",
+      title: "Where a Talkaris AI chatbot works",
       intro:
         "Teams activate Talkaris on web, product and internal portals with one conversational core, without reinventing operations on every site.",
       layout: "three-up",
@@ -1218,7 +1244,7 @@ const HOME_EN: PublicPageDefinition = {
     {
       ...HOME_ES.sections[1],
       eyebrow: "What changes",
-      title: "From accessory chat to an operational layer.",
+      title: "Capture, answer and scale with the same assistant",
       intro:
         "Every Talkaris block exists to push a concrete outcome: convert better, answer with context and scale without improvisation.",
       cards: [
@@ -1245,7 +1271,7 @@ const HOME_EN: PublicPageDefinition = {
     {
       ...HOME_ES.sections[2],
       eyebrow: "Platform",
-      title: "Built for teams that blend marketing, product, support and operations.",
+      title: "One platform for marketing, product, support and operations",
       intro:
         "This is not a standalone chat widget. It is a conversational infrastructure that can work across multiple funnel stages and digital surfaces.",
       cards: [
@@ -1278,7 +1304,7 @@ const HOME_EN: PublicPageDefinition = {
     {
       ...HOME_ES.sections[3],
       eyebrow: "Differentiation",
-      title: "More serious than a marketing chatbot. Clearer than a generic AI platform.",
+      title: "Talkaris compared with a generic chat widget",
       intro:
         "Talkaris positions itself where the business needs it: enough technical depth to operate for real and enough commercial clarity to persuade.",
       cards: [
@@ -1299,7 +1325,7 @@ const HOME_EN: PublicPageDefinition = {
     {
       id: "pricing-teaser",
       eyebrow: "Pricing",
-      title: "Clear from day one.",
+      title: "Clear pricing per project",
       intro: "No surprises, no eternal contracts. One plan per project, scalable when you need it.",
       layout: "three-up",
       cards: [
@@ -1321,7 +1347,7 @@ const HOME_EN: PublicPageDefinition = {
       ],
     },
   ],
-  timelineTitle: "How deployment works without turning into yet another endless project.",
+  timelineTitle: "How to deploy an AI chatbot in three steps",
   timelineIntro:
     "The process is designed to reach production quickly without losing rigor around content, permissions, domains or brand experience.",
   timeline: [
@@ -1342,6 +1368,25 @@ const HOME_EN: PublicPageDefinition = {
     },
   ],
   faqs: [
+    {
+      question: "What is an AI chatbot for websites?",
+      answer:
+        "It is an assistant embedded in your website that answers visitors in natural language. Talkaris answers from your own sources (sitemap, HTML, PDF and markdown), so every answer is based on your content instead of generic information.",
+    },
+    {
+      question: "How do I install the chatbot on my website?",
+      answer:
+        "Copy a snippet with your site key and paste it into your site. It needs no build dependencies, so it works on custom sites and on any CMS that lets you add a script. The first widget is live in under five minutes.",
+    },
+    {
+      question: "Which AI models does Talkaris use?",
+      answer: "OpenAI, Anthropic, DeepSeek and Gemini. You can switch models without touching the integration or the snippet on your site.",
+    },
+    {
+      question: "How much does a Talkaris AI chatbot cost?",
+      answer:
+        "Starter from €149/month, Growth from €399/month and Enterprise on request. No lock-in: one plan per project that you can expand when you need to.",
+    },
     {
       question: "Is Talkaris only for lead capture?",
       answer: "No. It is also built for support, onboarding, documentation and contextual help inside products or private portals.",
@@ -1364,7 +1409,7 @@ const HOME_EN: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Next step",
-    title: "If you need a serious conversational layer, the conversation is no longer whether to use AI but how to operate it well.",
+    title: "Put an AI chatbot to work on your website",
     body:
       "Request a demo to review your use case, integration surface and the kind of commercial or support flow you want to activate.",
     primaryLabel: "Request demo",
@@ -1393,7 +1438,7 @@ const FEATURES_EN: PublicPageDefinition = {
     "multi tenant chatbot software",
   ],
   heroEyebrow: "Conversational platform",
-  heroTitle: "Everything required to launch, measure and govern embedded AI assistants.",
+  heroTitle: "Everything required to launch, measure and govern embedded AI assistants",
   heroCopy:
     "Talkaris connects public experience, knowledge operations and platform control without forcing your team into a patchwork of tools.",
   heroSummary:
@@ -1402,7 +1447,7 @@ const FEATURES_EN: PublicPageDefinition = {
   primaryCtaPath: "/en/request-demo",
   secondaryCtaLabel: "See integrations",
   secondaryCtaPath: "/en/integrations",
-  leadInTitle: "Functionality that adds business value, not feature checklists for show.",
+  leadInTitle: "Functionality that adds business value, not feature checklists for show",
   leadInBody:
     "Every Talkaris capability exists to answer a concrete operational need: integrate faster, answer better and keep governance as usage grows.",
   leadInProofs: [
@@ -1414,7 +1459,7 @@ const FEATURES_EN: PublicPageDefinition = {
     {
       ...FEATURES_ES.sections[0],
       eyebrow: "Widget and experience",
-      title: "The conversational front end is ready to live inside a premium website or a serious SaaS.",
+      title: "The conversational front end is ready to live inside a premium website or a serious SaaS",
       intro:
         "The visible layer needs to convert and resolve doubts. That is why the widget is configured as an extension of the brand, not as a visual add-on.",
       cards: [
@@ -1433,7 +1478,7 @@ const FEATURES_EN: PublicPageDefinition = {
     {
       ...FEATURES_ES.sections[1],
       eyebrow: "Knowledge and response",
-      title: "Real usefulness appears when knowledge is governed.",
+      title: "Real usefulness appears when knowledge is governed",
       intro:
         "Connecting documents is not enough. You need source control, visibility, re-indexing and traceability to keep answers useful and bounded.",
       cards: [
@@ -1454,7 +1499,7 @@ const FEATURES_EN: PublicPageDefinition = {
     {
       ...FEATURES_ES.sections[2],
       eyebrow: "Operations",
-      title: "Leads, conversations and analytics in the same loop.",
+      title: "Leads, conversations and analytics in the same loop",
       intro:
         "The goal is not just to answer. The goal is to understand what happens, detect demand and improve the system with evidence.",
       cards: [
@@ -1475,7 +1520,7 @@ const FEATURES_EN: PublicPageDefinition = {
     {
       ...FEATURES_ES.sections[3],
       eyebrow: "LLM models",
-      title: "You choose the model. We provide the stack.",
+      title: "You choose the model. We provide the stack",
       intro: "OpenAI, Anthropic Claude, DeepSeek and Google Gemini available without changing the integration.",
       cards: [
         {
@@ -1491,7 +1536,7 @@ const FEATURES_EN: PublicPageDefinition = {
     {
       ...FEATURES_ES.sections[4],
       eyebrow: "Ecosystem",
-      title: "Connect with what you already use.",
+      title: "Connect with what you already use",
       intro: "Webhooks, API keys, HubSpot, Zendesk, Notion, YouTube, Google Drive and more.",
       cards: [
         {
@@ -1512,7 +1557,7 @@ const FEATURES_EN: PublicPageDefinition = {
       ],
     },
   ],
-  timelineTitle: "Architecture ready to grow without rebuilding the whole stack.",
+  timelineTitle: "Architecture ready to grow without rebuilding the whole stack",
   timelineIntro:
     "The platform separates integration, knowledge and governance so you can move in phases without losing technical coherence.",
   timeline: [
@@ -1534,7 +1579,7 @@ const FEATURES_EN: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Demo",
-    title: "Review the features against a concrete use case, not against an abstract checklist.",
+    title: "Review the features against a concrete use case, not against an abstract checklist",
     body:
       "In the demo we map the platform to your site, your product and your actual support or sales operation.",
     primaryLabel: "Request demo",
@@ -1561,7 +1606,7 @@ const INTEGRATIONS_EN: PublicPageDefinition = {
     "pre sales ai assistant",
   ],
   heroEyebrow: "Deployment contexts",
-  heroTitle: "One platform. Several conversational surfaces handled properly.",
+  heroTitle: "One platform. Several conversational surfaces handled properly",
   heroCopy:
     "Talkaris is ready to live inside a corporate website, a SaaS, an extranet or a support portal while keeping the experience coherent with the operation underneath.",
   heroSummary:
@@ -1570,7 +1615,7 @@ const INTEGRATIONS_EN: PublicPageDefinition = {
   primaryCtaPath: "/en/request-demo",
   secondaryCtaLabel: "Explore platform",
   secondaryCtaPath: "/en/features",
-  leadInTitle: "Integration context matters as much as the model.",
+  leadInTitle: "Integration context matters as much as the model",
   leadInBody:
     "You do not talk the same way on a marketing landing page and in an operational portal. Talkaris adapts the experience without multiplying internal complexity.",
   leadInProofs: [
@@ -1582,7 +1627,7 @@ const INTEGRATIONS_EN: PublicPageDefinition = {
     {
       ...INTEGRATIONS_ES.sections[0],
       eyebrow: "Corporate website",
-      title: "A commercial landing page can sell better when the conversation is designed properly.",
+      title: "A commercial landing page can sell better when the conversation is designed properly",
       intro:
         "Talkaris helps explain value, handle objections and guide people toward a demo without breaking the browsing experience or sounding robotic.",
       cards: [
@@ -1599,7 +1644,7 @@ const INTEGRATIONS_EN: PublicPageDefinition = {
     {
       ...INTEGRATIONS_ES.sections[1],
       eyebrow: "SaaS product",
-      title: "The same core supports onboarding, support and expansion inside the product.",
+      title: "The same core supports onboarding, support and expansion inside the product",
       intro:
         "A useful in-product assistant reduces friction, accelerates onboarding and opens adoption opportunities without defaulting to tickets or calls.",
       cards: [
@@ -1620,7 +1665,7 @@ const INTEGRATIONS_EN: PublicPageDefinition = {
     {
       ...INTEGRATIONS_ES.sections[2],
       eyebrow: "Portals and support",
-      title: "It also fits environments where precision and governance matter more than marketing.",
+      title: "It also fits environments where precision and governance matter more than marketing",
       intro:
         "Help centers, private areas, extranets or document-heavy portals benefit from a conversational layer only if operational control exists behind it.",
       cards: [
@@ -1641,7 +1686,7 @@ const INTEGRATIONS_EN: PublicPageDefinition = {
     {
       ...INTEGRATIONS_ES.sections[3],
       eyebrow: "For developers",
-      title: "REST API + Webhooks + Widget SDK.",
+      title: "REST API + Webhooks + Widget SDK",
       intro: "Build on Talkaris with clear documentation, scoped API keys and HMAC-signed webhooks.",
       cards: [
         {
@@ -1664,7 +1709,7 @@ const INTEGRATIONS_EN: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Fit",
-    title: "The best integration is not the flashiest one. It is the one that fits your surface and your operation.",
+    title: "The best integration is not the flashiest one. It is the one that fits your surface and your operation",
     body:
       "Request a demo and we will review the best entry point for Talkaris across your website, product or support workflow.",
     primaryLabel: "Request demo",
@@ -1691,7 +1736,7 @@ const USE_CASES_EN: PublicPageDefinition = {
     "conversational ai for documentation",
   ],
   heroEyebrow: "Practical applications",
-  heroTitle: "Pre-sales, support, onboarding and documentation: where conversation creates real value.",
+  heroTitle: "Pre-sales, support, onboarding and documentation: where conversation creates real value",
   heroCopy:
     "Talkaris performs best when it starts from a clear goal. Every use case defines what the assistant should resolve, which objections it should handle and what action it should trigger.",
   heroSummary:
@@ -1700,7 +1745,7 @@ const USE_CASES_EN: PublicPageDefinition = {
   primaryCtaPath: "/en/request-demo",
   secondaryCtaLabel: "See integrations",
   secondaryCtaPath: "/en/integrations",
-  leadInTitle: "One product, several problems solved with precision.",
+  leadInTitle: "One product, several problems solved with precision",
   leadInBody:
     "Talkaris does not try to be the flashiest chatbot. It competes to be the solution that best connects conversation, content and next step depending on the user moment.",
   leadInProofs: [
@@ -1712,7 +1757,7 @@ const USE_CASES_EN: PublicPageDefinition = {
     {
       ...USE_CASES_ES.sections[0],
       eyebrow: "Pre-sales",
-      title: "Explain complex value better and detect real intent.",
+      title: "Explain complex value better and detect real intent",
       intro:
         "When the value proposition needs context, a good conversation shortens the distance between visit and demo.",
       cards: [
@@ -1733,7 +1778,7 @@ const USE_CASES_EN: PublicPageDefinition = {
     {
       ...USE_CASES_ES.sections[1],
       eyebrow: "Support and documentation",
-      title: "Reduce friction when the user is already inside and needs to keep moving.",
+      title: "Reduce friction when the user is already inside and needs to keep moving",
       intro:
         "Here the goal is not to impress. It is to help accurately, quickly and with authorised knowledge.",
       cards: [
@@ -1754,7 +1799,7 @@ const USE_CASES_EN: PublicPageDefinition = {
     {
       ...USE_CASES_ES.sections[2],
       eyebrow: "Onboarding and adoption",
-      title: "Conversation can also accelerate time-to-value.",
+      title: "Conversation can also accelerate time-to-value",
       intro:
         "Inside the product, Talkaris can guide early steps, clarify setup and reduce abandonment in first-use flows.",
       cards: [
@@ -1771,7 +1816,7 @@ const USE_CASES_EN: PublicPageDefinition = {
     {
       ...USE_CASES_ES.sections[3],
       eyebrow: "Channels",
-      title: "The same bot, on your website and on Telegram.",
+      title: "The same bot, on your website and on Telegram",
       intro: "Connect your assistant to Telegram with a token. The same knowledge and conversational policy, on another channel.",
       cards: [
         {
@@ -1789,7 +1834,7 @@ const USE_CASES_EN: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Application",
-    title: "If the use case is clear, conversational value can appear surprisingly fast.",
+    title: "If the use case is clear, conversational value can appear surprisingly fast",
     body:
       "Request a demo and we will review which use case you should attack first to get real impact with the leanest deployment.",
     primaryLabel: "Request demo",
@@ -1817,7 +1862,7 @@ const FAQ_EN: PublicPageDefinition = {
     "knowledge ingestion ai faq",
   ],
   heroEyebrow: "Straight answers",
-  heroTitle: "The important things about Talkaris, without vagueness or hype.",
+  heroTitle: "The important things about Talkaris, without vagueness or hype",
   heroCopy:
     "If you are evaluating a serious conversational platform, these are the questions that usually show up before a demo or an implementation discussion.",
   heroSummary:
@@ -1826,7 +1871,7 @@ const FAQ_EN: PublicPageDefinition = {
   primaryCtaPath: "/en/request-demo",
   secondaryCtaLabel: "Back to home",
   secondaryCtaPath: "/en",
-  leadInTitle: "The useful questions are usually the ones that ground the decision.",
+  leadInTitle: "The useful questions are usually the ones that ground the decision",
   leadInBody:
     "We prioritised questions that clarify how Talkaris fits a real operation, not filler questions made only to pad SEO pages.",
   leadInProofs: [
@@ -1837,7 +1882,7 @@ const FAQ_EN: PublicPageDefinition = {
   sections: [
     {
       ...FAQ_ES.sections[0],
-      title: "Questions that usually determine whether there is fit or not.",
+      title: "Questions that usually determine whether there is fit or not",
       intro:
         "Use this section as an initial filter. If the fit is there, the next step is a demo grounded in your real context.",
       cards: [
@@ -1886,7 +1931,7 @@ const FAQ_EN: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Next step",
-    title: "If your question is not listed here, it probably deserves a demo with your own context on the table.",
+    title: "If your question is not listed here, it probably deserves a demo with your own context on the table",
     body:
       "Request a demo and we will review integration, use case, required content and rollout criteria without the usual hype.",
     primaryLabel: "Request demo",
@@ -1913,7 +1958,7 @@ const BLOG_EN: PublicPageDefinition = {
     "b2b conversational strategy",
   ],
   heroEyebrow: "Editorial content",
-  heroTitle: "Guides, ideas and practical judgement for teams shipping conversational AI with intent.",
+  heroTitle: "Guides, ideas and practical judgement for teams shipping conversational AI with intent",
   heroCopy:
     "The Talkaris blog is built for teams that need to integrate, govern and monetise conversational experiences across websites, products and support operations.",
   heroSummary:
@@ -1922,7 +1967,7 @@ const BLOG_EN: PublicPageDefinition = {
   primaryCtaPath: "/en/request-demo",
   secondaryCtaLabel: "See platform",
   secondaryCtaPath: "/en/features",
-  leadInTitle: "A useful SEO base starts with content that serves both the audience and the business.",
+  leadInTitle: "A useful SEO base starts with content that serves both the audience and the business",
   leadInBody:
     "The editorial layer is designed to target commercial and informational intent without cannibalising the main value proposition or drifting into artificial SEO.",
   leadInProofs: [
@@ -1934,7 +1979,7 @@ const BLOG_EN: PublicPageDefinition = {
     {
       ...BLOG_ES.sections[0],
       eyebrow: "Editorial tracks",
-      title: "Three content territories to build useful authority.",
+      title: "Three content territories to build useful authority",
       intro:
         "While the blog continues to be populated from Auctorio, these are the editorial tracks planned to expand semantic relevance with clear business alignment.",
       cards: [
@@ -1955,7 +2000,7 @@ const BLOG_EN: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Conversion",
-    title: "If the content clarifies fit, the next conversation should be about your actual implementation.",
+    title: "If the content clarifies fit, the next conversation should be about your actual implementation",
     body:
       "Request a demo and we will map conversational strategy to your website, product or support stack.",
     primaryLabel: "Request demo",
@@ -1983,7 +2028,7 @@ const PRICING_ES: PublicPageDefinition = {
     "precio asistente virtual empresa",
   ],
   heroEyebrow: "Precios transparentes",
-  heroTitle: "Un precio por proyecto. Sin sorpresas.",
+  heroTitle: "Un precio por proyecto. Sin sorpresas",
   heroCopy: "Talkaris se estructura en planes claros para que sepas exactamente qué incluye cada nivel desde el primer día.",
   heroSummary: "Sin contratos eternos, sin letra pequeña. Empieza con un proyecto y escala cuando tu operación lo requiera.",
   heroBadges: ["Sin permanencia", "Sin costes ocultos", "Escalable"],
@@ -1999,7 +2044,7 @@ const PRICING_ES: PublicPageDefinition = {
   secondaryCtaLabel: "Ver funcionalidades",
   secondaryCtaPath: "/funcionalidades",
   indexable: true,
-  leadInTitle: "Precios pensados para proyectos reales, no para capturar presupuesto.",
+  leadInTitle: "Precios pensados para proyectos reales, no para capturar presupuesto",
   leadInBody: "Cada plan refleja un nivel de uso real. El objetivo es que empieces con lo que necesitas y crezcas sin cambiar de herramienta.",
   leadInProofs: [
     "Sin coste de setup ni permanencia mínima.",
@@ -2010,7 +2055,7 @@ const PRICING_ES: PublicPageDefinition = {
     {
       id: "plans",
       eyebrow: "Planes",
-      title: "Elige el nivel que se adapta a tu operación.",
+      title: "Elige el nivel que se adapta a tu operación",
       intro: "Tres planes con alcance diferenciado para que el coste siempre tenga sentido.",
       layout: "three-up",
       cards: [
@@ -2038,7 +2083,7 @@ const PRICING_ES: PublicPageDefinition = {
     {
       id: "faq-pricing",
       eyebrow: "Preguntas sobre precios",
-      title: "Dudas habituales antes de decidir.",
+      title: "Dudas habituales antes de decidir",
       intro: "Si tienes más preguntas, respóndelas en la demo.",
       layout: "three-up",
       cards: [
@@ -2048,7 +2093,7 @@ const PRICING_ES: PublicPageDefinition = {
       ],
     },
   ],
-  timelineTitle: "Cómo empezar con Talkaris esta semana.",
+  timelineTitle: "Cómo empezar con Talkaris esta semana",
   timelineIntro: "El proceso está diseñado para que vayas de cero a producción sin sorpresas.",
   timeline: [
     { step: "01", title: "Solicita la demo", body: "Revisamos tu caso, la superficie y el nivel de operación que necesitas para recomendarte el plan correcto." },
@@ -2062,7 +2107,7 @@ const PRICING_ES: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Siguiente paso",
-    title: "La mejor forma de entender el precio es verlo aplicado a tu caso.",
+    title: "La mejor forma de entender el precio es verlo aplicado a tu caso",
     body: "Solicita la demo y en 30 minutos sabrás qué plan se ajusta a tu operación y cuánto tiempo tardarías en estar en producción.",
     primaryLabel: "Solicitar demo",
     primaryPath: "/solicitar-demo",
@@ -2083,7 +2128,7 @@ const PRICING_EN: PublicPageDefinition = {
   seoDescription: "Talkaris pricing: Starter from €149/month, Growth from €399/month and Enterprise custom. No lock-in, no surprises.",
   seoKeywords: ["ai chatbot pricing", "conversational platform cost", "enterprise chatbot price", "ai assistant cost", "chatbot saas pricing"],
   heroEyebrow: "Transparent pricing",
-  heroTitle: "One price per project. No surprises.",
+  heroTitle: "One price per project. No surprises",
   heroCopy: "Talkaris is structured in clear plans so you know exactly what each tier includes from day one.",
   heroSummary: "No eternal contracts, no fine print. Start with one project and scale when your operation requires it.",
   heroBadges: ["No lock-in", "No hidden costs", "Scalable"],
@@ -2097,14 +2142,14 @@ const PRICING_EN: PublicPageDefinition = {
   primaryCtaPath: "/en/request-demo",
   secondaryCtaLabel: "See features",
   secondaryCtaPath: "/en/features",
-  leadInTitle: "Pricing designed for real projects, not budget capture.",
+  leadInTitle: "Pricing designed for real projects, not budget capture",
   leadInBody: "Each plan reflects a real usage level. The goal is for you to start with what you need and grow without changing tools.",
   leadInProofs: ["No setup cost or minimum commitment.", "Plan changes at any time without penalty.", "Full production access in 48h if there is fit."],
   sections: [
     {
       id: "plans",
       eyebrow: "Plans",
-      title: "Choose the level that fits your operation.",
+      title: "Choose the level that fits your operation",
       intro: "Three plans with differentiated scope so the cost always makes sense.",
       layout: "three-up",
       cards: [
@@ -2132,7 +2177,7 @@ const PRICING_EN: PublicPageDefinition = {
     {
       id: "faq-pricing",
       eyebrow: "Pricing questions",
-      title: "Common questions before deciding.",
+      title: "Common questions before deciding",
       intro: "If you have more questions, answer them in the demo.",
       layout: "three-up",
       cards: [
@@ -2142,7 +2187,7 @@ const PRICING_EN: PublicPageDefinition = {
       ],
     },
   ],
-  timelineTitle: "How to get started with Talkaris this week.",
+  timelineTitle: "How to get started with Talkaris this week",
   timelineIntro: "The process is designed to take you from zero to production without surprises.",
   timeline: [
     { step: "01", title: "Request the demo", body: "We review your case, the surface and the level of operation you need to recommend the right plan." },
@@ -2156,7 +2201,7 @@ const PRICING_EN: PublicPageDefinition = {
   ],
   ctaPanel: {
     eyebrow: "Next step",
-    title: "The best way to understand pricing is to see it applied to your case.",
+    title: "The best way to understand pricing is to see it applied to your case",
     body: "Request the demo and in 30 minutes you will know which plan fits your operation and how long it would take to go live.",
     primaryLabel: "Request demo",
     primaryPath: "/en/request-demo",
@@ -2185,7 +2230,7 @@ const CUSTOMERS_ES: PublicPageDefinition = {
     "plataforma ia conversacional",
   ],
   heroEyebrow: "Patrones de implantación",
-  heroTitle: "Cómo los equipos activan Talkaris en producción.",
+  heroTitle: "Cómo los equipos activan Talkaris en producción",
   heroCopy:
     "De la web corporativa al portal interno: patrones de uso documentados para activar IA conversacional con criterio, conocimiento gobernado y un resultado medible por superficie.",
   heroSummary:
@@ -2203,7 +2248,7 @@ const CUSTOMERS_ES: PublicPageDefinition = {
   secondaryCtaLabel: "Ver funcionalidades",
   secondaryCtaPath: "/funcionalidades",
   indexable: true,
-  leadInTitle: "No hay un único patrón de implantación.",
+  leadInTitle: "No hay un único patrón de implantación",
   leadInBody:
     "Hay equipos que empiezan por captación, otros por soporte y otros por documentación interna. Lo común: una misma capa conversacional para todas las superficies.",
   leadInProofs: [
@@ -2215,7 +2260,7 @@ const CUSTOMERS_ES: PublicPageDefinition = {
     {
       id: "pattern-saas",
       eyebrow: "SaaS",
-      title: "Onboarding y soporte dentro del propio producto.",
+      title: "Onboarding y soporte dentro del propio producto",
       intro:
         "Patrón para productos con usuarios que repiten las mismas preguntas de configuración y necesitan ayuda en el momento exacto, sin salir de la aplicación.",
       layout: "two-up",
@@ -2237,7 +2282,7 @@ const CUSTOMERS_ES: PublicPageDefinition = {
     {
       id: "pattern-ecommerce",
       eyebrow: "E-commerce B2B",
-      title: "Captación y calificación desde la web pública.",
+      title: "Captación y calificación desde la web pública",
       intro:
         "Patrón para webs con tráfico comercial que reciben preguntas de producto, precios y encaje, y necesitan convertir esa intención en una demo.",
       layout: "two-up",
@@ -2259,7 +2304,7 @@ const CUSTOMERS_ES: PublicPageDefinition = {
     {
       id: "pattern-internal",
       eyebrow: "Portal interno",
-      title: "Documentación de empresa consultable sin fricción.",
+      title: "Documentación de empresa consultable sin fricción",
       intro:
         "Patrón para equipos con conocimiento disperso en Notion, PDFs y carpetas compartidas que necesitan respuestas con contexto y fuentes auditables.",
       layout: "two-up",
@@ -2281,7 +2326,7 @@ const CUSTOMERS_ES: PublicPageDefinition = {
     {
       id: "industries",
       eyebrow: "Sectores",
-      title: "Talkaris funciona donde hay conocimiento y conversación.",
+      title: "Talkaris funciona donde hay conocimiento y conversación",
       intro: "No hay un sector exclusivo. Hay patrones de uso que se repiten en industrias distintas.",
       layout: "three-up",
       cards: [
@@ -2294,7 +2339,7 @@ const CUSTOMERS_ES: PublicPageDefinition = {
       ],
     },
   ],
-  timelineTitle: "El proceso para llegar a producción esta semana.",
+  timelineTitle: "El proceso para llegar a producción esta semana",
   timelineIntro: "Sin proyectos eternos ni integraciones complejas.",
   timeline: [
     { step: "01", title: "Demo orientada a tu caso", body: "Revisamos qué superficie activar, qué conocimiento tienes disponible y qué resultado quieres medir." },
@@ -2335,7 +2380,7 @@ const CUSTOMERS_EN: PublicPageDefinition = {
     "How B2B teams activate AI assistants on web, product and support with Talkaris: deployment patterns, surfaces and governed knowledge. No fictional case studies.",
   seoKeywords: ["ai chatbot use cases", "chatbot deployment patterns", "b2b chatbot examples", "ai assistant customer support", "conversational ai platform"],
   heroEyebrow: "Deployment patterns",
-  heroTitle: "How teams activate Talkaris in production.",
+  heroTitle: "How teams activate Talkaris in production",
   heroCopy:
     "From corporate website to internal portal: documented usage patterns to activate conversational AI with intent, governed knowledge and a measurable result per surface.",
   heroSummary:
@@ -2351,7 +2396,7 @@ const CUSTOMERS_EN: PublicPageDefinition = {
   primaryCtaPath: "/en/request-demo",
   secondaryCtaLabel: "See features",
   secondaryCtaPath: "/en/features",
-  leadInTitle: "There is no single deployment pattern.",
+  leadInTitle: "There is no single deployment pattern",
   leadInBody:
     "Some teams start with lead capture, others with support and others with internal documentation. What they share: one conversational layer across every surface.",
   leadInProofs: [
@@ -2363,7 +2408,7 @@ const CUSTOMERS_EN: PublicPageDefinition = {
     {
       id: "pattern-saas",
       eyebrow: "SaaS",
-      title: "Onboarding and support inside the product itself.",
+      title: "Onboarding and support inside the product itself",
       intro:
         "Pattern for products whose users repeat the same configuration questions and need help at the exact moment, without leaving the application.",
       layout: "two-up",
@@ -2385,7 +2430,7 @@ const CUSTOMERS_EN: PublicPageDefinition = {
     {
       id: "pattern-ecommerce",
       eyebrow: "B2B E-commerce",
-      title: "Lead capture and qualification on the public website.",
+      title: "Lead capture and qualification on the public website",
       intro:
         "Pattern for websites with commercial traffic receiving product, pricing and fit questions that should convert that intent into a demo.",
       layout: "two-up",
@@ -2407,7 +2452,7 @@ const CUSTOMERS_EN: PublicPageDefinition = {
     {
       id: "pattern-internal",
       eyebrow: "Internal portal",
-      title: "Company documentation answerable without friction.",
+      title: "Company documentation answerable without friction",
       intro:
         "Pattern for teams with knowledge scattered across Notion, PDFs and shared folders that need answers with context and auditable sources.",
       layout: "two-up",
@@ -2429,7 +2474,7 @@ const CUSTOMERS_EN: PublicPageDefinition = {
     {
       id: "industries",
       eyebrow: "Industries",
-      title: "Talkaris works wherever there is knowledge and conversation.",
+      title: "Talkaris works wherever there is knowledge and conversation",
       intro: "There is no exclusive sector. There are usage patterns that repeat across different industries.",
       layout: "three-up",
       cards: [
@@ -2442,7 +2487,7 @@ const CUSTOMERS_EN: PublicPageDefinition = {
       ],
     },
   ],
-  timelineTitle: "The process to go live this week.",
+  timelineTitle: "The process to go live this week",
   timelineIntro: "No eternal projects or complex integrations.",
   timeline: [
     { step: "01", title: "Demo tailored to your case", body: "We review which surface to activate, what knowledge you have available and what result you want to measure." },
@@ -2484,7 +2529,7 @@ const PRIVACY_ES: PublicPageDefinition = {
     "Política de privacidad de Talkaris: qué datos tratamos, con qué finalidad, durante cuánto tiempo y qué derechos puedes ejercer. Contacto: hello@talkaris.com.",
   seoKeywords: ["politica de privacidad", "proteccion de datos", "rgpd", "talkaris"],
   heroEyebrow: "Legal · Actualizado el 22 de agosto de 2026",
-  heroTitle: "Política de privacidad.",
+  heroTitle: "Política de privacidad",
   heroCopy:
     "En esta página explicamos de forma clara qué datos trata la plataforma Talkaris, con qué finalidad, durante cuánto tiempo y qué derechos tienes.",
   heroSummary: "Si tienes dudas sobre esta política, escribe a hello@talkaris.com.",
@@ -2497,7 +2542,7 @@ const PRIVACY_ES: PublicPageDefinition = {
   secondaryCtaLabel: "Volver al inicio",
   secondaryCtaPath: "/",
   indexable: true,
-  leadInTitle: "Nuestro principio: tratar los datos como tratarías los tuyos.",
+  leadInTitle: "Nuestro principio: tratar los datos como tratarías los tuyos",
   leadInBody:
     "Talkaris es una plataforma de IA conversacional para empresas. Los datos que tratamos son los necesarios para prestar el servicio, responder a solicitudes y mantener la seguridad.",
   leadInProofs: [
@@ -2629,7 +2674,7 @@ const PRIVACY_EN: PublicPageDefinition = {
     "Talkaris privacy policy: what data we process, why, for how long and which rights you can exercise. Contact: hello@talkaris.com.",
   seoKeywords: ["privacy policy", "data protection", "gdpr", "talkaris"],
   heroEyebrow: "Legal · Updated August 22, 2026",
-  heroTitle: "Privacy policy.",
+  heroTitle: "Privacy policy",
   heroCopy:
     "This page explains clearly what data the Talkaris platform processes, for what purpose, for how long and which rights you have.",
   heroSummary: "Questions about this policy? Write to hello@talkaris.com.",
@@ -2638,7 +2683,7 @@ const PRIVACY_EN: PublicPageDefinition = {
   primaryCtaPath: "/en/request-demo",
   secondaryCtaLabel: "Back to home",
   secondaryCtaPath: "/en",
-  leadInTitle: "Our principle: treat data the way you would want yours treated.",
+  leadInTitle: "Our principle: treat data the way you would want yours treated",
   leadInBody:
     "Talkaris is a conversational AI platform for companies. The data we process is what is necessary to provide the service, answer requests and keep the platform secure.",
   leadInProofs: [
@@ -2771,7 +2816,7 @@ const TERMS_ES: PublicPageDefinition = {
     "Términos de uso de Talkaris: objeto del servicio, cuentas, contratación y precios, uso aceptable, propiedad intelectual y responsabilidad.",
   seoKeywords: ["terminos de uso", "condiciones del servicio", "talkaris"],
   heroEyebrow: "Legal · Actualizado el 22 de agosto de 2026",
-  heroTitle: "Términos de uso.",
+  heroTitle: "Términos de uso",
   heroCopy:
     "Estas condiciones regulan el uso de la plataforma Talkaris y de este sitio web. Al contratar o usar el servicio aceptas estos términos.",
   heroSummary: "Si tienes dudas, escribe a hello@talkaris.com.",
@@ -2784,7 +2829,7 @@ const TERMS_ES: PublicPageDefinition = {
   secondaryCtaLabel: "Volver al inicio",
   secondaryCtaPath: "/",
   indexable: true,
-  leadInTitle: "Términos claros para un servicio claro.",
+  leadInTitle: "Términos claros para un servicio claro",
   leadInBody:
     "Talkaris es una plataforma SaaS de IA conversacional. Estos términos describen qué incluye el servicio, cómo se contrata y qué se espera de cada parte.",
   leadInProofs: [
@@ -2912,7 +2957,7 @@ const TERMS_EN: PublicPageDefinition = {
     "Talkaris terms of use: scope of the service, accounts, contracting and pricing, acceptable use, intellectual property and liability.",
   seoKeywords: ["terms of use", "service terms", "talkaris"],
   heroEyebrow: "Legal · Updated August 22, 2026",
-  heroTitle: "Terms of use.",
+  heroTitle: "Terms of use",
   heroCopy:
     "These conditions govern the use of the Talkaris platform and this website. By contracting or using the service you accept these terms.",
   heroSummary: "Questions? Write to hello@talkaris.com.",
@@ -2921,7 +2966,7 @@ const TERMS_EN: PublicPageDefinition = {
   primaryCtaPath: "/en/request-demo",
   secondaryCtaLabel: "Back to home",
   secondaryCtaPath: "/en",
-  leadInTitle: "Clear terms for a clear service.",
+  leadInTitle: "Clear terms for a clear service",
   leadInBody:
     "Talkaris is a conversational AI SaaS platform. These terms describe what the service includes, how it is contracted and what is expected from each party.",
   leadInProofs: [

@@ -1,6 +1,10 @@
 # TALKARIS M0 - EXECUTION REPORT
 
+2026-10-27 recovery continuation: a protected database and file recovery candidate passed integrity checks and an isolated database restore, but live file/database consistency, application compatibility and whole-system rollback remain unverified. M0 remains partial and release blocked. See `evidence/m0-windows-20261027/recovery-continuation-20261027.md`.
+
 ## Scoped PR and remote CI (2026-10-27)
+
+The final draft PR head `3201fc6741ffae894543468ec5a2ca0246fb80b1` passed [M0 CI](https://github.com/manuelxose/talkaris/actions/runs/40505097029) and [development checks](https://github.com/manuelxose/talkaris/actions/runs/40505097461). CI snapshot `fbbe78caf592efebbab277c8422d92f48e40a7495f6e51255c1a664c46777c31` matched the final worktree. Its uploaded evidence reproduced the 32 known-defect classifications and browser baseline. The final commit changed only status documentation after the scoped local full run. The PR remains draft and unmerged; no production deployment was performed.
 
 Draft [PR #2](https://github.com/manuelxose/talkaris/pull/2) at commit `88dbab65a3c2cf0514cdfdaa2f37ed1f27412b7a` passed [M0 CI](https://github.com/manuelxose/talkaris/actions/runs/40504066510) and [development checks](https://github.com/manuelxose/talkaris/actions/runs/40504066418). M0 CI reported snapshot `bf849594327665fef43744d9c7faf7073183491f31f7a382f0db4096a8193021`, matching the scoped local full run, and uploaded evidence. Check the PR for its current head and checks. The release guard refuses dirty or wrong-SHA source and requires the exact commit pre-staged; it does not establish artifact identity. The production checkout remains dirty; deployed artifact SHA, migration state, database restore and rollback remain unverified. No merge or deployment was performed. M1 has not started.
 

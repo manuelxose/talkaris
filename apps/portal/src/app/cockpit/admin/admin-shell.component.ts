@@ -3,20 +3,22 @@ import { NavigationEnd, Router, RouterModule, RouterOutlet } from "@angular/rout
 import { Subscription } from "rxjs";
 import { filter } from "rxjs/operators";
 import { SessionStore } from "../../core/session.store";
+import { ThemeStore } from "../../core/theme.store";
+import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
   selector: "app-admin-shell",
   standalone: true,
-  imports: [RouterOutlet, RouterModule],
+  imports: [RouterOutlet, RouterModule, CkIconComponent],
   template: `
-    <div class="ck-surface--cockpit ck-shell">
+    <div class="ck-surface--cockpit ck-shell" [attr.data-theme]="theme.dataTheme">
 
       <!-- ======================================================= -->
       <!-- TOPBAR — row 1, spans all 3 columns                      -->
       <!-- ======================================================= -->
       <header class="ck-appbar ck-appbar--admin">
         <a class="ck-brand" routerLink="/admin/overview">
-          <span class="ck-brand__mark ck-auto-030">⬡</span>
+          <span class="ck-brand__mark">T</span>
           <span class="ck-brand__name">Superadmin</span>
         </a>
 
@@ -24,32 +26,37 @@ import { SessionStore } from "../../core/session.store";
           <a class="ck-topnav__item"
              routerLink="/admin/overview"
              [class.is-active]="adminSection === 'overview'">
-            <span class="ck-topnav__icon">⬡</span> Overview
+            <ck-icon name="dashboard" /> <span>Overview</span>
           </a>
           <a class="ck-topnav__item"
              routerLink="/admin/requests"
              [class.is-active]="adminSection === 'platform'">
-            <span class="ck-topnav__icon">◎</span> Platform
+            <ck-icon name="users" /> <span>Platform</span>
           </a>
           <a class="ck-topnav__item"
              routerLink="/admin/platform"
              [class.is-active]="adminSection === 'config'">
-            <span class="ck-topnav__icon">⊙</span> Config
+            <ck-icon name="settings" /> <span>Config</span>
           </a>
           <a class="ck-topnav__item" routerLink="/app/dashboard">
-            <span class="ck-topnav__icon">←</span> Workspace
+            <ck-icon name="back" /> <span>Workspace</span>
           </a>
         </nav>
 
         <div class="ck-appbar__actions">
+          <button class="ck-iconbtn" type="button" (click)="theme.cycle()"
+                  [title]="'Theme: ' + theme.preference()"
+                  [attr.aria-label]="'Theme preference: ' + theme.preference() + '. Activate to change.'">
+            <ck-icon [name]="theme.preference() === 'dark' ? 'moon' : theme.preference() === 'light' ? 'sun' : 'system'" />
+          </button>
           <span class="ck-badge ck-badge--danger">Superadmin</span>
           <div class="ck-user-pill">
-            <span class="ck-user-pill__avatar ck-auto-030">{{ userInitial }}</span>
+            <span class="ck-user-pill__avatar">{{ userInitial }}</span>
             <div class="ck-user-pill__info">
               <div class="ck-user-pill__email">{{ session.user()?.email }}</div>
               <div class="ck-user-pill__role">superadmin</div>
             </div>
-            <button class="ck-user-pill__btn" (click)="logout()" title="Sign out">⎋</button>
+            <button class="ck-iconbtn ck-iconbtn--sm" type="button" (click)="logout()" title="Sign out" aria-label="Sign out"><ck-icon name="logout" /></button>
           </div>
         </div>
       </header>
@@ -65,7 +72,7 @@ import { SessionStore } from "../../core/session.store";
               <div class="ck-nav__group">
                 <div class="ck-nav__group-label">Platform</div>
                 <a class="ck-nav__item" routerLink="/admin/overview" routerLinkActive="is-active">
-                  <span class="ck-nav__icon">⬡</span> Overview
+                  <ck-icon name="dashboard" /> <span>Overview</span>
                 </a>
               </div>
             }
@@ -74,16 +81,16 @@ import { SessionStore } from "../../core/session.store";
               <div class="ck-nav__group">
                 <div class="ck-nav__group-label">Platform</div>
                 <a class="ck-nav__item" routerLink="/admin/requests" routerLinkActive="is-active">
-                  <span class="ck-nav__icon">◎</span> Access Requests
+                  <ck-icon name="inbox" /> <span>Access requests</span>
                   @if (pendingCount > 0) {
                     <span class="ck-nav__badge">{{ pendingCount }}</span>
                   }
                 </a>
                 <a class="ck-nav__item" routerLink="/admin/tenants" routerLinkActive="is-active">
-                  <span class="ck-nav__icon">◈</span> Tenants
+                  <ck-icon name="workspace" /> <span>Tenants</span>
                 </a>
                 <a class="ck-nav__item" routerLink="/admin/users" routerLinkActive="is-active">
-                  <span class="ck-nav__icon">◉</span> Users
+                  <ck-icon name="users" /> <span>Users</span>
                 </a>
               </div>
             }
@@ -92,7 +99,7 @@ import { SessionStore } from "../../core/session.store";
               <div class="ck-nav__group">
                 <div class="ck-nav__group-label">Configuration</div>
                 <a class="ck-nav__item" routerLink="/admin/platform" routerLinkActive="is-active">
-                  <span class="ck-nav__icon">⊙</span> Platform Settings
+                  <ck-icon name="settings" /> <span>Platform settings</span>
                 </a>
               </div>
             }
@@ -100,7 +107,7 @@ import { SessionStore } from "../../core/session.store";
             @default {
               <div class="ck-nav__group">
                 <a class="ck-nav__item" routerLink="/admin/overview" routerLinkActive="is-active">
-                  <span class="ck-nav__icon">⬡</span> Overview
+                  <ck-icon name="dashboard" /> <span>Overview</span>
                 </a>
               </div>
             }
@@ -110,7 +117,7 @@ import { SessionStore } from "../../core/session.store";
           <div class="ck-nav__group">
             <div class="ck-nav__group-label">Navigate</div>
             <a class="ck-nav__item" routerLink="/app/dashboard">
-              <span class="ck-nav__icon">←</span> Back to Workspace
+              <ck-icon name="back" /> <span>Back to workspace</span>
             </a>
           </div>
         </nav>
@@ -133,7 +140,7 @@ import { SessionStore } from "../../core/session.store";
       <aside class="ck-panel-right">
         <div class="ck-panel-section">
           <p class="ck-panel-section__label">Mode</p>
-          <p class="ck-panel-section__value">Platform Governance</p>
+          <p class="ck-panel-section__value">Platform governance</p>
           <p class="ck-panel-section__sub">{{ session.user()?.email }}</p>
         </div>
 
@@ -144,12 +151,12 @@ import { SessionStore } from "../../core/session.store";
         </div>
 
         <div class="ck-panel-section">
-          <p class="ck-panel-section__label">Quick Access</p>
+          <p class="ck-panel-section__label">Quick access</p>
           <div class="ck-panel-quick">
-            <a class="ck-panel-quick__item" routerLink="/admin/requests">Access Requests</a>
-            <a class="ck-panel-quick__item" routerLink="/admin/tenants">Tenants</a>
-            <a class="ck-panel-quick__item" routerLink="/admin/users">Users</a>
-            <a class="ck-panel-quick__item" routerLink="/admin/platform">Settings</a>
+            <a class="ck-panel-quick__item" routerLink="/admin/requests"><ck-icon name="inbox" /> <span>Access requests</span><ck-icon class="ck-panel-quick__go" name="arrow" /></a>
+            <a class="ck-panel-quick__item" routerLink="/admin/tenants"><ck-icon name="workspace" /> <span>Tenants</span><ck-icon class="ck-panel-quick__go" name="arrow" /></a>
+            <a class="ck-panel-quick__item" routerLink="/admin/users"><ck-icon name="users" /> <span>Users</span><ck-icon class="ck-panel-quick__go" name="arrow" /></a>
+            <a class="ck-panel-quick__item" routerLink="/admin/platform"><ck-icon name="settings" /> <span>Settings</span><ck-icon class="ck-panel-quick__go" name="arrow" /></a>
           </div>
         </div>
       </aside>
@@ -176,6 +183,7 @@ export class AdminShellComponent implements OnInit, OnDestroy {
 
   constructor(
     readonly session: SessionStore,
+    readonly theme: ThemeStore,
     private readonly router: Router
   ) {}
 

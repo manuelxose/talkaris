@@ -6,6 +6,7 @@ type WidgetConfigWindow = Window & typeof globalThis & {
     siteKey: string;
     apiBase: string;
     widgetBaseUrl: string;
+    theme?: string;
   };
 };
 
@@ -36,12 +37,13 @@ export class WidgetDemoComponent implements OnChanges {
 
   private mountScript(): void {
     const win = this.document.defaultView as WidgetConfigWindow | null;
+    // The portal server proxies /api and /widget, so the demo always talks to its own origin;
+    // the stored production URLs would point a local or staging copy at the live stack.
+    const origin = win?.location.origin;
+    const apiBase = origin ? `${origin}/api` : this.apiBase;
+    const widgetBaseUrl = origin ? `${origin}/widget/` : this.ensureTrailingSlash(this.widgetBaseUrl);
     if (win) {
-      win.TalkarisWidgetConfig = {
-        siteKey: this.siteKey,
-        apiBase: this.apiBase,
-        widgetBaseUrl: this.ensureTrailingSlash(this.widgetBaseUrl),
-      };
+      win.TalkarisWidgetConfig = { siteKey: this.siteKey, apiBase, widgetBaseUrl, theme: "mono" };
     }
 
     const existing = this.document.getElementById(this.scriptId);
@@ -52,10 +54,10 @@ export class WidgetDemoComponent implements OnChanges {
     const script = this.document.createElement("script");
     script.id = this.scriptId;
     script.async = true;
-    script.src = new URL("embed.js", this.ensureTrailingSlash(this.widgetBaseUrl)).toString();
+    script.src = new URL("embed.js", widgetBaseUrl).toString();
     script.dataset["siteKey"] = this.siteKey;
-    script.dataset["apiBase"] = this.apiBase;
-    script.dataset["widgetBaseUrl"] = this.ensureTrailingSlash(this.widgetBaseUrl);
+    script.dataset["apiBase"] = apiBase;
+    script.dataset["widgetBaseUrl"] = widgetBaseUrl;
     this.document.body.appendChild(script);
   }
 
