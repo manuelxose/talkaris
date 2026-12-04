@@ -17,6 +17,7 @@ jobs:
       - run: docker version
       - run: npm ci --no-audit --no-fund
       - run: node --test scripts/m0/entrypoint.test.mjs
+      - run: node --test scripts/m0/deploy-guard.test.mjs
       - run: npm run m0:test
       - if: always()
         uses: actions/upload-artifact@v4

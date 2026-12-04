@@ -7,6 +7,7 @@ Estado: **M0 parcial para el árbol local actual; G0 histórico; M1-M8 pendiente
 El head final del PR #2 `3201fc6741ffae894543468ec5a2ca0246fb80b1` pasó CI M0 y development checks; el PR sigue en borrador y sin fusionar. El release sigue bloqueado por checkout de producción sucio, SHA de artefacto y migraciones desconocidos, y backup/restore y rollback sin verificar. M1 no se ha iniciado.
 El primer flujo completo con el nuevo lanzador aislado pasó en el snapshot `a6526dea0a7260cc40774228e16cae417bcbcf61c6e13df17a42af7b4ff0e0ea`; comprobar por separado la ejecución del árbol final y CI real tras los ajustes de revisión. Véase `docs/m0/report.md`.
 Revisión anterior 2026-10-27: la prueba negativa de la entrada pasó y el comando normal se detenía antes de las etapas; en ese momento seguían pendientes el lanzador aislado, su integración en CI y la ejecución completa del árbol final. El estado posterior del PR se indica arriba.
+Revisión de release: el árbol de producción contiene cambios y su artefacto y migraciones no están verificados. El guard propuesto bloquea despliegues con checkout sucio o SHA distinto y exige preparar el commit exacto antes del workflow; CI remoto, backup/restore y rollback siguen siendo gates independientes.
 Este documento sustituye como plan de ejecución al roadmap histórico V1/V1.5/V2/V3. No certifica como terminadas las funcionalidades que ese documento marcaba con un check.
 
 ## 1. Objetivo y definición de producto viable
