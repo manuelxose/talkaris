@@ -37,7 +37,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
           </div>
           <div class="ck-auto-180">
             <input class="ck-input" type="email" placeholder="email@example.com" [(ngModel)]="inviteEmail" />
-            <select class="ck-select" [(ngModel)]="inviteRole">
+            <select class="ck-select" aria-label="Role" [(ngModel)]="inviteRole">
               <option value="editor">Editor</option>
               <option value="viewer">Viewer</option>
               <option value="admin">Admin</option>
@@ -75,7 +75,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                   </div>
                 </td>
                 <td>
-                  <select class="ck-select ck-auto-184" [(ngModel)]="m.role" (ngModelChange)="updateRole(m)">
+                  <select class="ck-select ck-auto-184" [attr.aria-label]="'Role for ' + m.email" [(ngModel)]="m.role" (ngModelChange)="updateRole(m)">
                     <option value="admin">admin</option>
                     <option value="editor">editor</option>
                     <option value="viewer">viewer</option>
