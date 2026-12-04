@@ -614,6 +614,8 @@ function authorizeTenant(allowedRoles) {
 }
 const requireTenantRead = authorizeTenant(["admin", "editor", "viewer"]);
 const requireTenantWrite = authorizeTenant(["admin", "editor"]);
+// Team and credential management; superadmin passes every tenant guard (F06).
+const requireTenantAdmin = authorizeTenant(["admin"]);
 async function logAnalytics(projectId, conversationId, eventType, payload) {
     await pool.query(`INSERT INTO analytics_events (project_id, conversation_id, event_type, payload)
      VALUES ($1, $2, $3, $4::jsonb)`, [projectId, conversationId, eventType, JSON.stringify(payload)]);
@@ -2214,12 +2216,8 @@ app.get("/v1/portal/tenants/:tenantId/members", requireTenantRead, asyncHandler(
      WHERE tm.tenant_id = $1 ORDER BY tm.created_at ASC`, [tenantId]);
     res.json(rows.rows);
 }));
-app.put("/v1/portal/tenants/:tenantId/members/:userId", requireTenantRead, asyncHandler(async (req, res) => {
+app.put("/v1/portal/tenants/:tenantId/members/:userId", requireTenantAdmin, asyncHandler(async (req, res) => {
     const { tenantId, userId } = req.params;
-    if (req.tenantMembership?.role !== "admin") {
-        res.status(403).json({ code: "FORBIDDEN" });
-        return;
-    }
     const { role } = z.object({ role: z.enum(["admin", "editor", "viewer"]) }).parse(req.body);
     const r = await pool.query(`UPDATE tenant_memberships SET role = $1 WHERE tenant_id = $2 AND user_id = $3 RETURNING *`, [role, tenantId, userId]);
     if (!r.rows[0]) {
@@ -2228,21 +2226,13 @@ app.put("/v1/portal/tenants/:tenantId/members/:userId", requireTenantRead, async
     }
     res.json(r.rows[0]);
 }));
-app.delete("/v1/portal/tenants/:tenantId/members/:userId", requireTenantRead, asyncHandler(async (req, res) => {
+app.delete("/v1/portal/tenants/:tenantId/members/:userId", requireTenantAdmin, asyncHandler(async (req, res) => {
     const { tenantId, userId } = req.params;
-    if (req.tenantMembership?.role !== "admin") {
-        res.status(403).json({ code: "FORBIDDEN" });
-        return;
-    }
     await pool.query(`DELETE FROM tenant_memberships WHERE tenant_id = $1 AND user_id = $2`, [tenantId, userId]);
     res.status(204).end();
 }));
-app.post("/v1/portal/tenants/:tenantId/invitations", requireTenantRead, asyncHandler(async (req, res) => {
+app.post("/v1/portal/tenants/:tenantId/invitations", requireTenantAdmin, asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
-    if (req.tenantMembership?.role !== "admin") {
-        res.status(403).json({ code: "FORBIDDEN" });
-        return;
-    }
     const { email, role } = z.object({ email: z.string().email(), role: z.enum(["admin", "editor", "viewer"]).default("editor") }).parse(req.body);
     const token = randomBytes(32).toString("hex");
     const tokenHash = createHash("sha256").update(token).digest("hex");
@@ -2258,12 +2248,8 @@ app.get("/v1/portal/tenants/:tenantId/api-keys", requireTenantRead, asyncHandler
      FROM api_keys WHERE tenant_id = $1 ORDER BY created_at DESC`, [tenantId]);
     res.json(r.rows);
 }));
-app.post("/v1/portal/tenants/:tenantId/api-keys", requireTenantRead, asyncHandler(async (req, res) => {
+app.post("/v1/portal/tenants/:tenantId/api-keys", requireTenantAdmin, asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
-    if (req.tenantMembership?.role !== "admin") {
-        res.status(403).json({ code: "FORBIDDEN" });
-        return;
-    }
     const { name, scopes, expiresAt } = z.object({
         name: z.string().min(1).max(80),
         scopes: z.array(z.string()).default([]),
@@ -2277,12 +2263,8 @@ app.post("/v1/portal/tenants/:tenantId/api-keys", requireTenantRead, asyncHandle
      RETURNING id, name, key_prefix AS prefix, scopes, last_used_at AS "lastUsedAt", expires_at AS "expiresAt", created_at AS "createdAt"`, [tenantId, name, keyHash, keyPrefix, scopes, expiresAt ?? null]);
     res.status(201).json({ ...r.rows[0], key: rawKey });
 }));
-app.delete("/v1/portal/tenants/:tenantId/api-keys/:keyId", requireTenantRead, asyncHandler(async (req, res) => {
+app.delete("/v1/portal/tenants/:tenantId/api-keys/:keyId", requireTenantAdmin, asyncHandler(async (req, res) => {
     const { tenantId, keyId } = req.params;
-    if (req.tenantMembership?.role !== "admin") {
-        res.status(403).json({ code: "FORBIDDEN" });
-        return;
-    }
     await pool.query(`DELETE FROM api_keys WHERE id = $1 AND tenant_id = $2`, [keyId, tenantId]);
     res.status(204).end();
 }));
@@ -2292,12 +2274,8 @@ app.get("/v1/portal/tenants/:tenantId/webhooks", requireTenantRead, asyncHandler
     const r = await pool.query(`SELECT id, url, events, description, active, created_at AS "createdAt" FROM webhooks WHERE tenant_id = $1 ORDER BY created_at DESC`, [tenantId]);
     res.json(r.rows);
 }));
-app.post("/v1/portal/tenants/:tenantId/webhooks", requireTenantRead, asyncHandler(async (req, res) => {
+app.post("/v1/portal/tenants/:tenantId/webhooks", requireTenantAdmin, asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
-    if (req.tenantMembership?.role !== "admin") {
-        res.status(403).json({ code: "FORBIDDEN" });
-        return;
-    }
     const { url, events, description } = z.object({
         url: z.string().url(),
         events: z.array(z.string()).min(1),
@@ -2310,12 +2288,8 @@ app.post("/v1/portal/tenants/:tenantId/webhooks", requireTenantRead, asyncHandle
      RETURNING id, url, events, description, active, created_at AS "createdAt"`, [tenantId, url, events, secretHash, description ?? null]);
     res.status(201).json({ ...r.rows[0], secret });
 }));
-app.put("/v1/portal/tenants/:tenantId/webhooks/:webhookId", requireTenantRead, asyncHandler(async (req, res) => {
+app.put("/v1/portal/tenants/:tenantId/webhooks/:webhookId", requireTenantAdmin, asyncHandler(async (req, res) => {
     const { tenantId, webhookId } = req.params;
-    if (req.tenantMembership?.role !== "admin") {
-        res.status(403).json({ code: "FORBIDDEN" });
-        return;
-    }
     const body = z.object({
         url: z.string().url().optional(),
         events: z.array(z.string()).min(1).optional(),
@@ -2348,16 +2322,12 @@ app.put("/v1/portal/tenants/:tenantId/webhooks/:webhookId", requireTenantRead, a
     }
     res.json(r.rows[0]);
 }));
-app.delete("/v1/portal/tenants/:tenantId/webhooks/:webhookId", requireTenantRead, asyncHandler(async (req, res) => {
+app.delete("/v1/portal/tenants/:tenantId/webhooks/:webhookId", requireTenantAdmin, asyncHandler(async (req, res) => {
     const { tenantId, webhookId } = req.params;
-    if (req.tenantMembership?.role !== "admin") {
-        res.status(403).json({ code: "FORBIDDEN" });
-        return;
-    }
     await pool.query(`DELETE FROM webhooks WHERE id = $1 AND tenant_id = $2`, [webhookId, tenantId]);
     res.status(204).end();
 }));
-app.post("/v1/portal/tenants/:tenantId/webhooks/:webhookId/test", requireTenantRead, asyncHandler(async (req, res) => {
+app.post("/v1/portal/tenants/:tenantId/webhooks/:webhookId/test", requireTenantAdmin, asyncHandler(async (req, res) => {
     const { tenantId, webhookId } = req.params;
     const r = await pool.query(`SELECT url FROM webhooks WHERE id = $1 AND tenant_id = $2`, [webhookId, tenantId]);
     if (!r.rows[0]) {
@@ -2385,12 +2355,8 @@ app.get("/v1/portal/tenants/:tenantId/ingestion-schedules", requireTenantRead, a
      FROM ingestion_schedules WHERE tenant_id = $1 ORDER BY created_at DESC`, [tenantId]);
     res.json(r.rows);
 }));
-app.post("/v1/portal/tenants/:tenantId/ingestion-schedules", requireTenantRead, asyncHandler(async (req, res) => {
+app.post("/v1/portal/tenants/:tenantId/ingestion-schedules", requireTenantWrite, asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
-    if (req.tenantMembership?.role === "viewer") {
-        res.status(403).json({ code: "FORBIDDEN" });
-        return;
-    }
     const { name, sourceIds, cronExpr } = z.object({
         name: z.string().min(1).max(80),
         sourceIds: z.array(z.string().uuid()).min(1),
@@ -2402,12 +2368,8 @@ app.post("/v1/portal/tenants/:tenantId/ingestion-schedules", requireTenantRead, 
                last_run_at AS "lastRunAt", next_run_at AS "nextRunAt", created_at AS "createdAt"`, [tenantId, name, sourceIds, cronExpr]);
     res.status(201).json(r.rows[0]);
 }));
-app.put("/v1/portal/tenants/:tenantId/ingestion-schedules/:scheduleId", requireTenantRead, asyncHandler(async (req, res) => {
+app.put("/v1/portal/tenants/:tenantId/ingestion-schedules/:scheduleId", requireTenantWrite, asyncHandler(async (req, res) => {
     const { tenantId, scheduleId } = req.params;
-    if (req.tenantMembership?.role === "viewer") {
-        res.status(403).json({ code: "FORBIDDEN" });
-        return;
-    }
     const body = z.object({
         name: z.string().min(1).max(80).optional(),
         sourceIds: z.array(z.string().uuid()).optional(),
@@ -2442,12 +2404,8 @@ app.put("/v1/portal/tenants/:tenantId/ingestion-schedules/:scheduleId", requireT
     }
     res.json(r.rows[0]);
 }));
-app.delete("/v1/portal/tenants/:tenantId/ingestion-schedules/:scheduleId", requireTenantRead, asyncHandler(async (req, res) => {
+app.delete("/v1/portal/tenants/:tenantId/ingestion-schedules/:scheduleId", requireTenantWrite, asyncHandler(async (req, res) => {
     const { tenantId, scheduleId } = req.params;
-    if (req.tenantMembership?.role === "viewer") {
-        res.status(403).json({ code: "FORBIDDEN" });
-        return;
-    }
     await pool.query(`DELETE FROM ingestion_schedules WHERE id = $1 AND tenant_id = $2`, [scheduleId, tenantId]);
     res.status(204).end();
 }));
@@ -2460,12 +2418,8 @@ app.get("/v1/portal/tenants/:tenantId/notification-prefs", requireTenantRead, as
      FROM notification_prefs WHERE tenant_id = $1`, [tenantId]);
     res.json(r.rows[0] ?? { emailRecipients: [], leadCreated: true, ingestionFailed: true, lowConfidenceAlert: false, lowConfidenceThreshold: 0.3, digestFrequency: "none" });
 }));
-app.put("/v1/portal/tenants/:tenantId/notification-prefs", requireTenantRead, asyncHandler(async (req, res) => {
+app.put("/v1/portal/tenants/:tenantId/notification-prefs", requireTenantAdmin, asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
-    if (req.tenantMembership?.role !== "admin") {
-        res.status(403).json({ code: "FORBIDDEN" });
-        return;
-    }
     const body = z.object({
         emailRecipients: z.array(z.string().email()).optional(),
         leadCreated: z.boolean().optional(),
@@ -2475,7 +2429,7 @@ app.put("/v1/portal/tenants/:tenantId/notification-prefs", requireTenantRead, as
         digestFrequency: z.enum(["none", "daily", "weekly"]).optional(),
     }).parse(req.body);
     const r = await pool.query(`INSERT INTO notification_prefs (tenant_id, email_recipients, lead_created, ingestion_failed, low_confidence_alert, low_confidence_threshold, digest_frequency)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     VALUES ($1, COALESCE($2, ARRAY[]::text[]), COALESCE($3, true), COALESCE($4, true), COALESCE($5, false), COALESCE($6, 0.3), COALESCE($7, 'none')) -- first save: column defaults from 005
      ON CONFLICT (tenant_id) DO UPDATE SET
        email_recipients = COALESCE($2, notification_prefs.email_recipients),
        lead_created = COALESCE($3, notification_prefs.lead_created),
@@ -2615,7 +2569,7 @@ app.get("/v1/portal/tenants/:tenantId/analytics/satisfaction", requireTenantRead
     });
 }));
 // Bot Test Chat
-app.post("/v1/portal/tenants/:tenantId/projects/:projectKey/test-chat", requireTenantRead, asyncHandler(async (req, res) => {
+app.post("/v1/portal/tenants/:tenantId/projects/:projectKey/test-chat", requireTenantWrite, asyncHandler(async (req, res) => {
     const { tenantId, projectKey } = req.params;
     const { message } = z.object({ message: z.string().min(1).max(2000) }).parse(req.body);
     const pRow = await pool.query(`SELECT p.* FROM projects p WHERE p.project_key = $1 AND p.tenant_id = $2`, [projectKey, tenantId]);
@@ -2976,4 +2930,4 @@ if (process.env["CHAT_API_DISABLE_LISTEN"] !== "true") {
         console.log(`chat-api listening on http://localhost:${env.PORT}`);
     });
 }
-export { app, env, pool };
+export { app, env, pool, requireTenantRead, requireTenantWrite, requireTenantAdmin };
