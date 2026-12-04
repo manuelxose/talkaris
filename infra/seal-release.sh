@@ -21,8 +21,8 @@ for command in bash node gh id realpath dirname basename stat mkdir mktemp cp ch
   trusted "$(command -v "$command")"
 done
 
-if [ "$(id -u)" -ne 0 ] || [ "$#" -ne 3 ] || [[ "$2" != /* ]] || [[ ! "$3" =~ ^[0-9a-f]{40}$ ]]; then
-  echo 'Usage: root seal-release.sh <staged-release> <new-absolute-directory> <expected-full-commit-sha>' >&2
+if [ "$(id -u)" -ne 0 ] || [ "$#" -lt 3 ] || [ "$#" -gt 4 ] || [[ "$2" != /* ]] || [[ ! "$3" =~ ^[0-9a-f]{40}$ ]]; then
+  echo 'Usage: root seal-release.sh <staged-release> <new-absolute-directory> <expected-full-commit-sha> [attestation-bundle.jsonl]' >&2
   exit 1
 fi
 source_dir="$(realpath -e "$1")"
@@ -47,7 +47,7 @@ chown -hR root:root -- "$staging/content"
 find "$staging/content" -type f -exec chmod go-w {} +
 find "$staging/content" -type d -exec chmod 755 {} +
 [ -f "$staging/content/manifest.json" ] && [ ! -L "$staging/content/manifest.json" ] || { echo 'Manifest must be a regular file' >&2; exit 1; }
-digest="$(bash "$script_dir/verify-release-attestation.sh" "$staging/content/manifest.json" "$3")"
+digest="$(bash "$script_dir/verify-release-attestation.sh" "$staging/content/manifest.json" "${@:3}")"
 node "$script_dir/release-manifest.mjs" verify "$staging/content" "$digest"
 mv -Tn -- "$staging/content" "$destination"
 [ ! -e "$staging/content" ] || { echo 'Destination already exists' >&2; exit 1; }

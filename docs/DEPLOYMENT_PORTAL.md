@@ -30,34 +30,36 @@ Releases are immutable, attested builds of a `main` commit. Nothing is built on 
 1. Run **Build attested release artifact** (`release-artifact.yml`) on `main` (manual). It builds
    the commit in CI, writes a manifest and attests manifest + archive.
 2. When it succeeds, **Production deployment** (`deploy.yml`) starts (or run it manually with the
-   build's run id). It downloads the artifact, copies it over SSH, and on the server:
-   - as `deploy`: `extract-release.py` verifies the attestation and extracts to `~/talkaris-staging/<sha>`;
+   build's run id). It downloads the artifact and its attestation bundle, copies both over SSH, and on the server:
+   - as `deploy`: `extract-release.py` verifies the attestation offline against the bundle (no GitHub token on the server) and extracts to `~/talkaris-staging/<sha>`;
    - as root (`sudo deploy-release.sh`): `seal-release.sh` copies it root-owned to
-     `/var/www/talkaris-releases/<sha>`, the digest is taken from attestation verification, and
-     `activate-release.sh` runs.
-3. `activate-release.sh`: `pg_dump` backup to `/var/backups/talkaris/` → migrations from the new
-   release (a failure stops here, nothing switched) → atomic switch of
+     `/var/www/talkaris-releases/<sha>`, the digest is taken from attestation verification, the bundle is kept in
+     `/var/www/talkaris-releases/.bundles/<sha>.jsonl`, and `activate-release.sh` runs.
+3. `activate-release.sh` (one at a time, under a lock): refuses a release built with another Node major than
+   `/usr/bin/node` → `pg_dump` backup to `/var/backups/talkaris/` → migrations from the new release, run as
+   `tecnoria` (a failure stops here, nothing switched) → atomic switch of
    `/var/www/talkaris-releases/current` → restart the four units → health of 4101, 4103, 4102 and
    `check-release-processes.sh`. If verification fails it switches back to the previous release and
    restarts. **Migrations are not reverted**; restore the backup only if the previous release cannot
-   run on the new schema.
+   run on the new schema. After a successful activation it keeps the five most recent releases (plus the
+   previous one) and deletes the rest with their bundles.
 
-Manual rollback to an earlier sealed release:
+Manual rollback to an earlier sealed release, without GitHub:
 
 ```bash
 sha=<previous-full-sha>
-digest="$(sudo env -i PATH=/usr/local/bin:/usr/bin HOME=/root /bin/bash /usr/local/lib/talkaris-release/verify-release-attestation.sh /var/www/talkaris-releases/$sha/manifest.json $sha)"
-sudo env -i PATH=/usr/local/bin:/usr/bin /bin/bash /usr/local/lib/talkaris-release/activate-release.sh /var/www/talkaris-releases/$sha "$digest"
+sudo /usr/local/lib/talkaris-release/deploy-release.sh /dev/null $sha /var/www/talkaris-releases/.bundles/$sha.jsonl
 ```
 
 ### One-time server setup
 
 Done once by an operator; not automated.
 
-1. Tools: `node` 22.23.2 at `/usr/bin/node`, `python3`, `curl`, `gh`, and `pg_dump` matching the server's PostgreSQL major.
-2. `gh auth login` for **root** and **deploy** with a token that can read this repository's attestations.
+1. Tools: `node` 22.23.2 at `/usr/bin/node`, `python3` ≥ 3.11.4 (tarfile `filter='data'`), `curl`, `gh` ≥ 2.49, util-linux `flock` and `/usr/sbin/runuser`, and `pg_dump` matching the server's PostgreSQL major.
+2. No `gh auth login` is needed: attestations are verified offline from the bundle the workflow sends. Remove any GitHub token stored for root or deploy by an earlier setup.
 3. `sudo install -d -o root -g root -m 755 /var/www/talkaris-releases /usr/local/lib/talkaris-release`, then from a reviewed commit:
-   `sudo install -o root -g root -m 644 infra/{activate-release.sh,deploy-release.sh,seal-release.sh,verify-release-attestation.sh,check-release-processes.sh,release-manifest.mjs,extract-release.py} /usr/local/lib/talkaris-release/`.
+   `sudo install -o root -g root -m 644 infra/{activate-release.sh,seal-release.sh,verify-release-attestation.sh,check-release-processes.sh,release-manifest.mjs,extract-release.py} /usr/local/lib/talkaris-release/` and
+   `sudo install -o root -g root -m 755 infra/deploy-release.sh /usr/local/lib/talkaris-release/` (sudo runs it directly, so it must be executable).
    Reinstall them the same way when these scripts change.
 4. `/etc/tecnoria/*.env` root-owned and not group/world writable. `CHAT_API_UPLOAD_DIR` must be an absolute path outside the releases (it defaults to `/tmp`).
 5. `/etc/sudoers.d/90-deploy`: `deploy ALL=(root) NOPASSWD: /usr/local/lib/talkaris-release/deploy-release.sh`. Remove the old entries for `deploy-chat.sh` and `deploy-talkaris-portal.sh`.

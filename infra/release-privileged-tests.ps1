@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $nonce = (New-Guid).Guid -replace '-', ''
 $name = "talkaris-release-check-$nonce"
 $image = 'node:22.23.2-bookworm@sha256:dd5847a04b0deee391fa145f1f4c6d214196668b6bcc7988ebed67249f226844'
-$files = @('test-container-guard.sh', 'prepare-release.test.sh', 'check-release-processes.test.sh', 'activate-release.test.sh', 'activate-release.sh', 'prepare-release.sh', 'release-manifest.mjs', 'verify-release-attestation.sh', 'seal-release.sh', 'check-release-processes.sh')
+$files = @('test-container-guard.sh', 'prepare-release.test.sh', 'check-release-processes.test.sh', 'activate-release.test.sh', 'activate-release.sh', 'deploy-release.sh', 'prepare-release.sh', 'release-manifest.mjs', 'verify-release-attestation.sh', 'seal-release.sh', 'check-release-processes.sh')
 function Run-Docker([string[]]$DockerArgs) {
   & docker @DockerArgs
   if ($LASTEXITCODE -ne 0) { throw "Docker failed: $($DockerArgs[0])" }
