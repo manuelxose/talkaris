@@ -9,6 +9,8 @@ releases=/var/www/talkaris-releases
 current="$releases/current"
 backups=/var/backups/talkaris
 api_env=/etc/tecnoria/chat-api.env
+service_user=tecnoria
+keep_releases=5
 units=(tecnoria-chat-api.service tecnoria-chat-ingest.service tecnoria-chat-widget.service tecnoria-chat-portal.service)
 health=(http://127.0.0.1:4101/health http://127.0.0.1:4103/health http://127.0.0.1:4102/embed.js)
 
@@ -25,8 +27,8 @@ trusted() {
   done
 }
 script_dir="$(/usr/bin/dirname "$(/usr/bin/realpath -e "$0")")"
-for path in /usr/bin /usr/local/bin "$script_dir/activate-release.sh" "$script_dir/check-release-processes.sh" "$script_dir/release-manifest.mjs" "$releases" "$api_env"; do trusted "$path"; done
-for command in bash node systemctl pg_dump curl realpath readlink stat dirname basename ln mv mkdir chmod date grep cut seq sleep env id; do
+for path in /usr/bin /usr/local/bin /usr/sbin/runuser "$script_dir/activate-release.sh" "$script_dir/check-release-processes.sh" "$script_dir/release-manifest.mjs" "$releases" "$api_env"; do trusted "$path"; done
+for command in bash node systemctl pg_dump curl flock find sort touch rm realpath readlink stat dirname basename ln mv mkdir chmod date grep cut seq sleep env id; do
   trusted "$(command -v "$command")"
 done
 
@@ -36,7 +38,12 @@ if [ "$(id -u)" -ne 0 ] || [ "$#" -ne 2 ] || [[ ! "$2" =~ ^[0-9a-f]{64}$ ]]; the
 fi
 release="$(realpath -e "$1")" digest="$2"
 [ "$(dirname "$release")" = "$releases" ] && [ "$(basename "$release")" != current ] || { echo "Release must be a direct child of $releases" >&2; exit 1; }
+exec 9>"$releases/.deploy.lock"
+flock -n 9 || { echo 'Another activation is running' >&2; exit 1; }
 node "$script_dir/release-manifest.mjs" verify "$release" "$digest"
+built="$(/usr/bin/node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).node.split(".")[0])' "$release/manifest.json")"
+running="$(/usr/bin/node -p 'process.version.split(".")[0]')"
+[ "$built" = "$running" ] || { echo "Release was built with Node $built but /usr/bin/node is $running; nothing was touched" >&2; exit 1; }
 previous=""
 [ -L "$current" ] && previous="$(readlink -f "$current")"
 [ "$previous" != "$release" ] || { echo "Release is already active: $release" >&2; exit 1; }
@@ -57,7 +64,10 @@ chmod 600 "$backup"
 echo "Database backup: $backup"
 
 # A failed migration rolls back its own transaction; nothing has been switched yet.
-(cd "$release" && env -i PATH="$PATH" DATABASE_URL="$database_url" node node_modules/tsx/dist/cli.mjs apps/chat-api/src/migrate.ts) \
+# Release code runs as the service user, never as root. The deploy lock above and the migrator's
+# advisory lock make this the only schema writer, which is what the maintenance confirmation attests.
+(cd "$release" && DATABASE_URL="$database_url" MIGRATION_BASELINE_MAINTENANCE_CONFIRM=EXCLUSIVE_DDL_FREE_MAINTENANCE \
+  /usr/sbin/runuser -u "$service_user" -- /usr/bin/node node_modules/tsx/dist/cli.mjs apps/chat-api/src/migrate.ts) \
   || { echo "Migration failed; services were not touched. Backup: $backup" >&2; exit 1; }
 
 switch_to() {
@@ -77,9 +87,22 @@ verify() {
   /usr/bin/env -i PATH=/usr/local/bin:/usr/bin /bin/bash "$script_dir/check-release-processes.sh" "$1" "$2"
 }
 
+prune() {
+  local count=0 dir
+  while IFS= read -r dir; do
+    count=$((count + 1))
+    if [ "$count" -le "$keep_releases" ] || [ "$dir" = "$release" ] || [ "$dir" = "$previous" ]; then continue; fi
+    rm -rf -- "$dir" "$releases/.bundles/$(basename "$dir").jsonl"
+    echo "Pruned $dir"
+  done < <(find "$releases" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%T@ %p\n' | sort -rn | cut -d ' ' -f 2-)
+}
+
+# The modification time orders releases by activation for pruning.
+touch -- "$release"
 switch_to "$release"
 if verify "$release" "$digest"; then
   echo "Activated $release (previous: ${previous:-none}; backup: $backup)"
+  prune
   exit 0
 fi
 if [ -z "$previous" ]; then

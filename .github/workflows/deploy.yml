@@ -16,6 +16,7 @@ on:
 permissions:
   contents: read
   actions: read
+  attestations: read
 
 concurrency:
   group: production-deploy
@@ -44,6 +45,14 @@ jobs:
           run-id: ${{ env.RUN_ID }}
           github-token: ${{ github.token }}
           path: artifact
+      - name: Download the attestation bundle
+        # The server verifies this bundle offline, so it needs no GitHub token.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: artifact
+        run: |
+          gh attestation download manifest.json -R "$GITHUB_REPOSITORY"
+          mv sha256*.jsonl bundle.jsonl
       - name: Configure SSH with a pinned host key
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -60,9 +69,10 @@ jobs:
           SHA: ${{ steps.run.outputs.sha }}
         run: |
           ssh_cmd() { ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes "$USER_NAME@$HOST" "$@"; }
-          ssh_cmd "install -m 700 -d ~/talkaris-staging/incoming && rm -rf ~/talkaris-staging/incoming/$SHA.tar.gz"
+          ssh_cmd "install -m 700 -d ~/talkaris-staging/incoming && rm -rf ~/talkaris-staging/incoming/$SHA.tar.gz ~/talkaris-staging/incoming/$SHA.jsonl"
           scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes artifact/release.tar.gz "$USER_NAME@$HOST:talkaris-staging/incoming/$SHA.tar.gz"
+          scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes artifact/bundle.jsonl "$USER_NAME@$HOST:talkaris-staging/incoming/$SHA.jsonl"
           ssh_cmd "set -euo pipefail
-            staged=~/talkaris-staging/$SHA
-            [ -d \"\$staged\" ] || python3 /usr/local/lib/talkaris-release/extract-release.py ~/talkaris-staging/incoming/$SHA.tar.gz \"\$staged\" $SHA
-            sudo /usr/local/lib/talkaris-release/deploy-release.sh \"\$staged\" $SHA"
+            staged=~/talkaris-staging/$SHA bundle=~/talkaris-staging/incoming/$SHA.jsonl
+            [ -d \"\$staged\" ] || python3 /usr/local/lib/talkaris-release/extract-release.py ~/talkaris-staging/incoming/$SHA.tar.gz \"\$staged\" $SHA \"\$bundle\"
+            sudo /usr/local/lib/talkaris-release/deploy-release.sh \"\$staged\" $SHA \"\$bundle\""
