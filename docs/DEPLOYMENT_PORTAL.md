@@ -29,8 +29,9 @@ Releases are immutable, attested builds of a `main` commit. Nothing is built on 
 
 1. Run **Build attested release artifact** (`release-artifact.yml`) on `main` (manual). It builds
    the commit in CI, writes a manifest and attests manifest + archive.
-2. When it succeeds, **Production deployment** (`deploy.yml`) starts (or run it manually with the
-   build's run id). It downloads the artifact and its attestation bundle, copies both over SSH, and on the server:
+2. When it succeeds, **Production deployment** (`deploy.yml`) starts. It can also be run by hand:
+   leave `run_id` empty to deploy the latest successful main build, or give an older build's run id
+   to roll back to it (while its artifact has not expired). It downloads the artifact and its attestation bundle, copies both over SSH, and on the server:
    - as `deploy`: `extract-release.py` verifies the attestation offline against the bundle (no GitHub token on the server) and extracts to `~/talkaris-staging/<sha>`;
    - as root (`sudo deploy-release.sh`): `seal-release.sh` copies it root-owned to
      `/var/www/talkaris-releases/<sha>`, the digest is taken from attestation verification, the bundle is kept in
