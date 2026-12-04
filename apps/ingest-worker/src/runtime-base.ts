@@ -8,6 +8,7 @@ import { z } from "zod";
 import { YoutubeTranscript } from "youtube-transcript";
 import { Client as NotionClient } from "@notionhq/client";
 import { PDFParse } from "pdf-parse";
+import { safeFetch } from "@tecnoria-chat/infrastructure";
 const envSchema = z.object({
     DATABASE_URL: z.string().min(1),
     FETCH_TIMEOUT_MS: z.coerce.number().default(15000),
@@ -17,6 +18,8 @@ const envSchema = z.object({
     GOOGLE_AI_API_KEY: z.string().optional(),
     INGEST_SERVICE_SECRET: z.string().optional(),
     INGEST_API_ORIGIN: z.string().optional(),
+    FETCH_MAX_BYTES: z.coerce.number().int().positive().default(20 * 1024 * 1024),
+    CRAWL_MAX_PAGES: z.coerce.number().int().positive().default(500),
 });
 const env = envSchema.parse(process.env);
 const pool = new Pool({ connectionString: env.DATABASE_URL });
@@ -161,6 +164,20 @@ async function fetchText(url, job) {
     const timeout = setTimeout(() => controller.abort(), env.FETCH_TIMEOUT_MS);
     try {
         const upload = job?.source_config?.upload;
+        if (!upload) {
+            // M1.5: tenant-supplied URLs go through the shared outbound policy.
+            const response = await safeFetch(url, { headers: { "user-agent": env.CRAWLER_USER_AGENT }, timeoutMs: env.FETCH_TIMEOUT_MS, maxBytes: env.FETCH_MAX_BYTES });
+            if (!response.ok) {
+                throw new Error(`Fetch failed for ${url}: ${response.status}`);
+            }
+            return {
+                body: response.text(),
+                buffer: response.body,
+                etag: response.headers.get("etag"),
+                lastModified: response.headers.get("last-modified"),
+                contentType: response.headers.get("content-type"),
+            };
+        }
         let target = url;
         const headers = { "user-agent": env.CRAWLER_USER_AGENT };
         if (upload) {
@@ -217,7 +234,7 @@ async function discoverUrls(job) {
     const allowedDomains = [...new Set([...(job.source_domains ?? []), ...(job.project_domains ?? [])])];
     return parseSitemap(body).filter((entry) => {
         return urlAllowed(entry.url, allowedDomains) && shouldInclude(entry.url, job.include_patterns ?? [], job.exclude_patterns ?? []);
-    });
+    }).slice(0, env.CRAWL_MAX_PAGES);
 }
 function extractDocument(url, html, defaultCategory, headers) {
     const title = extractTagText(html, "title") || extractTagText(html, "h1") || url;
@@ -586,7 +603,7 @@ async function fetchApiEndpoint(job) {
     const method = (cfg["method"] ?? "GET").toUpperCase();
     const body = cfg["body"] ? JSON.stringify(cfg["body"]) : undefined;
     const contentPath = cfg["contentPath"]; // e.g. "data.items"
-    const response = await fetch(job.entry_url, {
+    const response = await safeFetch(job.entry_url, {
         method,
         headers: {
             "User-Agent": env.CRAWLER_USER_AGENT,
@@ -595,13 +612,14 @@ async function fetchApiEndpoint(job) {
             ...(body ? { "Content-Type": "application/json" } : {}),
         },
         body,
-        signal: AbortSignal.timeout(env.FETCH_TIMEOUT_MS),
+        timeoutMs: env.FETCH_TIMEOUT_MS,
+        maxBytes: env.FETCH_MAX_BYTES,
     });
     if (!response.ok) {
         throw new Error(`API endpoint returned ${response.status}: ${job.entry_url}`);
     }
     const contentType = response.headers.get("content-type") ?? "";
-    const rawText = await response.text();
+    const rawText = response.text();
     let textContent;
     if (contentType.includes("application/json") || rawText.trimStart().startsWith("{") || rawText.trimStart().startsWith("[")) {
         try {
@@ -660,11 +678,10 @@ async function fetchGeminiFile(job) {
     const extractionPrompt = cfg.prompt ??
         "Extrae todo el contenido informativo de este archivo. Devuelve texto estructurado con secciones y puntos clave en el idioma original del contenido.";
     // Fetch the raw file bytes
-    const resp = await fetch(job.entry_url, { signal: AbortSignal.timeout(120_000) });
+    const resp = await safeFetch(job.entry_url, { timeoutMs: 120_000, maxBytes: env.FETCH_MAX_BYTES });
     if (!resp.ok)
         throw new Error(`HTTP ${resp.status} fetching ${job.entry_url}`);
-    const buffer = await resp.arrayBuffer();
-    const base64 = Buffer.from(buffer).toString("base64");
+    const base64 = resp.body.toString("base64");
     const mimeType = (cfg.mediaType ?? resp.headers.get("content-type") ?? "application/octet-stream");
     const result = await gemini.generateContent([
         extractionPrompt,
