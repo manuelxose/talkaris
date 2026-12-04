@@ -9,7 +9,9 @@ User=tecnoria
 Group=tecnoria
 WorkingDirectory=/var/www/talkaris-releases/current/apps/portal
 EnvironmentFile=/etc/tecnoria/portal.env
-ExecStart=/usr/bin/node /var/www/talkaris-releases/current/apps/portal/dist/portal/server/server.mjs
+# Angular SSR only listens when isMainModule() matches; Node resolves the `current` symlink in
+# import.meta.url but not in argv[1], so start it from the resolved path.
+ExecStart=/bin/sh -c 'exec /usr/bin/node "$$(/usr/bin/readlink -f /var/www/talkaris-releases/current/apps/portal/dist/portal/server/server.mjs)"'
 Restart=always
 RestartSec=2
 
