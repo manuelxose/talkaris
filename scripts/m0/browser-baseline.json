@@ -610,10 +610,10 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 2,
+      "tableRows": 3,
       "axe": []
     },
-    "signature": "89490a8c881e78b7cc4123b7a71be8eb826e30902fb1d21d35772faea9df3137"
+    "signature": "45ee92df84cca5968012254a7969cddea4c5a7586fcd453d9834127d9ed4282c"
   },
   "/app/settings/api-keys@390:reload": {
     "events": [
@@ -622,10 +622,10 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 2,
+      "tableRows": 3,
       "axe": []
     },
-    "signature": "89490a8c881e78b7cc4123b7a71be8eb826e30902fb1d21d35772faea9df3137"
+    "signature": "45ee92df84cca5968012254a7969cddea4c5a7586fcd453d9834127d9ed4282c"
   },
   "/app/settings/webhooks@390:direct": {
     "events": [
@@ -1446,10 +1446,10 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 2,
+      "tableRows": 3,
       "axe": []
     },
-    "signature": "89490a8c881e78b7cc4123b7a71be8eb826e30902fb1d21d35772faea9df3137"
+    "signature": "45ee92df84cca5968012254a7969cddea4c5a7586fcd453d9834127d9ed4282c"
   },
   "/app/settings/api-keys@768:reload": {
     "events": [
@@ -1458,10 +1458,10 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 2,
+      "tableRows": 3,
       "axe": []
     },
-    "signature": "89490a8c881e78b7cc4123b7a71be8eb826e30902fb1d21d35772faea9df3137"
+    "signature": "45ee92df84cca5968012254a7969cddea4c5a7586fcd453d9834127d9ed4282c"
   },
   "/app/settings/webhooks@768:direct": {
     "events": [
@@ -2278,10 +2278,10 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 2,
+      "tableRows": 3,
       "axe": []
     },
-    "signature": "89490a8c881e78b7cc4123b7a71be8eb826e30902fb1d21d35772faea9df3137"
+    "signature": "45ee92df84cca5968012254a7969cddea4c5a7586fcd453d9834127d9ed4282c"
   },
   "/app/settings/api-keys@1440:reload": {
     "events": [
@@ -2290,10 +2290,10 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 2,
+      "tableRows": 3,
       "axe": []
     },
-    "signature": "89490a8c881e78b7cc4123b7a71be8eb826e30902fb1d21d35772faea9df3137"
+    "signature": "45ee92df84cca5968012254a7969cddea4c5a7586fcd453d9834127d9ed4282c"
   },
   "/app/settings/webhooks@1440:direct": {
     "events": [

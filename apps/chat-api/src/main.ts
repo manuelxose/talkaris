@@ -6,7 +6,7 @@ import { CheerioCrawler } from "@tecnoria-chat/infrastructure";
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { app, env, pool } from "./runtime-base.js";
+import { app, env, pool, requireTenantRead, requireTenantWrite } from "./runtime-base.js";
 import {
   buildCanonicalWidgetSnippet,
   canonicalWebsiteSourceKey,
@@ -37,7 +37,7 @@ type PortalUser = {
   memberships: PortalMembership[];
 };
 
-type PortalRequest = Request & { portalUser?: PortalUser };
+type PortalRequest = Request & { portalUser?: PortalUser; user?: PortalUser };
 
 type DbRow = Record<string, any>;
 type ChannelKind = "telegram" | "whatsapp";
@@ -732,7 +732,7 @@ app.post(
       return;
     }
 
-    const actor = (req as PortalRequest).portalUser?.email ?? "portal";
+    const actor = (req as PortalRequest).user?.email ?? "portal";
     res.json(await provisionWebsiteIntegration(project, parsed.data.baseUrl, actor));
   })
 );
@@ -740,7 +740,7 @@ prependLatestRouteLayer();
 
 app.post(
   "/v1/portal/tenants/:tenantId/projects/:projectKey/crawl",
-  requireTenantRead,
+  requireTenantWrite,
   asyncHandler(async (req, res) => {
     const parsed = CrawlSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -1254,7 +1254,7 @@ app.post(
       ]
     );
 
-    const requestedBy = (req as PortalRequest).portalUser?.email ?? "system";
+    const requestedBy = (req as PortalRequest).user?.email ?? "system";
     const jobResult = await pool.query<DbRow>(
       `INSERT INTO ingestion_jobs (project_id, source_id, status, requested_by, summary)
        VALUES ($1, $2, 'queued', $3, '{}'::jsonb)
@@ -1547,56 +1547,6 @@ function asyncHandler(
   return (req, res, next) => {
     void handler(req, res, next).catch(next);
   };
-}
-
-function requireTenantRead(req: Request, res: Response, next: NextFunction): void {
-  void (async () => {
-    const portalUser = await authenticateCookieUser(req as PortalRequest, res);
-    if (!portalUser) {
-      return;
-    }
-
-    if (portalUser.platformRole === "superadmin") {
-      (req as PortalRequest).portalUser = portalUser;
-      next();
-      return;
-    }
-
-    const tenantId = req.params["tenantId"];
-    const membership = portalUser.memberships.find((item) => item.tenantId === tenantId);
-    if (!membership) {
-      res.status(403).json({ code: "FORBIDDEN", message: "Tenant access denied" });
-      return;
-    }
-
-    (req as PortalRequest).portalUser = portalUser;
-    next();
-  })().catch(next);
-}
-
-function requireTenantWrite(req: Request, res: Response, next: NextFunction): void {
-  void (async () => {
-    const portalUser = await authenticateCookieUser(req as PortalRequest, res);
-    if (!portalUser) {
-      return;
-    }
-
-    if (portalUser.platformRole === "superadmin") {
-      (req as PortalRequest).portalUser = portalUser;
-      next();
-      return;
-    }
-
-    const tenantId = req.params["tenantId"];
-    const membership = portalUser.memberships.find((item) => item.tenantId === tenantId);
-    if (!membership || membership.role === "viewer") {
-      res.status(403).json({ code: "FORBIDDEN", message: "Tenant write access denied" });
-      return;
-    }
-
-    (req as PortalRequest).portalUser = portalUser;
-    next();
-  })().catch(next);
 }
 
 async function authenticateCookieUser(req: PortalRequest, res: Response): Promise<PortalUser | null> {

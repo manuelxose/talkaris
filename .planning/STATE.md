@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-04: M1.2 roles implemented on branch `feat/m1-2-roles` (uncommitted); full M0 green in `evidence/talkaris-m0-184e0f34-8e5`. See the M1.2 line in docs/talkaris-viability-roadmap.md.
+
 2026-12-03: M1 started. M1.1 handover/rating tenant scoping implemented locally (uncommitted): see the M1.1 line in docs/talkaris-viability-roadmap.md. Full M0 launcher/CI run not yet performed. Local dev Postgres container was recreated on its existing volume (stale Docker network).
 
 2026-10-27 recovery continuation: protected database dump and file archive passed integrity and isolated database restore; coordinated consistency, application compatibility and release/rollback remain unverified. M0 remains partial; no merge or deployment. See `evidence/m0-windows-20261027/recovery-continuation-20261027.md`. M1 has not started.
