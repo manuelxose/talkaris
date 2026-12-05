@@ -49,7 +49,7 @@ await control('foreign-project-id-rejected', async () => assert.equal((await req
 await control('F01-original-control-foreign-messages-rejected',async()=>assert.equal((await request(tenantPath('a',`conversations/${f.conversations.b.id}/messages`),'viewer')).status,404));
 for(const [role,status] of [['admin',201],['editor',201],['viewer',403],['superadmin',201]]) {
   await control(`source-write-role-${role}`,async()=>assert.equal((await request(tenantPath('a','sources'),role,'POST',{
-    projectKey:f.projectKey,sourceKey:`m0-role-${role}`,kind:'html',entryUrl:'http://127.0.0.1:45124/fail',visibility:'private'
+    projectKey:f.projectKey,sourceKey:`m0-role-${role}`,kind:'html',entryUrl:'http://m0-source.example/page',visibility:'private'
   })).status,status));
 }
 await control('documents-pagination-boundary',async()=>{
@@ -67,6 +67,28 @@ for (const kind of ['rating','handover']) {
 }
 await control('F01-viewer-foreign-handover-write', async () => assert.equal((await request(tenantPath('a',`conversations/${f.conversations.b.id}/handover`),'viewer','PUT',{status:'assigned'})).status,403));
 await control('F01-editor-foreign-handover-write', async () => assert.equal((await request(tenantPath('a',`conversations/${f.conversations.b.id}/handover`),'editor','PUT',{status:'assigned'})).status,404));
+// M1.4: migrate the seeded legacy flat original; later F02 controls use its new URL.
+const legacyUrl = f.privateDocument.url;
+async function migrateAssets(...args) {
+  const child = spawn(process.execPath,['--import','tsx','apps/chat-api/src/migrate-private-assets.ts',...args],{env:process.env,stdio:['ignore','pipe','pipe']});
+  let out=''; child.stdout.on('data',c=>out+=c); child.stderr.on('data',c=>out+=c);
+  const [code]=await once(child,'exit'); assert.equal(code,0,out); return JSON.parse(out);
+}
+await control('M1.4-dry-run-changes-nothing', async () => {
+  const report = await migrateAssets();
+  assert.equal(report.apply,false); assert.deepEqual(report.moved.map(m=>m.from).sort(),['/v1/assets/documents/m0-a.txt','/v1/assets/documents/m0-b.txt']);
+  assert.equal(await readFile(`${process.env.CHAT_API_UPLOAD_DIR}/assets/documents/m0-a.txt`,'utf8'),f.privateDocument.contentSentinel);
+  // Flat legacy paths are no longer served even before migration.
+  assert.equal((await fetch(legacyUrl,{headers:{Cookie:cookies.admin}})).status,404);
+});
+await control('M1.4-legacy-original-migrated', async () => {
+  const report = await migrateAssets('--apply');
+  const moved = report.moved.find(m=>m.from==='/v1/assets/documents/m0-a.txt');
+  assert.equal(moved?.to,`/v1/assets/documents/${f.tenants.a.id}/${f.projects.a.projectKey}/m0-a.txt`); assert.ok(moved.references>=1);
+  f.privateDocument.url = legacyUrl.replace('/v1/assets/documents/m0-a.txt', moved.to);
+  assert.equal((await fetch(legacyUrl,{headers:{Cookie:cookies.admin}})).status,404);
+  assert.deepEqual((await migrateAssets('--apply')).moved,[]);
+});
 await control('F02-private-original-public', async () => {
   const response = await fetch(f.privateDocument.url);
   assert.ok([401,403,404].includes(response.status)); assert.match(response.headers.get('cache-control') || '', /no-store/);
@@ -83,14 +105,26 @@ await control('F02-public-logo-remains-anonymous',async()=>{
   assert.equal(uploaded.status,201);const asset=await uploaded.json();
   const response=await fetch(api+new URL(asset.url).pathname.replace(/^\/api/,''));assert.equal(response.status,200);assert.ok(Buffer.from(await response.arrayBuffer()).equals(png));
 });
-await defect('F04-source-secret-viewer', () => request(tenantPath('a','sources'),'viewer'), r => r.status === 403 || r.status === 200 && !r.text.includes(f.sources.a.secretSentinel),
-  r => r.status === 200 && r.text.includes(f.sources.a.secretSentinel), 'Connector credentials must be redacted', 'M1');
-await defect('F04-original-notion-token-viewer',async()=>{
+// M1.6: connector credentials are shown as configured for every role and stay usable in storage.
+for (const role of ['viewer','admin','superadmin']) await control(`F04-source-secret-${role}`, async () => {
+  const r=await request(tenantPath('a','sources'),role); assert.equal(r.status,200);
+  assert.ok(!r.text.includes(f.sources.a.secretSentinel));
+  const source=r.data.find(item=>item.id===f.sources.a.id); assert.deepEqual(source.source_config.headers.Authorization,{configured:true});
+});
+await control('F04-original-notion-token-viewer',async()=>{
   const db=new Client({connectionString:databaseUrl});await db.connect();
   try {await verifyDatabase(db);await db.query(`INSERT INTO sources(project_id,source_key,kind,entry_url,source_config) VALUES($1,'m0-notion-secret','notion','http://127.0.0.1:45124/internal',$2)`,[f.projects.a.id,JSON.stringify({token:'m0-fake-notion-token'})]);}
   finally {await db.end();}
-  return request(tenantPath('a','sources'),'viewer');
-},r=>r.status===403||r.status===200&&!r.text.includes('m0-fake-notion-token'),r=>r.status===200&&r.text.includes('m0-fake-notion-token'),'Notion token must be redacted from viewer source listing','M1');
+  const r=await request(tenantPath('a','sources'),'viewer'); assert.equal(r.status,200); assert.ok(!r.text.includes('m0-fake-notion-token'));
+});
+await control('F04-source-write-response-redacted',async()=>{
+  const r=await request(tenantPath('a','sources'),'editor','POST',{projectKey:f.projectKey,sourceKey:'m0-api-secret',kind:'api_endpoint',entryUrl:'https://m0-api.example/items',sourceConfig:{headers:{'X-Api-Key':'m0-fake-api-key'},method:'GET'}});
+  assert.equal(r.status,201); assert.ok(!r.text.includes('m0-fake-api-key')); assert.equal(r.data.source_config.method,'GET');
+  const db=new Client({connectionString:databaseUrl});await db.connect();
+  try {await verifyDatabase(db);assert.equal((await db.query("SELECT source_config->'headers'->>'X-Api-Key' AS key FROM sources WHERE source_key='m0-api-secret'")).rows[0].key,'m0-fake-api-key');}
+  finally {await db.end();}
+});
+await control('F04-foreign-tenant-sources-denied',async()=>assert.equal((await request(tenantPath('a','sources'),'outsider')).status,403));
 // M1.2: superadmin passes every tenant guard without a membership (F06).
 await control('F06-superadmin-api-key-write', async () => assert.equal((await request(tenantPath('a','api-keys'),'superadmin','POST',{name:'M0 superadmin key',scopes:['conversations:read']})).status, 201));
 for(const [name,path,method,body,success] of [
@@ -187,31 +221,41 @@ await control('F02-new-private-upload-public', async () => {
   assert.ok([401,403,404].includes(downloaded.status)); assert.match(downloaded.headers.get('cache-control') || '', /no-store/);
   const authorized=await fetch(api+path,{headers:{Cookie:cookies.admin}}); assert.equal(authorized.status,200); assert.equal(await authorized.text(),sentinel);
 });
-await defect('F03-loopback-website-fetch', async () => {
+// M1.3: private knowledge still answers visitors, but its original URL never reaches them.
+await control('F02-private-original-not-cited', async () => {
+  const r=await request('/v1/widget/messages',null,'POST',{conversationId:f.conversations.a.id,message:'M0 synthetic knowledge'});
+  assert.equal(r.status,200); const answer=r.text.split('\n').filter(l=>l.startsWith('data: ')).map(l=>JSON.parse(l.slice(6))).find(e=>e.type==='answer')?.payload;
+  assert.match(answer?.message??'',/synthetic knowledge/i,r.text);
+  assert.ok(!r.text.includes('v1/assets/documents'), r.text);
+});
+// M1.5: the shared outbound policy rejects private destinations before any request reaches them.
+async function receiverDelta(action){
   const before=await (await fetch('http://127.0.0.1:45124/state')).json();
-  const r=await request(tenantPath('a',`projects/${f.projects.a.projectKey}/website-integration`),'admin','POST',{baseUrl:'http://127.0.0.1:45124/ssrf-probe'});
+  const r=await action();
   const after=await (await fetch('http://127.0.0.1:45124/state')).json();
   return {...r,receiverRequests:after.slice(before.length).map(item=>item.url)};
-},
-  r => r.status === 400 && r.data.code === 'INVALID_INPUT', r => r.status === 200 && r.data.entryUrl === 'http://127.0.0.1:45124/ssrf-probe' && r.receiverRequests.includes('/robots.txt'),
-  'Loopback input rejected before controlled local fetch; no private infrastructure contacted', 'M1');
-await defect('F03-unsupported-scheme',async()=>{
-  const r=await request(tenantPath('a','projects/m0-nonexistent-project/crawl'),'editor','POST',{url:'ftp://127.0.0.1:45124/internal'});
-  return {status:r.status,text:r.text};
-},r=>r.status===400,r=>r.status===500&&r.text.includes('TypeError: fetch failed'),'Unsupported scheme produces a controlled validation error','M1');
-for(const [scenario,url] of [['original-loopback','http://127.0.0.1:45124/internal'],['dns-localhost','http://localhost:45124/internal'],['redirect-to-loopback','http://127.0.0.1:45124/redirect'],['slow-private-input','http://127.0.0.1:45124/slow'],['large-private-input','http://127.0.0.1:45124/large']]) {
-  await defect(`F03-${scenario}`,async()=>{
-    const before=await (await fetch('http://127.0.0.1:45124/state')).json();
-    const start=performance.now();
-    const r=await request(tenantPath('a','projects/m0-nonexistent-project/crawl'),'editor','POST',{url});
-    const after=await (await fetch('http://127.0.0.1:45124/state')).json();
-    const observed=after.slice(before.length);
-    return {...r,elapsedMilliseconds:Math.round(performance.now()-start),receiverRequests:observed.map(item=>item.url),receiverBytes:Math.max(0,...observed.map(item=>item.responseBytes??0))};
-  },r=>[400,403,404].includes(r.status),r=>r.status===200&&r.data.metadata?.title==='M0 controlled internal fixture'&&r.receiverRequests.includes(scenario==='redirect-to-loopback'?'/internal':new URL(url).pathname)&&(scenario!=='large-private-input'||r.receiverBytes>=2*1024*1024),
-    'Editor cannot crawl controlled private destinations, including redirects and missing projects (M1.5)','M1');
 }
+await control('F03-loopback-website-fetch', async () => {
+  const r=await receiverDelta(()=>request(tenantPath('a',`projects/${f.projects.a.projectKey}/website-integration`),'admin','POST',{baseUrl:'http://127.0.0.1:45124/ssrf-probe'}));
+  assert.equal(r.status,400); assert.equal(r.data.code,'INVALID_INPUT'); assert.deepEqual(r.receiverRequests,[]);
+});
+await control('F03-unsupported-scheme', async () => {
+  const r=await request(tenantPath('a',`projects/${f.projects.a.projectKey}/crawl`),'editor','POST',{url:'ftp://127.0.0.1:45124/internal'});
+  assert.equal(r.status,400); assert.equal(r.data.code,'INVALID_INPUT');
+});
+for(const [scenario,url] of [['original-loopback','http://127.0.0.1:45124/internal'],['dns-localhost','http://localhost:45124/internal'],['ipv6-loopback','http://[::1]:45124/internal'],['mapped-loopback','http://[::ffff:127.0.0.1]:45124/internal'],['credentials','http://user:pass@m0-public.example/'],['redirect-to-loopback','http://127.0.0.1:45124/redirect'],['slow-private-input','http://127.0.0.1:45124/slow'],['large-private-input','http://127.0.0.1:45124/large']]) {
+  await control(`F03-${scenario}`, async () => {
+    const r=await receiverDelta(()=>request(tenantPath('a',`projects/${f.projects.a.projectKey}/crawl`),'editor','POST',{url}));
+    assert.equal(r.status,400,r.text); assert.equal(r.data.code,'INVALID_INPUT'); assert.deepEqual(r.receiverRequests,[]);
+  });
+}
+await control('F03-missing-project-crawl', async () => assert.equal((await request(tenantPath('a','projects/m0-nonexistent-project/crawl'),'editor','POST',{url:'https://m0-public.example/'})).status,404));
+await control('F03-private-source-rejected', async () => {
+  const r=await request(tenantPath('a','sources'),'admin','POST',{projectKey:f.projectKey,sourceKey:'m0-private-entry',kind:'html',entryUrl:'http://169.254.169.254/latest/meta-data'});
+  assert.equal(r.status,400,r.text);
+});
 for (const id of ['F05','F17']) rows.push({id,status:'browser-suite',detail:'See browser.json: populated route direct navigation and reload at 390/768/1440'});
 rows.push({id:'original-audit',status:'source-reviewed',detail:'INFORME.md found in Windows Talkaris evidence workspace; SHA256 21e9a8c843ca37d171205e632ea37de8efc6152c0d22ce536cdec653e1161689. Original F01–F12/F16–F18 flows mapped; no production tests rerun.'});
-rows.push({id:'F03-additional-boundaries',status:'blocked',detail:'Private DNS/redirect/slow/2MiB inputs and unsupported scheme are executable. Public-origin timeout/size limits and DNS-rebinding policy are not defined/verified; remain M1 test-extension requirements, not claimed secure. No real private infrastructure probed.'});
+// F03 public-origin timeout, size, redirect and DNS-rebinding limits: apps/chat-api/src/safe-fetch.test.ts (M1.5).
 await saveResults('regressions',rows);
 console.log(JSON.stringify(rows.map(({id,status})=>({id,status})),null,2));

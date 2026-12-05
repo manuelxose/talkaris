@@ -362,7 +362,7 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 5,
+      "tableRows": 4,
       "axe": [
         {
           "id": "select-name",
@@ -371,7 +371,7 @@
         }
       ]
     },
-    "signature": "aba2f8bf394c81a54e09c0e9f1e8d6008d7119f5ab1edf1a95fa22e92b250789"
+    "signature": "814e7d036b54749b0925beb5bffda9565b2d15e59a89b2c66c142101eb132510"
   },
   "/app/knowledge/ingestions@390:reload": {
     "events": [
@@ -382,7 +382,7 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 5,
+      "tableRows": 4,
       "axe": [
         {
           "id": "select-name",
@@ -391,7 +391,7 @@
         }
       ]
     },
-    "signature": "aba2f8bf394c81a54e09c0e9f1e8d6008d7119f5ab1edf1a95fa22e92b250789"
+    "signature": "814e7d036b54749b0925beb5bffda9565b2d15e59a89b2c66c142101eb132510"
   },
   "/app/knowledge/schedules@390:direct": {
     "events": [
@@ -1201,7 +1201,7 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 5,
+      "tableRows": 4,
       "axe": [
         {
           "id": "select-name",
@@ -1210,7 +1210,7 @@
         }
       ]
     },
-    "signature": "a588624d080ae1220073f4d44183235da9af0ec1289f5b47168f31c9ff32b9a6"
+    "signature": "0aee076085db9bb7795bdde4db2128ef67796e58d3ae4e202696cb8a2044071b"
   },
   "/app/knowledge/ingestions@768:reload": {
     "events": [
@@ -1220,7 +1220,7 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 5,
+      "tableRows": 4,
       "axe": [
         {
           "id": "select-name",
@@ -1229,7 +1229,7 @@
         }
       ]
     },
-    "signature": "a588624d080ae1220073f4d44183235da9af0ec1289f5b47168f31c9ff32b9a6"
+    "signature": "0aee076085db9bb7795bdde4db2128ef67796e58d3ae4e202696cb8a2044071b"
   },
   "/app/knowledge/schedules@768:direct": {
     "events": [
@@ -2033,7 +2033,7 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 5,
+      "tableRows": 4,
       "axe": [
         {
           "id": "select-name",
@@ -2042,7 +2042,7 @@
         }
       ]
     },
-    "signature": "a588624d080ae1220073f4d44183235da9af0ec1289f5b47168f31c9ff32b9a6"
+    "signature": "0aee076085db9bb7795bdde4db2128ef67796e58d3ae4e202696cb8a2044071b"
   },
   "/app/knowledge/ingestions@1440:reload": {
     "events": [
@@ -2052,7 +2052,7 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 5,
+      "tableRows": 4,
       "axe": [
         {
           "id": "select-name",
@@ -2061,7 +2061,7 @@
         }
       ]
     },
-    "signature": "a588624d080ae1220073f4d44183235da9af0ec1289f5b47168f31c9ff32b9a6"
+    "signature": "0aee076085db9bb7795bdde4db2128ef67796e58d3ae4e202696cb8a2044071b"
   },
   "/app/knowledge/schedules@1440:direct": {
     "events": [

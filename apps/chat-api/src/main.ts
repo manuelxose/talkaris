@@ -2,11 +2,12 @@ import express, { NextFunction, Request, RequestHandler, Response } from "expres
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { CrawlWebsiteUseCase } from "@tecnoria-chat/application";
-import { CheerioCrawler } from "@tecnoria-chat/infrastructure";
+import { CheerioCrawler, assertSafeUrl, FetchLimitError, UnsafeUrlError } from "@tecnoria-chat/infrastructure";
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { app, env, pool, requireTenantRead, requireTenantWrite } from "./runtime-base.js";
+import { sanitizePathSegment } from "./migrate-private-assets.js";
 import {
   buildCanonicalWidgetSnippet,
   canonicalWebsiteSourceKey,
@@ -161,7 +162,7 @@ type RetrievedChunk = {
   score: number;
   heading?: string | null;
   body: string;
-  canonicalUrl: string;
+  canonicalUrl: string | null; // null for private documents
   title: string;
   category?: string | null;
 };
@@ -363,7 +364,8 @@ app.use("/v1/assets/documents", asyncHandler(async (req, res) => {
        WHERE regexp_replace(d.canonical_url, '^https?://[^/]+(/api)?', '')=$1`, [assetPath]);
   if (owners.rows.length !== 1 || (user.platformRole !== "superadmin" && !user.memberships.some(m => m.tenantId === owners.rows[0].tenant_id))) { res.status(404).end(); return; }
   const parts = assetPath.slice("/v1/assets/documents/".length).split("/");
-  if (parts.length !== 1 && (parts.length !== 3 || parts[0] !== sanitizePathSegment(owners.rows[0].tenant_id) || parts[1] !== sanitizePathSegment(owners.rows[0].project_key))) { res.status(404).end(); return; }
+  // Legacy flat paths stop serving once moved by migrate-private-assets (M1.4).
+  if ((parts.length !== 3 || parts[0] !== sanitizePathSegment(owners.rows[0].tenant_id) || parts[1] !== sanitizePathSegment(owners.rows[0].project_key))) { res.status(404).end(); return; }
   const file = await assetFile(assetPath, "documents");
   if (!file) { res.status(404).end(); return; }
   res.sendFile(file, { cacheControl: false, lastModified: false, etag: false });
@@ -733,7 +735,12 @@ app.post(
     }
 
     const actor = (req as PortalRequest).user?.email ?? "portal";
-    res.json(await provisionWebsiteIntegration(project, parsed.data.baseUrl, actor));
+    try {
+      res.json(await provisionWebsiteIntegration(project, parsed.data.baseUrl, actor));
+    } catch (error) {
+      if (!(error instanceof UnsafeUrlError || error instanceof FetchLimitError)) throw error;
+      res.status(400).json({ code: "INVALID_INPUT", message: error.message });
+    }
   })
 );
 prependLatestRouteLayer();
@@ -748,8 +755,22 @@ app.post(
       return;
     }
 
-    const result = await crawlUseCase.execute({ url: parsed.data.url });
-    res.json(result);
+    try {
+      assertSafeUrl(parsed.data.url);
+    } catch (error) {
+      res.status(400).json({ code: "INVALID_INPUT", message: (error as Error).message });
+      return;
+    }
+    if (!(await getProjectForTenant(getRouteParam(req, "tenantId"), getRouteParam(req, "projectKey")))) {
+      res.status(404).json({ code: "NOT_FOUND", message: "Project not found" });
+      return;
+    }
+    try {
+      res.json(await crawlUseCase.execute({ url: parsed.data.url }));
+    } catch (error) {
+      if (!(error instanceof UnsafeUrlError || error instanceof FetchLimitError)) throw error;
+      res.status(400).json({ code: "INVALID_INPUT", message: error.message });
+    }
   })
 );
 
@@ -1699,16 +1720,6 @@ function readUploadBuffer(req: Request): Buffer {
     : Buffer.alloc(0);
 }
 
-function sanitizePathSegment(value: string): string {
-  const normalized = value
-    .normalize("NFKD")
-    .replace(/[^\w.-]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .toLowerCase();
-  return normalized || "asset";
-}
-
 function normalizeFilename(filename: string, mimeType: string): { base: string; ext: string } {
   const ext = path.extname(filename).toLowerCase() || extensionFromMimeType(mimeType);
   const base = sanitizePathSegment(path.basename(filename, path.extname(filename) || ext || ""));
@@ -2010,7 +2021,7 @@ async function retrieveChunks(projectId: string, userMessage: string): Promise<R
        ts_rank_cd(c.search_vector, websearch_to_tsquery('simple', $2))::float AS score,
        c.heading,
        c.body,
-       d.canonical_url AS "canonicalUrl",
+       CASE WHEN d.visibility = 'private' THEN NULL ELSE d.canonical_url END AS "canonicalUrl",
        d.title,
        d.category
      FROM chunks c
@@ -2036,7 +2047,7 @@ async function retrieveChunks(projectId: string, userMessage: string): Promise<R
          ts_rank_cd(c.search_vector, to_tsquery('simple', $2))::float AS score,
          c.heading,
          c.body,
-         d.canonical_url AS "canonicalUrl",
+         CASE WHEN d.visibility = 'private' THEN NULL ELSE d.canonical_url END AS "canonicalUrl",
          d.title,
          d.category
        FROM chunks c
@@ -2061,7 +2072,7 @@ async function retrieveChunks(projectId: string, userMessage: string): Promise<R
        0.05::float AS score,
        c.heading,
        c.body,
-       d.canonical_url AS "canonicalUrl",
+       CASE WHEN d.visibility = 'private' THEN NULL ELSE d.canonical_url END AS "canonicalUrl",
        d.title,
        d.category
      FROM chunks c
@@ -2363,9 +2374,9 @@ function composeGroundedAnswer(
         )
         : "";
 
-  const citations = topChunks.slice(0, 3).map((chunk) => ({
+  const citations = topChunks.filter((chunk) => chunk.canonicalUrl).slice(0, 3).map((chunk) => ({ // private originals: no URL for visitors (M1.3)
     title: chunk.title,
-    url: chunk.canonicalUrl,
+    url: chunk.canonicalUrl as string, // filtered above
     snippet: summarizeText(chunk.body),
   }));
 
@@ -2386,9 +2397,9 @@ async function buildWidgetAnswer(
   const intent = detectIntent(project, userMessage);
   const llmText = await callLlm(project, userMessage, chunks, lang).catch(() => null);
   const topChunks = selectTopChunksLocal(chunks, 4);
-  const citations = topChunks.slice(0, 3).map((chunk) => ({
+  const citations = topChunks.filter((chunk) => chunk.canonicalUrl).slice(0, 3).map((chunk) => ({ // private originals: no URL for visitors (M1.3)
     title: chunk.title,
-    url: chunk.canonicalUrl,
+    url: chunk.canonicalUrl as string, // filtered above
     snippet: summarizeText(chunk.body),
   }));
   const commercialIntent = scoreCommercialIntentLocal(userMessage, project.ctaConfig.salesKeywords);
@@ -2400,7 +2411,7 @@ async function buildWidgetAnswer(
         message: llmText.trim(),
         citations,
         cta: undefined,
-        confidence: citations.length ? 0.9 : 0.72,
+        confidence: topChunks.length ? 0.9 : 0.72,
         usedFallback: false,
       }
     : composeGroundedAnswer(project, userMessage, chunks, lang, intent);
