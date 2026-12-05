@@ -273,7 +273,7 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 6,
+      "tableRows": 7,
       "axe": [
         {
           "id": "label",
@@ -287,7 +287,7 @@
         }
       ]
     },
-    "signature": "dd931b0c970511a91e3f18b7473494658a256852082c5e6e6b5ced89e375b89b"
+    "signature": "da2a7f50c220ae5f8646bc04b2e904582ef85feecdbd3b085007f229a74f37a7"
   },
   "/app/knowledge@390:reload": {
     "events": [
@@ -299,7 +299,7 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 6,
+      "tableRows": 7,
       "axe": [
         {
           "id": "label",
@@ -313,7 +313,7 @@
         }
       ]
     },
-    "signature": "dd931b0c970511a91e3f18b7473494658a256852082c5e6e6b5ced89e375b89b"
+    "signature": "da2a7f50c220ae5f8646bc04b2e904582ef85feecdbd3b085007f229a74f37a7"
   },
   "/app/knowledge/documents@390:direct": {
     "events": [
@@ -1113,7 +1113,7 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 6,
+      "tableRows": 7,
       "axe": [
         {
           "id": "label",
@@ -1127,7 +1127,7 @@
         }
       ]
     },
-    "signature": "dd931b0c970511a91e3f18b7473494658a256852082c5e6e6b5ced89e375b89b"
+    "signature": "da2a7f50c220ae5f8646bc04b2e904582ef85feecdbd3b085007f229a74f37a7"
   },
   "/app/knowledge@768:reload": {
     "events": [
@@ -1139,7 +1139,7 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 6,
+      "tableRows": 7,
       "axe": [
         {
           "id": "label",
@@ -1153,7 +1153,7 @@
         }
       ]
     },
-    "signature": "dd931b0c970511a91e3f18b7473494658a256852082c5e6e6b5ced89e375b89b"
+    "signature": "da2a7f50c220ae5f8646bc04b2e904582ef85feecdbd3b085007f229a74f37a7"
   },
   "/app/knowledge/documents@768:direct": {
     "events": [
@@ -1946,7 +1946,7 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 6,
+      "tableRows": 7,
       "axe": [
         {
           "id": "label",
@@ -1960,7 +1960,7 @@
         }
       ]
     },
-    "signature": "cc0a1e37c8d0bdeb0b6954cfed3d6875dabf8211ab0855b160d73adf5f72b85f"
+    "signature": "941cda72803c317120553d06dc569c35c8365f985b80824e2992bde18c0e6aca"
   },
   "/app/knowledge@1440:reload": {
     "events": [
@@ -1971,7 +1971,7 @@
     ],
     "dataChecks": {
       "sentinelPresent": true,
-      "tableRows": 6,
+      "tableRows": 7,
       "axe": [
         {
           "id": "label",
@@ -1985,7 +1985,7 @@
         }
       ]
     },
-    "signature": "cc0a1e37c8d0bdeb0b6954cfed3d6875dabf8211ab0855b160d73adf5f72b85f"
+    "signature": "941cda72803c317120553d06dc569c35c8365f985b80824e2992bde18c0e6aca"
   },
   "/app/knowledge/documents@1440:direct": {
     "events": [

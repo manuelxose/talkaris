@@ -13,6 +13,7 @@ import { buildFallbackAnswer, scoreCommercialIntent, selectTopChunks, } from "@t
 import { isSafeUrl } from "@tecnoria-chat/infrastructure";
 import { z } from "zod";
 import { verifyGoogleCredential } from "./google-auth.js";
+import { redactSourceRow } from "./connector-redaction.js";
 const envSchema = z.object({
     NODE_ENV: z.string().default("development"),
     PORT: z.coerce.number().default(4101),
@@ -1589,7 +1590,7 @@ app.get("/v1/portal/tenants/:tenantId/sources", requireTenantRead, asyncHandler(
        ${projectFilter}
      ORDER BY s.updated_at DESC
      LIMIT $2`, values);
-    res.json(result.rows);
+    res.json(result.rows.map(redactSourceRow));
 }));
 app.post("/v1/portal/tenants/:tenantId/sources", requireTenantWrite, asyncHandler(async (req, res) => {
     const parsed = sourceSchema.safeParse(req.body);
@@ -1629,7 +1630,7 @@ app.post("/v1/portal/tenants/:tenantId/sources", requireTenantWrite, asyncHandle
         parsed.data.defaultCategory ?? null,
         JSON.stringify(parsed.data.sourceConfig ?? {}),
     ]);
-    res.status(201).json(result.rows[0]);
+    res.status(201).json(redactSourceRow(result.rows[0]));
 }));
 app.get("/v1/portal/tenants/:tenantId/ingestions", requireTenantRead, asyncHandler(async (req, res) => {
     const parsed = listQuerySchema.safeParse(req.query);
@@ -2136,7 +2137,7 @@ app.post("/v1/admin/sources", requireOpsOrSuperadmin, asyncHandler(async (req, r
         parsed.data.defaultCategory ?? null,
         JSON.stringify(parsed.data.sourceConfig ?? {}),
     ]);
-    res.status(201).json(result.rows[0]);
+    res.status(201).json(redactSourceRow(result.rows[0]));
 }));
 app.post("/v1/admin/ingestions", requireOpsOrSuperadmin, asyncHandler(async (req, res) => {
     const parsed = ingestionSchema.safeParse(req.body);

@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-04: M1.6 connector secret redaction on branch `feat/m1-6-connector-secrets` (stacked on M1.5, uncommitted). Full M0 green in `evidence/talkaris-m0-e00d6163-b42`. Browser stage has a recurring intermittent stall ("Requests still in flight" / "Tenant context failed to initialize"). See the M1.6 line in docs/talkaris-viability-roadmap.md.
+
 2026-12-04: M1.5 shared outbound fetch policy on branch `feat/m1-5-safe-fetch` (stacked on M1.4, uncommitted). Full M0 green in `evidence/talkaris-m0-1cb2c3ec-a88`. Webhook/lead-sink outbound calls still unprotected. See the M1.5 line in docs/talkaris-viability-roadmap.md.
 
 2026-12-04: M1.4 legacy private originals migration script and flat-path shutdown on branch `feat/m1-4-legacy-assets` (stacked on M1.3, uncommitted). Full M0 green in `evidence/talkaris-m0-8fa48cf5-f63`. Production must run the migration (dry run, backup, --apply) before activating it. See the M1.4 line in docs/talkaris-viability-roadmap.md.

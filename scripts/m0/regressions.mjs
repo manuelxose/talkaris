@@ -105,14 +105,26 @@ await control('F02-public-logo-remains-anonymous',async()=>{
   assert.equal(uploaded.status,201);const asset=await uploaded.json();
   const response=await fetch(api+new URL(asset.url).pathname.replace(/^\/api/,''));assert.equal(response.status,200);assert.ok(Buffer.from(await response.arrayBuffer()).equals(png));
 });
-await defect('F04-source-secret-viewer', () => request(tenantPath('a','sources'),'viewer'), r => r.status === 403 || r.status === 200 && !r.text.includes(f.sources.a.secretSentinel),
-  r => r.status === 200 && r.text.includes(f.sources.a.secretSentinel), 'Connector credentials must be redacted', 'M1');
-await defect('F04-original-notion-token-viewer',async()=>{
+// M1.6: connector credentials are shown as configured for every role and stay usable in storage.
+for (const role of ['viewer','admin','superadmin']) await control(`F04-source-secret-${role}`, async () => {
+  const r=await request(tenantPath('a','sources'),role); assert.equal(r.status,200);
+  assert.ok(!r.text.includes(f.sources.a.secretSentinel));
+  const source=r.data.find(item=>item.id===f.sources.a.id); assert.deepEqual(source.source_config.headers.Authorization,{configured:true});
+});
+await control('F04-original-notion-token-viewer',async()=>{
   const db=new Client({connectionString:databaseUrl});await db.connect();
   try {await verifyDatabase(db);await db.query(`INSERT INTO sources(project_id,source_key,kind,entry_url,source_config) VALUES($1,'m0-notion-secret','notion','http://127.0.0.1:45124/internal',$2)`,[f.projects.a.id,JSON.stringify({token:'m0-fake-notion-token'})]);}
   finally {await db.end();}
-  return request(tenantPath('a','sources'),'viewer');
-},r=>r.status===403||r.status===200&&!r.text.includes('m0-fake-notion-token'),r=>r.status===200&&r.text.includes('m0-fake-notion-token'),'Notion token must be redacted from viewer source listing','M1');
+  const r=await request(tenantPath('a','sources'),'viewer'); assert.equal(r.status,200); assert.ok(!r.text.includes('m0-fake-notion-token'));
+});
+await control('F04-source-write-response-redacted',async()=>{
+  const r=await request(tenantPath('a','sources'),'editor','POST',{projectKey:f.projectKey,sourceKey:'m0-api-secret',kind:'api_endpoint',entryUrl:'https://m0-api.example/items',sourceConfig:{headers:{'X-Api-Key':'m0-fake-api-key'},method:'GET'}});
+  assert.equal(r.status,201); assert.ok(!r.text.includes('m0-fake-api-key')); assert.equal(r.data.source_config.method,'GET');
+  const db=new Client({connectionString:databaseUrl});await db.connect();
+  try {await verifyDatabase(db);assert.equal((await db.query("SELECT source_config->'headers'->>'X-Api-Key' AS key FROM sources WHERE source_key='m0-api-secret'")).rows[0].key,'m0-fake-api-key');}
+  finally {await db.end();}
+});
+await control('F04-foreign-tenant-sources-denied',async()=>assert.equal((await request(tenantPath('a','sources'),'outsider')).status,403));
 // M1.2: superadmin passes every tenant guard without a membership (F06).
 await control('F06-superadmin-api-key-write', async () => assert.equal((await request(tenantPath('a','api-keys'),'superadmin','POST',{name:'M0 superadmin key',scopes:['conversations:read']})).status, 201));
 for(const [name,path,method,body,success] of [
