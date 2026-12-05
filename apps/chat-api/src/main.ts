@@ -161,7 +161,7 @@ type RetrievedChunk = {
   score: number;
   heading?: string | null;
   body: string;
-  canonicalUrl: string;
+  canonicalUrl: string | null; // null for private documents
   title: string;
   category?: string | null;
 };
@@ -2010,7 +2010,7 @@ async function retrieveChunks(projectId: string, userMessage: string): Promise<R
        ts_rank_cd(c.search_vector, websearch_to_tsquery('simple', $2))::float AS score,
        c.heading,
        c.body,
-       d.canonical_url AS "canonicalUrl",
+       CASE WHEN d.visibility = 'private' THEN NULL ELSE d.canonical_url END AS "canonicalUrl",
        d.title,
        d.category
      FROM chunks c
@@ -2036,7 +2036,7 @@ async function retrieveChunks(projectId: string, userMessage: string): Promise<R
          ts_rank_cd(c.search_vector, to_tsquery('simple', $2))::float AS score,
          c.heading,
          c.body,
-         d.canonical_url AS "canonicalUrl",
+         CASE WHEN d.visibility = 'private' THEN NULL ELSE d.canonical_url END AS "canonicalUrl",
          d.title,
          d.category
        FROM chunks c
@@ -2061,7 +2061,7 @@ async function retrieveChunks(projectId: string, userMessage: string): Promise<R
        0.05::float AS score,
        c.heading,
        c.body,
-       d.canonical_url AS "canonicalUrl",
+       CASE WHEN d.visibility = 'private' THEN NULL ELSE d.canonical_url END AS "canonicalUrl",
        d.title,
        d.category
      FROM chunks c
@@ -2363,9 +2363,9 @@ function composeGroundedAnswer(
         )
         : "";
 
-  const citations = topChunks.slice(0, 3).map((chunk) => ({
+  const citations = topChunks.filter((chunk) => chunk.canonicalUrl).slice(0, 3).map((chunk) => ({ // private originals: no URL for visitors (M1.3)
     title: chunk.title,
-    url: chunk.canonicalUrl,
+    url: chunk.canonicalUrl as string, // filtered above
     snippet: summarizeText(chunk.body),
   }));
 
@@ -2386,9 +2386,9 @@ async function buildWidgetAnswer(
   const intent = detectIntent(project, userMessage);
   const llmText = await callLlm(project, userMessage, chunks, lang).catch(() => null);
   const topChunks = selectTopChunksLocal(chunks, 4);
-  const citations = topChunks.slice(0, 3).map((chunk) => ({
+  const citations = topChunks.filter((chunk) => chunk.canonicalUrl).slice(0, 3).map((chunk) => ({ // private originals: no URL for visitors (M1.3)
     title: chunk.title,
-    url: chunk.canonicalUrl,
+    url: chunk.canonicalUrl as string, // filtered above
     snippet: summarizeText(chunk.body),
   }));
   const commercialIntent = scoreCommercialIntentLocal(userMessage, project.ctaConfig.salesKeywords);
@@ -2400,7 +2400,7 @@ async function buildWidgetAnswer(
         message: llmText.trim(),
         citations,
         cta: undefined,
-        confidence: citations.length ? 0.9 : 0.72,
+        confidence: topChunks.length ? 0.9 : 0.72,
         usedFallback: false,
       }
     : composeGroundedAnswer(project, userMessage, chunks, lang, intent);
