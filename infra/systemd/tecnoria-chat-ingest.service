@@ -7,9 +7,9 @@ Wants=postgresql.service tecnoria-chat-api.service
 Type=simple
 User=tecnoria
 Group=tecnoria
-WorkingDirectory=/var/www/talkaris/apps/ingest-worker
+WorkingDirectory=/var/www/talkaris-releases/current/apps/ingest-worker
 EnvironmentFile=/etc/tecnoria/ingest-worker.env
-ExecStart=/usr/bin/node /var/www/talkaris/apps/ingest-worker/dist/main.js --watch
+ExecStart=/usr/bin/node /var/www/talkaris-releases/current/apps/ingest-worker/dist/main.js --watch
 Restart=always
 RestartSec=5
 

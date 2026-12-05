@@ -46,6 +46,11 @@ grep -qx -- '--deny-self-hosted-runners' "$GH_ARGS"
 grep -qx -- "$sha" "$GH_ARGS"
 if GH_FAIL=1 bash "$(dirname "$script")/verify-release-attestation.sh" "$tmp/release/manifest.json" "$sha" >/dev/null 2>&1; then exit 1; fi
 if bash "$(dirname "$script")/verify-release-attestation.sh" "$tmp/release/manifest.json" "$(printf '%040d' 0)" >/dev/null 2>&1; then exit 1; fi
+printf 'bundle\n' > "$tmp/bundle.jsonl"
+test "$(bash "$(dirname "$script")/verify-release-attestation.sh" "$tmp/release/manifest.json" "$sha" "$tmp/bundle.jsonl")" = "$digest"
+grep -qx -- '--bundle' "$GH_ARGS"
+# gh verifies a private copy of the bundle, not the caller's path.
+if grep -qxF -- "$tmp/bundle.jsonl" "$GH_ARGS"; then exit 1; fi
 [ ! -e /usr/local/bin/gh ] && [ ! -L /usr/local/bin/gh ] || { echo 'test requires an unused /usr/local/bin/gh' >&2; exit 1; }
 cp "$tmp/fakebin/gh" /usr/local/bin/gh
 gh_test_created=1

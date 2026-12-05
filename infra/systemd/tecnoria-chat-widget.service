@@ -7,9 +7,9 @@ Wants=tecnoria-chat-api.service
 Type=simple
 User=tecnoria
 Group=tecnoria
-WorkingDirectory=/var/www/talkaris/apps/widget
+WorkingDirectory=/var/www/talkaris-releases/current/apps/widget
 EnvironmentFile=/etc/tecnoria/widget.env
-ExecStart=/usr/bin/node /var/www/talkaris/apps/widget/server.mjs
+ExecStart=/usr/bin/node /var/www/talkaris-releases/current/apps/widget/server.mjs
 Restart=always
 RestartSec=2
 
