@@ -38,9 +38,10 @@ def extract_checked(archive, destination):
 
 
 def main():
-    if len(sys.argv) != 4 or os.geteuid() == 0:
-        raise SystemExit('Usage: unprivileged extract-release.py <archive> <new-directory> <expected-full-commit-sha>')
-    archive, destination, sha = sys.argv[1:]
+    if len(sys.argv) not in (4, 5) or os.geteuid() == 0:
+        raise SystemExit('Usage: unprivileged extract-release.py <archive> <new-directory> <expected-full-commit-sha> [attestation-bundle.jsonl]')
+    archive, destination, sha = sys.argv[1:4]
+    bundle = sys.argv[4:]
     if len(sha) != 40 or any(c not in '0123456789abcdef' for c in sha):
         raise SystemExit('Expected full commit SHA')
     target = Path(destination).absolute()
@@ -53,18 +54,18 @@ def main():
     with tempfile.TemporaryDirectory(prefix='.talkaris-extract-', dir=parent) as tmp:
         copy = Path(tmp) / 'release.tar.gz'
         shutil.copyfile(archive, copy)
-        subprocess.run(['gh', 'attestation', 'verify', str(copy), '--repo', 'manuelxose/talkaris', '--signer-workflow',
+        subprocess.run(['gh', 'attestation', 'verify', str(copy), *(['--bundle', bundle[0]] if bundle else []), '--repo', 'manuelxose/talkaris', '--signer-workflow',
                         'manuelxose/talkaris/.github/workflows/release-artifact.yml', '--source-ref', 'refs/heads/main',
                         '--source-digest', sha, '--signer-digest', sha, '--deny-self-hosted-runners'], check=True)
         content = Path(tmp) / 'content'
         content.mkdir()
         extract_checked(copy, content)
-        digest = subprocess.check_output(['bash', str(script_dir / 'verify-release-attestation.sh'), str(content / 'manifest.json'), sha], text=True).strip()
+        digest = subprocess.check_output(['bash', str(script_dir / 'verify-release-attestation.sh'), str(content / 'manifest.json'), sha, *bundle], text=True).strip()
         subprocess.run(['node', str(script_dir / 'release-manifest.mjs'), 'verify', str(content), digest], check=True)
         subprocess.run(['mv', '-Tn', '--', str(content), str(target)], check=True)
         if content.exists():
             raise SystemExit('Destination already exists')
-        print(f'Extracted verified release to {target}; activation is not implemented')
+        print(f'Extracted verified release to {target}')
 
 
 if __name__ == '__main__':

@@ -31,6 +31,29 @@ const populated = {
   '/app/settings/api-keys':'M0 synthetic key', '/admin/requests':'M0 Applicant',
   '/admin/tenants':'M0 Tenant A', '/admin/users':'m0-admin@example.test',
 };
+// SSR calls the internal API URL and the browser calls /api, so the transfer cache never
+// hits: after hydration the client always reruns its boot chain (me -> tenants -> page data).
+// Playwright's networkidle latches on the first 500 ms gap after load, which under CPU
+// contention falls before that chain starts. Settle on the client's own boot response instead.
+const bootPath = {admin:'/api/v1/portal/tenants',superadmin:'/api/v1/auth/me'};
+function clientBoot(page,auth) {
+  // No own timeout: registered before navigation, so the budget is applied by within() after the shell shows.
+  const boot=page.waitForResponse(r=>new URL(r.url()).pathname===bootPath[auth],{timeout:0});
+  boot.catch(()=>{}); // awaited later; avoid an unhandled rejection if navigation fails first
+  return boot;
+}
+function within(promise,ms,message) {
+  let timer;
+  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms);})]).finally(()=>clearTimeout(timer));
+}
+async function networkQuiet(pending,quietMs=500,timeout=10000) {
+  const deadline=Date.now()+timeout; let quietSince=Date.now();
+  while(Date.now()<deadline) {
+    if(pending.size) quietSince=Date.now(); else if(Date.now()-quietSince>=quietMs) return;
+    await new Promise(r=>setTimeout(r,50));
+  }
+  throw new Error('Requests still in flight');
+}
 const browser = await chromium.launch({ headless:true, args:['--disable-background-networking','--disable-component-update','--no-sandbox'] });
 async function authenticated(role,viewport) {
   const context = await browser.newContext({ viewport, reducedMotion:'reduce', serviceWorkers:'block', ...(authStates[role] ? {storageState:authStates[role]} : {}) });
@@ -70,11 +93,14 @@ try {
         const start=performance.now();
         const row = {id:`${route.template}@${viewport.width}:${phase}`,route:route.template,auth:route.auth,tenant:route.tenant,fixture:'populated A/B synthetic',viewport,phase,events:[],responses:[]};
         try {
+          const boot=clientBoot(page,route.auth);
           const response=phase==='direct'?await page.goto(base+path,{waitUntil:'load',timeout:30000}):await page.reload({waitUntil:'load',timeout:30000});
           assert.equal(response.status(),200);
           await page.locator(route.auth==='admin'?'app-cockpit-shell':'app-admin-shell').waitFor({state:'visible',timeout:10000});
-          // Network lifecycle plus browser frames, rather than a fixed sleep.
-          await page.waitForLoadState('networkidle',{timeout:10000});
+          // Client boot response, bound tenant, then a quiet network window plus frames.
+          await within(boot,10000,'Client boot request did not complete');
+          if(route.auth==='admin') await page.waitForFunction(id=>document.querySelector('.ck-workspace__select')?.value===id,f.tenantId,{timeout:10000}).catch(()=>{});
+          await networkQuiet(pending);
           await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
           assert.equal(new URL(page.url()).pathname,path,'Unexpected redirect');
           if(route.auth==='admin') {
@@ -129,7 +155,9 @@ try {
   const row={id:'workspace-switch@1440',route:'/app/bots',auth:'superadmin',tenant:'a → b',fixture:'populated A/B synthetic',viewport:{width:1440,height:900},phase:'workspace-switch',events:[],dataChecks:{}};
   page.on('pageerror',error=>row.events.push(`pageerror:${normalize(error.message)}`));
   try {
+    const boot=clientBoot(page,'admin');
     await page.goto(base+'/app/dashboard',{waitUntil:'networkidle'});
+    await within(boot,10000,'Client boot request did not complete');
     // Follow a real product link to exercise client-side navigation and context.
     await page.locator('a[href="/app/bots"]').first().click();
     await page.waitForURL(base+'/app/bots');
