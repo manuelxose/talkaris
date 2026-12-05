@@ -10,6 +10,7 @@ import nodemailer from "nodemailer";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { buildFallbackAnswer, scoreCommercialIntent, selectTopChunks, } from "@tecnoria-chat/core";
+import { isSafeUrl } from "@tecnoria-chat/infrastructure";
 import { z } from "zod";
 import { verifyGoogleCredential } from "./google-auth.js";
 const envSchema = z.object({
@@ -133,7 +134,8 @@ const sourceSchema = z.object({
     projectKey: z.string().min(2),
     sourceKey: z.string().min(2),
     kind: z.enum(["sitemap", "html", "pdf", "markdown", "api_endpoint", "youtube", "notion", "gemini_file"]),
-    entryUrl: z.string().url(),
+    // M1.5: reject non-http(s), credentialed, localhost and private-IP sources up front; DNS is checked at fetch time.
+    entryUrl: z.string().url().refine(isSafeUrl, "Source URL must be a public http(s) address"),
     includePatterns: z.array(z.string()).default([]),
     excludePatterns: z.array(z.string()).default([]),
     allowedDomains: z.array(z.string()).default([]),
@@ -712,7 +714,7 @@ function composeAnswer(project, userMessage, chunks, lang) {
     ]
         .filter(Boolean)
         .join("\n\n");
-    const citations = topChunks.slice(0, 3).map((chunk) => ({
+    const citations = topChunks.filter((chunk) => chunk.canonicalUrl).slice(0, 3).map((chunk) => ({ // private originals: no URL for visitors (M1.3)
         title: chunk.title,
         url: chunk.canonicalUrl,
         snippet: summarizeText(chunk.body),
@@ -808,7 +810,7 @@ async function retrieveChunks(projectId, userMessage) {
       ts_rank_cd(c.search_vector, websearch_to_tsquery('simple', $2))::float AS score,
       c.heading,
       c.body,
-      d.canonical_url AS "canonicalUrl",
+      CASE WHEN d.visibility = 'private' THEN NULL ELSE d.canonical_url END AS "canonicalUrl",
       d.title,
       d.category
     FROM chunks c
@@ -833,7 +835,7 @@ async function retrieveChunks(projectId, userMessage) {
           ts_rank_cd(c.search_vector, to_tsquery('simple', $2))::float AS score,
           c.heading,
           c.body,
-          d.canonical_url AS "canonicalUrl",
+          CASE WHEN d.visibility = 'private' THEN NULL ELSE d.canonical_url END AS "canonicalUrl",
           d.title,
           d.category
         FROM chunks c
@@ -856,7 +858,7 @@ async function retrieveChunks(projectId, userMessage) {
         0.05::float AS score,
         c.heading,
         c.body,
-        d.canonical_url AS "canonicalUrl",
+        CASE WHEN d.visibility = 'private' THEN NULL ELSE d.canonical_url END AS "canonicalUrl",
         d.title,
         d.category
       FROM chunks c
@@ -1414,7 +1416,7 @@ app.post("/v1/widget/messages", asyncHandler(async (req, res) => {
     let answer;
     const llmText = await callLlm(project, parsed.data.message, chunks, convLang).catch(() => null);
     if (llmText) {
-        const citations = chunks.slice(0, 3).map((c) => ({
+        const citations = chunks.filter((c) => c.canonicalUrl).slice(0, 3).map((c) => ({
             title: c.title,
             url: c.canonicalUrl,
             snippet: c.body.slice(0, 120),
