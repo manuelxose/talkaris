@@ -1,16 +1,88 @@
-name: Production deployment disabled
+name: Production deployment
 
+# Deploys the attested artifact of a main commit: download here, verify/extract on the
+# server as the deploy user, then seal and activate (with rollback) as root via sudo.
 on:
+  workflow_run:
+    workflows: ['Build attested release artifact']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run id of a successful "Build attested release artifact" on main (empty: the latest one; an older one rolls back)'
+        required: false
 
 permissions:
   contents: read
+  actions: read
+  attestations: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
 
 jobs:
-  blocked:
-    runs-on: ubuntu-latest
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    env:
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
     steps:
-      - name: Refuse deployment until release gates are implemented
+      - name: Resolve the artifact commit
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo 'Production deployment is disabled until immutable activation, recovery, and rollback are verified.' >&2
-          exit 1
+          set -euo pipefail
+          run_id="$RUN_ID"
+          if [ -z "$run_id" ]; then
+            run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release-artifact.yml/runs?branch=main&status=success&per_page=20" \
+              -q '[.workflow_runs[] | select(.event != "pull_request")][0].id // empty')"
+            [ -n "$run_id" ] || { echo 'No successful "Build attested release artifact" run on main yet; run it first' >&2; exit 1; }
+            echo "Deploying the latest successful main build: run $run_id"
+          fi
+          [[ "$run_id" =~ ^[0-9]+$ ]] || { echo "run_id must be a number" >&2; exit 1; }
+          read -r sha branch conclusion event < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" -q '[.head_sha, .head_branch, .conclusion, .event] | @tsv')
+          [ "$branch" = main ] && [ "$conclusion" = success ] && [ "$event" != pull_request ] && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Run $run_id is not a successful main build" >&2; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-${{ steps.run.outputs.sha }}
+          run-id: ${{ steps.run.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifact
+      - name: Download the attestation bundle
+        # The server verifies this bundle offline, so it needs no GitHub token.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: artifact
+        run: |
+          gh attestation download manifest.json -R "$GITHUB_REPOSITORY"
+          mv sha256*.jsonl bundle.jsonl
+      - name: Configure SSH with a pinned host key
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          [ -n "$KNOWN_HOSTS" ] || { echo 'Set DEPLOY_SSH_KNOWN_HOSTS (ssh-keyscan output verified out of band)' >&2; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Stage, seal and activate on the server
+        env:
+          HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          USER_NAME: ${{ secrets.DEPLOY_SSH_USER }}
+          SHA: ${{ steps.run.outputs.sha }}
+        run: |
+          ssh_cmd() { ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes "$USER_NAME@$HOST" "$@"; }
+          ssh_cmd "install -m 700 -d ~/talkaris-staging/incoming && rm -rf ~/talkaris-staging/incoming/$SHA.tar.gz ~/talkaris-staging/incoming/$SHA.jsonl"
+          scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes artifact/release.tar.gz "$USER_NAME@$HOST:talkaris-staging/incoming/$SHA.tar.gz"
+          scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes artifact/bundle.jsonl "$USER_NAME@$HOST:talkaris-staging/incoming/$SHA.jsonl"
+          ssh_cmd "set -euo pipefail
+            staged=~/talkaris-staging/$SHA bundle=~/talkaris-staging/incoming/$SHA.jsonl
+            [ -d \"\$staged\" ] || python3 /usr/local/lib/talkaris-release/extract-release.py ~/talkaris-staging/incoming/$SHA.tar.gz \"\$staged\" $SHA \"\$bundle\"
+            sudo /usr/local/lib/talkaris-release/deploy-release.sh \"\$staged\" $SHA \"\$bundle\""
