@@ -6,7 +6,7 @@ import { CheerioCrawler, assertSafeUrl, FetchLimitError, UnsafeUrlError } from "
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { app, env, pool, requireTenantRead, requireTenantWrite } from "./runtime-base.js";
+import { app, env, pool, errorHandler, requireTenantRead, requireTenantWrite } from "./runtime-base.js";
 import { sanitizePathSegment } from "./migrate-private-assets.js";
 import {
   buildCanonicalWidgetSnippet,
@@ -2968,5 +2968,8 @@ async function provisionWebsiteIntegration(
     snippet,
   };
 }
+
+// Routes above register after runtime-base's handler, so their errors need it again here.
+app.use(errorHandler);
 
 export { app, env, pool };
