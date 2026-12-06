@@ -1,5 +1,5 @@
 import { CommonModule, DOCUMENT, isPlatformBrowser } from "@angular/common";
-import { Component, Inject, OnInit, PLATFORM_ID } from "@angular/core";
+import { Component, Inject, PLATFORM_ID, effect } from "@angular/core";
 import { ActivatedRoute, RouterModule } from "@angular/router";
 import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { CockpitStore } from "../cockpit-store.service";
@@ -86,7 +86,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
     </div>
   `,
 })
-export class BotTestComponent implements OnInit {
+export class BotTestComponent {
   botKey = "";
   siteKey = "";
   projectLabel = "";
@@ -101,25 +101,32 @@ export class BotTestComponent implements OnInit {
     readonly store: CockpitStore,
     private readonly api: PortalApiService,
     private readonly sanitizer: DomSanitizer,
-  ) {}
-
-  async ngOnInit(): Promise<void> {
+  ) {
     this.botKey = this.route.snapshot.paramMap.get("botKey") ?? "";
-    const tenantId = this.store.activeTenantId();
-    if (!tenantId || !this.botKey) {
-      this.loading = false;
-      return;
-    }
+    if (!this.botKey) this.loading = false;
+    // On a direct URL or reload the tenant arrives after construction; reload when it changes.
+    effect(() => {
+      const tenantId = this.store.activeTenantId();
+      if (tenantId && this.botKey) void this.load(tenantId);
+    });
+  }
 
+  private async load(tenantId: string): Promise<void> {
+    const stale = () => this.store.activeTenantId() !== tenantId;
+    this.loading = true;
+    this.error = "";
+    this.siteKey = "";
+    this.runtimeUrl = null;
     try {
       const project = await this.api.tenantProject(tenantId, this.botKey);
+      if (stale()) return;
       this.siteKey = project.siteKey;
       this.projectLabel = project.botName || project.name;
       this.buildRuntimeUrl();
     } catch (error: any) {
-      this.error = error?.message ?? "Failed to load playground runtime.";
+      if (!stale()) this.error = error?.status === 404 ? "This bot does not exist in this workspace." : "Failed to load playground runtime.";
     } finally {
-      this.loading = false;
+      if (!stale()) this.loading = false;
     }
   }
 

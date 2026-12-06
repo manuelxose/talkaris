@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-06: M2 started. M2.1 needs no changes (no pipe errors in the browser baseline). M2.2 deep-link/reload fix for conversation detail and playground on branch `feat/m2-2-workspace-context` (stacked on M1.7, uncommitted). Full M0 green in `evidence/talkaris-m0-9af82299-3e0`. See the M2.1/M2.2 lines in docs/talkaris-viability-roadmap.md.
+
 2026-12-05: M1.7 negative tests on branch `feat/m1-7-negative-tests` (stacked on M1.6, uncommitted). 34 new M0 controls; fixed malformed-id/JSON 500s that leaked error text. Full M0 green in `evidence/talkaris-m0-42e11f73-f55`. See the M1.7 line in docs/talkaris-viability-roadmap.md.
 
 2026-12-04: M1.6 connector secret redaction on branch `feat/m1-6-connector-secrets` (stacked on M1.5, uncommitted). Full M0 green in `evidence/talkaris-m0-e00d6163-b42`. Browser stage has a recurring intermittent stall ("Requests still in flight" / "Tenant context failed to initialize"). See the M1.6 line in docs/talkaris-viability-roadmap.md.

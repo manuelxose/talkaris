@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, effect } from "@angular/core";
 import { ActivatedRoute, RouterModule } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { CockpitStore } from "../cockpit-store.service";
@@ -35,6 +35,8 @@ import { CkIconComponent } from "../shell/ck-icon.component";
             <div class="ck-skeleton ck-auto-116"></div>
           }
         </div>
+      } @else if (error) {
+        <div class="ck-alert ck-alert--danger" role="alert">{{ error }}</div>
       } @else if (messages.length > 0) {
         <div class="ck-grid-sidebar conversation-layout">
           <div class="ck-card ck-card--compact conversation-thread">
@@ -145,10 +147,11 @@ import { CkIconComponent } from "../shell/ck-icon.component";
     </div>
   `,
 })
-export class ConversationDetailComponent implements OnInit {
+export class ConversationDetailComponent {
   conversationId = "";
   messages: MessageItem[] = [];
   loading = true;
+  error = "";
   rating: { score: number; comment: string | null } | null = null;
   handover: HandoverEvent | null = null;
 
@@ -156,29 +159,33 @@ export class ConversationDetailComponent implements OnInit {
     private readonly store: CockpitStore,
     private readonly api: PortalApiService,
     private readonly route: ActivatedRoute
-  ) {}
-
-  async ngOnInit(): Promise<void> {
+  ) {
     this.conversationId = this.route.snapshot.paramMap.get("id") ?? "";
-    const tenantId = this.store.activeTenantId();
-    if (!tenantId || !this.conversationId) return;
-    try {
-      [this.messages] = await Promise.all([
-        this.api.conversationMessages(tenantId, this.conversationId),
-      ]);
-      // Load rating and handover non-blocking
-      this.api.getHandover(tenantId, this.conversationId).then((h) => this.handover = h).catch(() => {});
-      this.loadRating(tenantId);
-    } finally {
-      this.loading = false;
-    }
+    // On a direct URL or reload the tenant arrives after construction; reload when it changes.
+    effect(() => {
+      const tenantId = this.store.activeTenantId();
+      if (tenantId && this.conversationId) void this.load(tenantId);
+    });
   }
 
-  private async loadRating(tenantId: string): Promise<void> {
+  private async load(tenantId: string): Promise<void> {
+    const stale = () => this.store.activeTenantId() !== tenantId;
+    this.loading = true;
+    this.error = "";
+    this.messages = [];
+    this.handover = null;
+    this.rating = null;
     try {
-      const r = await this.api.conversationRating(tenantId, this.conversationId);
-      if (r) this.rating = r;
-    } catch { /* no rating */ }
+      const messages = await this.api.conversationMessages(tenantId, this.conversationId);
+      if (stale()) return;
+      this.messages = messages;
+      this.api.getHandover(tenantId, this.conversationId).then((h) => { if (!stale()) this.handover = h; }).catch(() => {});
+      this.api.conversationRating(tenantId, this.conversationId).then((r) => { if (!stale() && r) this.rating = r; }).catch(() => {});
+    } catch (error: any) {
+      if (!stale()) this.error = error?.status === 404 ? "This conversation does not exist in this workspace." : "The conversation could not be loaded. Try again.";
+    } finally {
+      if (!stale()) this.loading = false;
+    }
   }
 
   async updateHandover(status: "pending" | "assigned" | "closed"): Promise<void> {
