@@ -2,6 +2,7 @@ import { Component, OnInit, effect } from "@angular/core";
 import { RouterModule } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { CockpitStore } from "../cockpit-store.service";
+import { CkLoadErrorComponent } from "../shell/ck-load-error.component";
 import { PortalApiService } from "../../core/portal-api.service";
 import { IngestionItem, Project } from "../../core/models";
 import { DatePipe } from "@angular/common";
@@ -10,7 +11,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
 @Component({
   selector: "app-knowledge-ingestions",
   standalone: true,
-  imports: [CkIconComponent, DatePipe, RouterModule, FormsModule],
+  imports: [CkLoadErrorComponent, CkIconComponent, DatePipe, RouterModule, FormsModule],
   template: `
     <div class="ck-content">
       <div class="ck-page-header">
@@ -36,7 +37,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
             </select>
           </div>
 
-          @if (loading) {
+          @if (loadError) {
+            <ck-load-error (retry)="retry()" />
+          } @else if (loading) {
             <div class="ck-card">
               @for (i of [1,2,3,4]; track i) {
                 <div class="ck-skeleton ck-auto-031"></div>
@@ -143,6 +146,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
     </div>
   `})
 export class KnowledgeIngestionComponent implements OnInit {
+  loadError = false;
   jobs: IngestionItem[] = [];
   projects: Project[] = [];
   loading = true;
@@ -178,8 +182,14 @@ export class KnowledgeIngestionComponent implements OnInit {
     if (id) await this.load(id);
   }
 
+  retry(): void {
+    const id = this.store.activeTenantId();
+    if (id) void this.load(id);
+  }
+
   private async load(tenantId: string): Promise<void> {
     this.loading = true;
+    this.loadError = false;
     try {
       [this.jobs, this.projects] = await Promise.all([
         this.api.tenantIngestions(tenantId),
@@ -188,6 +198,8 @@ export class KnowledgeIngestionComponent implements OnInit {
       if (this.projects.length && !this.queueForm.projectKey) {
         this.queueForm.projectKey = this.projects[0].projectKey;
       }
+    } catch {
+      this.loadError = true;
     } finally {
       this.loading = false;
     }

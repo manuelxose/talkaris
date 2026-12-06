@@ -3,6 +3,7 @@ import { Component, OnInit, effect } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
+import { CkLoadErrorComponent } from "../shell/ck-load-error.component";
 import { PortalApiService } from "../../core/portal-api.service";
 import { WorkspaceMember } from "../../core/models";
 import { CkIconComponent } from "../shell/ck-icon.component";
@@ -10,7 +11,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
 @Component({
   selector: "app-members",
   standalone: true,
-  imports: [CkIconComponent, RouterModule, FormsModule, SlicePipe],
+  imports: [CkLoadErrorComponent, CkIconComponent, RouterModule, FormsModule, SlicePipe],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">
@@ -52,6 +53,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
         </div>
       }
 
+      @if (loadError) {
+        <ck-load-error (retry)="retry()" />
+      }
       <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="ck-table">
           <thead>
@@ -87,8 +91,8 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                   <button class="ck-btn ck-btn--ghost ck-btn--sm ck-auto-106" (click)="remove(m)">Remove</button>
                 </td>
               </tr>
-            } @empty {
-              <tr><td colspan="5" class="ck-auto-137">No members yet</td></tr>
+            } @empty { @if (!loadError) {
+              <tr><td colspan="5" class="ck-auto-137">No members yet</td></tr> }
             }
           </tbody>
         </table>
@@ -97,6 +101,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
   `,
 })
 export class MembersComponent implements OnInit {
+  loadError = false;
   members: WorkspaceMember[] = [];
   inviteOpen = false;
   inviteEmail = "";
@@ -113,8 +118,18 @@ export class MembersComponent implements OnInit {
 
   ngOnInit(): void {}
 
+  retry(): void {
+    const id = this.store.activeTenantId();
+    if (id) void this.load(id);
+  }
+
   private async load(tenantId: string): Promise<void> {
-    this.members = await this.api.tenantMembers(tenantId);
+    this.loadError = false;
+    try {
+      this.members = await this.api.tenantMembers(tenantId);
+    } catch {
+      this.loadError = true;
+    }
   }
 
   async updateRole(m: WorkspaceMember): Promise<void> {

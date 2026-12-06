@@ -2,6 +2,7 @@ import { Component, OnInit, effect } from "@angular/core";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { CockpitStore } from "../cockpit-store.service";
+import { CkLoadErrorComponent } from "../shell/ck-load-error.component";
 import { PortalApiService } from "../../core/portal-api.service";
 import { ConversationItem } from "../../core/models";
 import { DatePipe } from "@angular/common";
@@ -10,7 +11,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
 @Component({
   selector: "app-conversations",
   standalone: true,
-  imports: [CkIconComponent, DatePipe, RouterModule, FormsModule],
+  imports: [CkLoadErrorComponent, CkIconComponent, DatePipe, RouterModule, FormsModule],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">
@@ -47,7 +48,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
         </select>
       </div>
 
-      @if (loading) {
+      @if (loadError) {
+        <ck-load-error (retry)="retry()" />
+      } @else if (loading) {
         <div class="ck-card">
           @for (i of [1,2,3,4,5]; track i) {
             <div class="ck-skeleton ck-auto-031"></div>
@@ -121,6 +124,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
   `,
 })
 export class ConversationsComponent implements OnInit {
+  loadError = false;
   conversations: ConversationItem[] = [];
   loading = true;
   searchQuery = "";
@@ -160,10 +164,18 @@ export class ConversationsComponent implements OnInit {
     if (id) await this.load(id);
   }
 
+  retry(): void {
+    const id = this.store.activeTenantId();
+    if (id) void this.load(id);
+  }
+
   private async load(tenantId: string): Promise<void> {
     this.loading = true;
+    this.loadError = false;
     try {
       this.conversations = await this.api.tenantConversations(tenantId);
+    } catch {
+      this.loadError = true;
     } finally {
       this.loading = false;
     }

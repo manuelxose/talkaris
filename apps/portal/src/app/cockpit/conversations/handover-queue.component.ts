@@ -1,13 +1,14 @@
 import { Component, OnInit, effect } from "@angular/core";
 import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
+import { CkLoadErrorComponent } from "../shell/ck-load-error.component";
 import { PortalApiService } from "../../core/portal-api.service";
 import { HandoverQueueItem } from "../../core/models";
 
 @Component({
   selector: "app-handover-queue",
   standalone: true,
-  imports: [RouterModule],
+  imports: [CkLoadErrorComponent, RouterModule],
   template: `
     <div class="ck-content">
       <div class="ck-page-header">
@@ -25,6 +26,9 @@ import { HandoverQueueItem } from "../../core/models";
         </div>
       </div>
 
+      @if (loadError) {
+        <ck-load-error (retry)="retry()" />
+      }
       <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="ck-table">
           <thead>
@@ -76,12 +80,12 @@ import { HandoverQueueItem } from "../../core/models";
                   </div>
                 </td>
               </tr>
-            } @empty {
+            } @empty { @if (!loadError) {
               <tr>
                 <td colspan="6" class="ck-auto-137">
                   No {{ filterStatus }} handover requests
                 </td>
-              </tr>
+              </tr> }
             }
           </tbody>
         </table>
@@ -90,6 +94,7 @@ import { HandoverQueueItem } from "../../core/models";
   `,
 })
 export class HandoverQueueComponent implements OnInit {
+  loadError = false;
   items: HandoverQueueItem[] = [];
   filterStatus = "pending";
   busy: Record<string, boolean> = {};
@@ -108,10 +113,19 @@ export class HandoverQueueComponent implements OnInit {
     this.load();
   }
 
+  retry(): void {
+    void this.load();
+  }
+
   async load(): Promise<void> {
-    const id = this.store.activeTenantId();
-    if (!id) return;
-    this.items = await this.api.listHandovers(id, this.filterStatus);
+    this.loadError = false;
+    try {
+      const id = this.store.activeTenantId();
+      if (!id) return;
+      this.items = await this.api.listHandovers(id, this.filterStatus);
+    } catch {
+      this.loadError = true;
+    }
   }
 
   async claim(item: HandoverQueueItem): Promise<void> {

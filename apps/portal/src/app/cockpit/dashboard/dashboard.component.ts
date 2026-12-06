@@ -2,6 +2,7 @@ import { Component, OnInit, PLATFORM_ID, effect, inject } from "@angular/core";
 import { DatePipe, NgTemplateOutlet, isPlatformBrowser } from "@angular/common";
 import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
+import { CkLoadErrorComponent } from "../shell/ck-load-error.component";
 import { PortalApiService } from "../../core/portal-api.service";
 import { SessionStore } from "../../core/session.store";
 import { Project, IngestionItem, SatisfactionStats, AnalyticsTrends } from "../../core/models";
@@ -28,7 +29,7 @@ const DONUT_GAP = 1.4;
 @Component({
   selector: "app-dashboard",
   standalone: true,
-  imports: [RouterModule, DatePipe, NgTemplateOutlet, CkVarsDirective, CkCountDirective],
+  imports: [CkLoadErrorComponent, RouterModule, DatePipe, NgTemplateOutlet, CkVarsDirective, CkCountDirective],
   template: `
     <div class="ck-content ck-dash">
       <!-- page head: the title rises letter by letter, live bots on the right -->
@@ -46,6 +47,13 @@ const DONUT_GAP = 1.4;
           <span>{{ liveBots === 1 ? 'bot live' : 'bots live' }}</span>
         </a>
       </div>
+
+      @if (loadError) {
+        <ck-load-error message="Workspace data could not be loaded." (retry)="retry()" />
+      }
+      @if (trendsFailed) {
+        <ck-load-error message="Activity charts could not be loaded." (retry)="retryTrends()" />
+      }
 
       <div class="ck-dash-bar">
         <div class="ck-seg" role="tablist" aria-label="Period"
@@ -469,6 +477,8 @@ export class DashboardComponent implements OnInit {
   csat: SatisfactionStats | null = null;
   // A failed CSAT request must not read as "no ratings" (M2.3).
   csatFailed = false;
+  loadError = false;
+  trendsFailed = false;
   trends: AnalyticsTrends | null = null;
 
   readonly periods = PERIODS;
@@ -533,6 +543,7 @@ export class DashboardComponent implements OnInit {
   }
   get scoreNote(): [string, string] {
     const r = this.resolution;
+    if (r == null && this.trendsFailed) return ["Score unavailable", "Activity data could not be loaded."];
     if (r == null) return ["No score yet", "It appears once your bots have had conversations in the period."];
     if (r >= 85) return ["Bots solve most questions", "Keep sources in sync to hold the score."];
     if (r >= 60) return ["Room to improve the answers", "Gaps in the knowledge base are the usual cause."];
@@ -647,12 +658,23 @@ export class DashboardComponent implements OnInit {
     cols?.[n]?.focus();
   }
 
+  retry(): void {
+    if (this.tenantId) void this.loadData(this.tenantId);
+  }
+
   private async loadData(tenantId: string): Promise<void> {
     this.tenantId = tenantId;
-    [this.overview, this.projects] = await Promise.all([
-      this.api.tenantOverview(tenantId),
-      this.api.tenantProjects(tenantId),
-    ]);
+    this.loadError = false;
+    this.csatFailed = false;
+    try {
+      [this.overview, this.projects] = await Promise.all([
+        this.api.tenantOverview(tenantId),
+        this.api.tenantProjects(tenantId),
+      ]);
+    } catch {
+      this.loadError = true;
+      return;
+    }
     this.recentJobs = this.overview?.recentJobs ?? [];
     // Load CSAT for first project (non-blocking)
     if (this.projects.length) {
@@ -663,12 +685,17 @@ export class DashboardComponent implements OnInit {
     this.loadTrends(tenantId);
   }
 
-  // Charts are optional: a failed trends call draws an empty period
+  // A failed trends call still draws an empty period, but says the data is missing.
+  retryTrends(): void {
+    if (this.tenantId) this.loadTrends(this.tenantId);
+  }
+
   private loadTrends(tenantId: string): void {
     const period = this.period;
+    this.trendsFailed = false;
     this.api.analyticsTrends(tenantId, undefined, period)
       .then((t) => { if (period === this.period) this.setTrends(t); })
-      .catch(() => { if (period === this.period) this.setTrends(null); });
+      .catch(() => { if (period === this.period) { this.trendsFailed = true; this.setTrends(null); } });
   }
 
   private setTrends(t: AnalyticsTrends | null): void {

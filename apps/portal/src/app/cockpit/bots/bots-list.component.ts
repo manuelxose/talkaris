@@ -2,6 +2,7 @@ import { Component, OnInit, effect } from "@angular/core";
 import { RouterModule } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { CockpitStore } from "../cockpit-store.service";
+import { CkLoadErrorComponent } from "../shell/ck-load-error.component";
 import { PortalApiService } from "../../core/portal-api.service";
 import { Project } from "../../core/models";
 import { CkIconComponent } from "../shell/ck-icon.component";
@@ -9,7 +10,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
 @Component({
   selector: "app-bots-list",
   standalone: true,
-  imports: [CkIconComponent, RouterModule, FormsModule],
+  imports: [CkLoadErrorComponent, CkIconComponent, RouterModule, FormsModule],
   template: `
     <div class="ck-content">
       <div class="ck-page-header">
@@ -42,7 +43,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
       </div>
 
       <!-- Bots table -->
-      @if (loading) {
+      @if (loadError) {
+        <ck-load-error (retry)="retry()" />
+      } @else if (loading) {
         <div class="ck-card">
           <div class="ck-skeleton ck-auto-099"></div>
           <div class="ck-skeleton ck-auto-099"></div>
@@ -112,6 +115,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
   `,
 })
 export class BotsListComponent implements OnInit {
+  loadError = false;
   bots: Project[] = [];
   loading = true;
   searchQuery = "";
@@ -145,10 +149,18 @@ export class BotsListComponent implements OnInit {
     if (id) await this.load(id);
   }
 
+  retry(): void {
+    const id = this.store.activeTenantId();
+    if (id) void this.load(id);
+  }
+
   private async load(tenantId: string): Promise<void> {
     this.loading = true;
+    this.loadError = false;
     try {
       this.bots = await this.api.tenantProjects(tenantId);
+    } catch {
+      this.loadError = true;
     } finally {
       this.loading = false;
     }

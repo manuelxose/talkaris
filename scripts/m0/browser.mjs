@@ -121,7 +121,9 @@ try {
             row.dataChecks.runtimeIframe=await page.locator('iframe').count();
             if(!row.dataChecks.runtimeIframe) events.push('runtime:unavailable');
           }
-          if(responses.some(r=>r.status>=500)&&/No (?:[a-z]+ )*(?:found|yet|indexed|requests|conversations|leads|data)/i.test(row.visible)) events.push('error:server-failure-presented-as-empty');
+          // M2.3: a 5xx must be shown as a failure (alert or 'unavailable' text), never only as an empty state.
+          const failureShown=await page.locator('main [role=alert]').count()>0||/unavailable|could not be loaded/i.test(row.visible);
+          if(responses.some(r=>r.status>=500)&&!failureShown&&/No (?:[a-z]+ )*(?:found|yet|indexed|requests|conversations|leads|data)/i.test(row.visible)) events.push('error:server-failure-presented-as-empty');
           row.overflow=await page.evaluate(()=>({document:document.documentElement.scrollWidth,viewport:innerWidth}));
           if(row.overflow.document>viewport.width+1) events.push('layout:horizontal-page-overflow');
           row.clipped=await page.evaluate(()=>[...document.querySelectorAll('.ck-page-header,.ck-appbar,main button,main a')].filter(el=>{
