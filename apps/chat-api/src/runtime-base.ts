@@ -10,6 +10,7 @@ import nodemailer from "nodemailer";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { buildFallbackAnswer, scoreCommercialIntent, selectTopChunks, } from "@tecnoria-chat/core";
+import { isSafeUrl } from "@tecnoria-chat/infrastructure";
 import { z } from "zod";
 import { verifyGoogleCredential } from "./google-auth.js";
 const envSchema = z.object({
@@ -133,7 +134,8 @@ const sourceSchema = z.object({
     projectKey: z.string().min(2),
     sourceKey: z.string().min(2),
     kind: z.enum(["sitemap", "html", "pdf", "markdown", "api_endpoint", "youtube", "notion", "gemini_file"]),
-    entryUrl: z.string().url(),
+    // M1.5: reject non-http(s), credentialed, localhost and private-IP sources up front; DNS is checked at fetch time.
+    entryUrl: z.string().url().refine(isSafeUrl, "Source URL must be a public http(s) address"),
     includePatterns: z.array(z.string()).default([]),
     excludePatterns: z.array(z.string()).default([]),
     allowedDomains: z.array(z.string()).default([]),

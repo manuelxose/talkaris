@@ -2,7 +2,7 @@ import express, { NextFunction, Request, RequestHandler, Response } from "expres
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { CrawlWebsiteUseCase } from "@tecnoria-chat/application";
-import { CheerioCrawler } from "@tecnoria-chat/infrastructure";
+import { CheerioCrawler, assertSafeUrl, FetchLimitError, UnsafeUrlError } from "@tecnoria-chat/infrastructure";
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -735,7 +735,12 @@ app.post(
     }
 
     const actor = (req as PortalRequest).user?.email ?? "portal";
-    res.json(await provisionWebsiteIntegration(project, parsed.data.baseUrl, actor));
+    try {
+      res.json(await provisionWebsiteIntegration(project, parsed.data.baseUrl, actor));
+    } catch (error) {
+      if (!(error instanceof UnsafeUrlError || error instanceof FetchLimitError)) throw error;
+      res.status(400).json({ code: "INVALID_INPUT", message: error.message });
+    }
   })
 );
 prependLatestRouteLayer();
@@ -750,8 +755,22 @@ app.post(
       return;
     }
 
-    const result = await crawlUseCase.execute({ url: parsed.data.url });
-    res.json(result);
+    try {
+      assertSafeUrl(parsed.data.url);
+    } catch (error) {
+      res.status(400).json({ code: "INVALID_INPUT", message: (error as Error).message });
+      return;
+    }
+    if (!(await getProjectForTenant(getRouteParam(req, "tenantId"), getRouteParam(req, "projectKey")))) {
+      res.status(404).json({ code: "NOT_FOUND", message: "Project not found" });
+      return;
+    }
+    try {
+      res.json(await crawlUseCase.execute({ url: parsed.data.url }));
+    } catch (error) {
+      if (!(error instanceof UnsafeUrlError || error instanceof FetchLimitError)) throw error;
+      res.status(400).json({ code: "INVALID_INPUT", message: error.message });
+    }
   })
 );
 

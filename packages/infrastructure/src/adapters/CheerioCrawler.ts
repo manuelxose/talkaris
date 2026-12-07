@@ -1,5 +1,6 @@
 import * as cheerio from "cheerio";
 import { IngestedDocument } from "@tecnoria-chat/application";
+import { safeFetch } from "../net/safe-fetch.js";
 
 export interface ICrawlerResult {
   links: string[];
@@ -20,11 +21,11 @@ export interface ICrawlerResult {
 
 export class CheerioCrawler {
   public async crawl(url: string): Promise<ICrawlerResult> {
-    const response = await fetch(url);
-    const html = await response.text();
+    const response = await safeFetch(url, { maxBytes: 2 * 1024 * 1024, headers: { "user-agent": "TalkarisCrawler/1.0 (+https://talkaris.com)" } });
+    const html = response.text();
     const $ = cheerio.load(html);
     
-    const baseUrl = new URL(url).origin;
+    const baseUrl = new URL(response.url).origin;
     const links = new Set<string>();
 
     $("a[href]").each((_, el) => {

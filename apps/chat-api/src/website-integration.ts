@@ -1,3 +1,4 @@
+import { assertSafeUrl, safeFetch, UnsafeUrlError } from "@tecnoria-chat/infrastructure";
 const DEFAULT_DISCOVERY_TIMEOUT_MS = 8_000;
 const CANONICAL_SOURCE_KEY = "website-public";
 
@@ -8,17 +9,21 @@ export type WebsiteDiscoveryResult = {
   entryUrl: string;
 };
 
-type FetchLike = typeof fetch;
+type FetchLike = (url: string) => Promise<{ ok: boolean; text(): string | Promise<string> }>;
+
+// Discovery fetches go through the shared outbound policy (M1.5).
+const policyFetch: FetchLike = (url) => safeFetch(url, {
+  timeoutMs: DEFAULT_DISCOVERY_TIMEOUT_MS,
+  maxBytes: 2 * 1024 * 1024,
+  headers: { "user-agent": "TalkarisWebsiteDiscovery/1.0 (+https://talkaris.com)" },
+});
 
 export function canonicalWebsiteSourceKey(): string {
   return CANONICAL_SOURCE_KEY;
 }
 
 export function normalizeWebsiteBaseUrl(input: string): string {
-  const url = new URL(input);
-  if (!/^https?:$/i.test(url.protocol)) {
-    throw new Error("Only http(s) website URLs are supported.");
-  }
+  const url = assertSafeUrl(input);
   url.hash = "";
   url.search = "";
   if (!url.pathname || url.pathname === "/") {
@@ -55,7 +60,7 @@ export function extractSitemapUrlsFromRobots(robotsBody: string, baseUrl: string
 
 export async function discoverWebsiteEntry(
   baseUrl: string,
-  fetchImpl: FetchLike = fetch
+  fetchImpl: FetchLike = policyFetch
 ): Promise<WebsiteDiscoveryResult> {
   const normalizedBase = normalizeWebsiteBaseUrl(baseUrl);
   const robotsUrl = new URL("/robots.txt", normalizedBase).toString();
@@ -108,38 +113,20 @@ export function buildCanonicalWidgetSnippet(config: {
 
 async function safeFetchText(url: string, fetchImpl: FetchLike): Promise<string | null> {
   try {
-    const response = await fetchWithTimeout(url, fetchImpl);
-    if (!response.ok) {
-      return null;
-    }
-    return await response.text();
-  } catch {
+    const response = await fetchImpl(url);
+    return response.ok ? await response.text() : null;
+  } catch (error) {
+    if (error instanceof UnsafeUrlError) throw error;
     return null;
   }
 }
 
 async function urlExists(url: string, fetchImpl: FetchLike): Promise<boolean> {
   try {
-    const response = await fetchWithTimeout(url, fetchImpl);
-    return response.ok;
-  } catch {
+    return (await fetchImpl(url)).ok;
+  } catch (error) {
+    if (error instanceof UnsafeUrlError) throw error;
     return false;
-  }
-}
-
-async function fetchWithTimeout(url: string, fetchImpl: FetchLike): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), DEFAULT_DISCOVERY_TIMEOUT_MS);
-  try {
-    return await fetchImpl(url, {
-      headers: {
-        "user-agent": "TalkarisWebsiteDiscovery/1.0 (+https://talkaris.com)",
-      },
-      redirect: "follow",
-      signal: controller.signal,
-    });
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
