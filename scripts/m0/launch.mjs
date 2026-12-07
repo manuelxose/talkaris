@@ -59,7 +59,9 @@ try {
   console.log(`Snapshot SHA-256: ${digest}; evidence: ${output}`);
   console.log('Preparing dependencies and pinned Chromium in disposable image');
   await docker(['build', '-f', join(temp, 'tree/scripts/m0/Dockerfile'), '-t', id, temp]); image = true;
-  await docker(['create', '--name', id, '--network', 'none', id]); runner = true;
+  await docker(['create', '--name', id, '--network', 'none',
+    // Fixed harness ports (45101-45128, 45432) sit in Linux's default ephemeral range; move it so outgoing sockets never take them.
+    '--sysctl', 'net.ipv4.ip_local_port_range=50000 60999', id]); runner = true;
   if ((await docker(['inspect', '--format', '{{.HostConfig.NetworkMode}}', id], true)).trim() !== 'none') throw new Error('Runner network mode is not none');
   await docker(['start', id]);
   await docker(['create', '--name', `${id}-db`, '--network', `container:${id}`, '--tmpfs', '/var/lib/postgresql/data', '-e', 'POSTGRES_DB=talkaris_m0', '-e', 'POSTGRES_USER=m0', '-e', 'POSTGRES_PASSWORD=m0-synthetic-only', 'pgvector/pgvector@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a', '-p', '45432']); db = true;
