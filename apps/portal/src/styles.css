@@ -2464,6 +2464,13 @@ app-admin-shell {
   align-items: start;
 }
 
+/* M2.5: grid items default to min-width: auto, so a wide table widened the collapsed column and pushed sibling forms off-screen. */
+.ck-grid-two > *,
+.ck-grid-three > *,
+.ck-grid-sidebar > * {
+  min-width: 0;
+}
+
 .ck-grid-sidebar--playground {
   grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
 }
@@ -5043,7 +5050,7 @@ app-login-page {
 .ck-auto-041 { width: 340px; background: var(--ck-surface-raised); }
 .ck-auto-042 { margin-top: 10px; font-size: 0.82rem; color: var(--ck-text-muted); }
 .ck-auto-043 { min-width: 200px; }
-.ck-auto-044 { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--ck-border); padding-bottom: 0; }
+.ck-auto-044 { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--ck-border); padding-bottom: 0; }
 .ck-auto-045 { margin-top: 24px; }
 .ck-auto-046 { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ck-auto-047 { padding: 24px; }
