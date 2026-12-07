@@ -54,7 +54,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                     <th>Bot / Source</th>
                     <th>Status</th>
                     <th>Requested by</th>
-                    <th>Started</th>
+                    <th>Last change</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -83,7 +83,8 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                       </td>
                       <td class="ck-auto-010">{{ job.requestedBy }}</td>
                       <td class="ck-auto-010">
-                        {{ job.createdAt | date: 'MMM d, HH:mm' }}
+                        <div>{{ lastChangeLabel(job) }}</div>
+                        <div class="ck-auto-009">{{ (job.finishedAt ?? job.startedAt ?? job.createdAt) | date: 'MMM d, HH:mm' }}</div>
                       </td>
                     </tr>
                   }
@@ -235,6 +236,13 @@ export class KnowledgeIngestionComponent implements OnInit {
     if (job.status !== "done") return job.status;
     const outcome = job.summary?.outcome;
     return outcome === "partial" ? "partial" : outcome === "unchanged" ? "no changes" : "done";
+  }
+
+  // M3.4: name which moment the date is, so a stuck "running" job shows how long ago it started.
+  lastChangeLabel(job: IngestionItem): string {
+    if (job.finishedAt) return "Finished";
+    if (job.startedAt) return "Started";
+    return "Queued";
   }
 
   countsLabel(job: IngestionItem): string {

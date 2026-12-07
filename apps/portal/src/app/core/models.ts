@@ -210,6 +210,8 @@ export interface IngestionItem {
   sourceKey: string;
   projectKey: string;
   createdAt: string;
+  startedAt?: string | null;
+  finishedAt?: string | null;
 }
 
 export interface DocumentItem {

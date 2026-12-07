@@ -293,22 +293,39 @@ async function claimNextJob() {
       `);
         if (!result.rowCount) {
             await client.query("ROLLBACK");
+            client.release();
             return null;
         }
         const job = result.rows[0];
         await client.query(`UPDATE ingestion_jobs
        SET status = 'running', started_at = NOW(), error_text = NULL
        WHERE id = $1`, [job.id]);
+        // M3.4: the session lock lives as long as this worker's connection, so a crashed worker releases it.
+        await client.query("SELECT pg_advisory_lock(hashtext($1))", [jobLockKey(job.id)]);
         await client.query("COMMIT");
-        return job;
+        return { job, lockClient: client };
     }
     catch (error) {
-        await client.query("ROLLBACK");
+        await client.query("ROLLBACK").catch(() => { });
+        client.release();
         throw error;
     }
-    finally {
-        client.release();
+}
+function jobLockKey(jobId) {
+    return `ingestion_job:${jobId}`;
+}
+// M3.4: a running job whose lock nobody holds was left behind by a worker that stopped; end it with the cause.
+async function recoverAbandonedJobs() {
+    const running = await pool.query("SELECT id FROM ingestion_jobs WHERE status = 'running'");
+    const recovered = [];
+    for (const { id } of running.rows) {
+        const result = await pool.query(`UPDATE ingestion_jobs
+       SET status = 'failed', finished_at = NOW(),
+           error_text = 'The worker stopped before finishing this job; queue it again'
+       WHERE id = $1 AND status = 'running' AND pg_try_advisory_xact_lock(hashtext($2))`, [id, jobLockKey(id)]);
+        if (result.rowCount) recovered.push(id);
     }
+    return recovered;
 }
 async function upsertDocument(client, job, document) {
     const normalizedText = normalizeDocumentText(document.text);
@@ -845,17 +862,27 @@ async function processJob(job) {
     }
 }
 async function runOnce() {
-    const job = await claimNextJob();
-    if (!job) {
+    const recovered = await recoverAbandonedJobs();
+    if (recovered.length) console.log(`Marked ${recovered.length} abandoned ingestion job(s) as failed.`);
+    const claimed = await claimNextJob();
+    if (!claimed) {
         console.log("No queued ingestion jobs.");
         return;
     }
+    const { job, lockClient } = claimed;
     console.log(`Processing ingestion job ${job.id} for source ${job.source_key}`);
-    await processJob(job);
+    try {
+        await processJob(job);
+    }
+    finally {
+        await lockClient.query("SELECT pg_advisory_unlock(hashtext($1))", [jobLockKey(job.id)]).catch(() => { });
+        lockClient.release();
+    }
 }
 async function runLoop() {
     while (true) {
-        await runOnce();
+        // M3.4: a database blip must not end the watcher.
+        await runOnce().catch((error) => console.error("[ingest-worker] run failed", error));
         await delay(15000);
     }
 }

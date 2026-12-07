@@ -254,6 +254,25 @@ try {
     assert.equal(r.status,'failed',JSON.stringify(r)); assert.equal(r.summary.outcome,'failed');
     assert.ok(r.summary.failedUrls?.includes('http://127.0.0.1:45124/fail')); assert.match(r.error_text,/All 1 URLs failed/);
   });
+  // M3.4: a running job left by a stopped worker is ended with its cause; one a live worker holds is left alone.
+  await control('M3.4-abandoned-running-job-recovered', async () => {
+    const insertRunning = async () => (await db.query(`INSERT INTO ingestion_jobs(project_id,source_id,status,requested_by,started_at) VALUES($1,$2,'running','m0-regression',NOW()) RETURNING id`,[f.projects.a.id,f.sources.a.id])).rows[0].id;
+    const abandoned = await insertRunning(), live = await insertRunning();
+    const holder = new Client({connectionString:databaseUrl}); await holder.connect();
+    try {
+      await holder.query('SELECT pg_advisory_lock(hashtext($1))',[`ingestion_job:${live}`]);
+      const worker = spawn(process.execPath,['--import','tsx','apps/ingest-worker/src/main.ts'],{env:process.env,stdio:['ignore','pipe','pipe']});
+      let log = ''; worker.stdout.on('data',c=>log+=c); worker.stderr.on('data',c=>log+=c);
+      const timeout = setTimeout(()=>worker.kill('SIGKILL'),30000);
+      const [code] = await once(worker,'exit'); clearTimeout(timeout); assert.equal(code,0,log);
+      const rows = Object.fromEntries((await db.query('SELECT id,status,error_text,finished_at FROM ingestion_jobs WHERE id = ANY($1)',[[abandoned,live]])).rows.map(r=>[r.id,r]));
+      assert.equal(rows[abandoned].status,'failed',JSON.stringify(rows[abandoned])); assert.match(rows[abandoned].error_text,/worker stopped/i); assert.ok(rows[abandoned].finished_at);
+      assert.equal(rows[live].status,'running',JSON.stringify(rows[live]));
+    } finally {
+      await holder.end();
+      await db.query('DELETE FROM ingestion_jobs WHERE id = ANY($1)',[[abandoned,live]]);
+    }
+  });
 } finally { await db.end(); }
 await control('mail-delivered-only-to-local-receiver',async()=>{
   assert.equal((await request('/v1/auth/password/request-reset',null,'POST',{email:f.users.admin.email})).status,202);
