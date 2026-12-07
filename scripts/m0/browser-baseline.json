@@ -260,7 +260,6 @@
       "axe:critical:label",
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:2",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -279,14 +278,13 @@
         }
       ]
     },
-    "signature": "da2a7f50c220ae5f8646bc04b2e904582ef85feecdbd3b085007f229a74f37a7"
+    "signature": "941cda72803c317120553d06dc569c35c8365f985b80824e2992bde18c0e6aca"
   },
   "/app/knowledge@390:reload": {
     "events": [
       "axe:critical:label",
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:2",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -305,7 +303,7 @@
         }
       ]
     },
-    "signature": "da2a7f50c220ae5f8646bc04b2e904582ef85feecdbd3b085007f229a74f37a7"
+    "signature": "941cda72803c317120553d06dc569c35c8365f985b80824e2992bde18c0e6aca"
   },
   "/app/knowledge/documents@390:direct": {
     "events": [
@@ -349,7 +347,6 @@
     "events": [
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:1",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -363,13 +360,12 @@
         }
       ]
     },
-    "signature": "814e7d036b54749b0925beb5bffda9565b2d15e59a89b2c66c142101eb132510"
+    "signature": "0aee076085db9bb7795bdde4db2128ef67796e58d3ae4e202696cb8a2044071b"
   },
   "/app/knowledge/ingestions@390:reload": {
     "events": [
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:1",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -383,7 +379,7 @@
         }
       ]
     },
-    "signature": "814e7d036b54749b0925beb5bffda9565b2d15e59a89b2c66c142101eb132510"
+    "signature": "0aee076085db9bb7795bdde4db2128ef67796e58d3ae4e202696cb8a2044071b"
   },
   "/app/knowledge/schedules@390:direct": {
     "events": [
@@ -413,7 +409,6 @@
     "events": [
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:1",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -425,13 +420,12 @@
         }
       ]
     },
-    "signature": "ca3f1de86b1a4900d1c59594c08fca89078d555b4422179cf0cd1f5bc2efbc5d"
+    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
   },
   "/app/analytics@390:reload": {
     "events": [
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:1",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -443,7 +437,7 @@
         }
       ]
     },
-    "signature": "ca3f1de86b1a4900d1c59594c08fca89078d555b4422179cf0cd1f5bc2efbc5d"
+    "signature": "45804b99cde0ac18d76357707968cbd1c1d4193d133e3e6afc8404a2a8d133a5"
   },
   "/app/channels@390:direct": {
     "events": [
@@ -732,7 +726,6 @@
   "/admin/tenants@390:direct": {
     "events": [
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:1",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -740,12 +733,11 @@
       "tableRows": 3,
       "axe": []
     },
-    "signature": "a2b220041b678736e39e3a28180e6ce42c9ba93253f6cd6d15fb7d8cbf42b794"
+    "signature": "45ee92df84cca5968012254a7969cddea4c5a7586fcd453d9834127d9ed4282c"
   },
   "/admin/tenants@390:reload": {
     "events": [
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:1",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -753,13 +745,12 @@
       "tableRows": 3,
       "axe": []
     },
-    "signature": "a2b220041b678736e39e3a28180e6ce42c9ba93253f6cd6d15fb7d8cbf42b794"
+    "signature": "45ee92df84cca5968012254a7969cddea4c5a7586fcd453d9834127d9ed4282c"
   },
   "/admin/users@390:direct": {
     "events": [
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:2",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -773,13 +764,12 @@
         }
       ]
     },
-    "signature": "827e39d835e4c297fb3f79e9c1dece4df0a4b3db0ce1af699947b5eef1bed483"
+    "signature": "b611954b3dac7bf331248c8454fb4cae0d4198b58617539042a5a72ccb28448c"
   },
   "/admin/users@390:reload": {
     "events": [
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:2",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -793,7 +783,7 @@
         }
       ]
     },
-    "signature": "827e39d835e4c297fb3f79e9c1dece4df0a4b3db0ce1af699947b5eef1bed483"
+    "signature": "b611954b3dac7bf331248c8454fb4cae0d4198b58617539042a5a72ccb28448c"
   },
   "/admin/platform@390:direct": {
     "events": [
@@ -1090,7 +1080,6 @@
       "axe:critical:label",
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:2",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -1109,14 +1098,13 @@
         }
       ]
     },
-    "signature": "da2a7f50c220ae5f8646bc04b2e904582ef85feecdbd3b085007f229a74f37a7"
+    "signature": "941cda72803c317120553d06dc569c35c8365f985b80824e2992bde18c0e6aca"
   },
   "/app/knowledge@768:reload": {
     "events": [
       "axe:critical:label",
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:2",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -1135,7 +1123,7 @@
         }
       ]
     },
-    "signature": "da2a7f50c220ae5f8646bc04b2e904582ef85feecdbd3b085007f229a74f37a7"
+    "signature": "941cda72803c317120553d06dc569c35c8365f985b80824e2992bde18c0e6aca"
   },
   "/app/knowledge/documents@768:direct": {
     "events": [
@@ -1583,7 +1571,6 @@
     "events": [
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:2",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -1597,13 +1584,12 @@
         }
       ]
     },
-    "signature": "827e39d835e4c297fb3f79e9c1dece4df0a4b3db0ce1af699947b5eef1bed483"
+    "signature": "b611954b3dac7bf331248c8454fb4cae0d4198b58617539042a5a72ccb28448c"
   },
   "/admin/users@768:reload": {
     "events": [
       "axe:critical:select-name",
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "layout:clipped-header-or-actions:2",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
@@ -1617,7 +1603,7 @@
         }
       ]
     },
-    "signature": "827e39d835e4c297fb3f79e9c1dece4df0a4b3db0ce1af699947b5eef1bed483"
+    "signature": "b611954b3dac7bf331248c8454fb4cae0d4198b58617539042a5a72ccb28448c"
   },
   "/admin/platform@768:direct": {
     "events": [
