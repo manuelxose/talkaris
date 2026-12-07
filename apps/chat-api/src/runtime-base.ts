@@ -2923,14 +2923,20 @@ app.post("/v1/telegram/webhook/:channelId", asyncHandler(async (req, res) => {
     res.json({ ok: true });
 }));
 // ─── END V3 ENDPOINTS ─────────────────────────────────────────────────────────
-app.use((error, _req, res, _next) => {
+// M1.7: malformed ids (Postgres 22P02) and bad request bodies are client errors; database error text never reaches clients in production.
+function errorHandler(error, _req, res, _next) {
+    if (error?.code === "22P02" || (error?.expose && error.status >= 400 && error.status < 500)) {
+        res.status(error?.code === "22P02" ? 400 : error.status).json({ code: "INVALID_INPUT" });
+        return;
+    }
     const message = error instanceof Error ? error.message : "Unknown error";
     console.error("[chat-api] unhandled error", error);
-    res.status(500).json({ code: "INTERNAL_ERROR", message });
-});
+    res.status(500).json({ code: "INTERNAL_ERROR", ...(env.NODE_ENV === "production" ? {} : { message }) });
+}
+app.use(errorHandler);
 if (process.env["CHAT_API_DISABLE_LISTEN"] !== "true") {
     app.listen(env.PORT, () => {
         console.log(`chat-api listening on http://localhost:${env.PORT}`);
     });
 }
-export { app, env, pool, requireTenantRead, requireTenantWrite, requireTenantAdmin };
+export { app, env, pool, requireTenantRead, requireTenantWrite, requireTenantAdmin, errorHandler };

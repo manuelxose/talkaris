@@ -173,9 +173,69 @@ await defect('F12-original-created-analytics-key',async()=>{
 await defect('F16-test-chat-contract', () => request(tenantPath('a',`projects/${f.projects.a.projectKey}/test-chat`),'admin','POST',{message:'M0 synthetic knowledge'}),
   r => r.status === 200 && typeof r.data.message === 'string', r => r.status === 500 && r.data.message === "Cannot read properties of undefined (reading 'salesKeywords')", 'Test chat returns deterministic fallback or cited response without provider access', 'M4');
 
+// M1.7 negative matrix: wrong tenant, foreign ids, malformed ids, viewer writes and unauthorized widget origins.
+const tenantB = (suffix) => `/v1/portal/tenants/${f.tenants.b.id}/${suffix}`;
+const leaksB = (r) => r.text.includes('m0-bot-b') || r.text.includes(f.sources.b.secretSentinel) || r.text.includes('M0 private handover b');
+for (const suffix of ['projects','sources','documents','conversations','leads','members','api-keys','webhooks','ingestion-schedules','handovers','export/conversations',`conversations/${f.conversations.b.id}/messages`]) {
+  await control(`M1.7-wrong-tenant-read-${suffix.includes(f.conversations.b.id)?'conversation-messages':suffix.replace('/','-')}`,async()=>{
+    const r=await request(tenantB(suffix),'admin'); assert.equal(r.status,403); assert.ok(!leaksB(r),r.text);
+  });
+}
+for (const [method,suffix,body] of [['POST','sources',{projectKey:f.projects.b.projectKey,sourceKey:'m0-cross',kind:'html',entryUrl:'http://m0-source.example/page'}],['PUT','notification-prefs',{emailRecipients:['x@example.test']}],['PUT',`handovers/${f.handover.b.id}/claim`,{}]]) {
+  await control(`M1.7-wrong-tenant-${method}-${suffix.split('/')[0]}`,async()=>assert.equal((await request(tenantB(suffix),'admin',method,body)).status,403));
+}
+// Tenant B ids sent through tenant A paths: 404 or a no-op, never a change in B.
+await control('M1.7-foreign-ids-in-own-tenant',async()=>{
+  const listB=async(suffix)=>(await request(tenantB(suffix),'outsider')).data;
+  const [webhook]=await listB('webhooks'), [schedule]=await listB('ingestion-schedules'), [key]=await listB('api-keys');
+  assert.ok(webhook?.id&&schedule?.id&&key?.id,'tenant B fixtures missing');
+  for (const [method,suffix,body,status] of [
+    ['PUT',`webhooks/${webhook.id}`,{description:'M0 cross-tenant'},404],['POST',`webhooks/${webhook.id}/test`,undefined,404],
+    ['PUT',`ingestion-schedules/${schedule.id}`,{name:'M0 cross-tenant'},404],['PUT',`handovers/${f.handover.b.id}/resolve`,{},404],
+    ['PUT',`members/${f.users.outsider.id}`,{role:'viewer'},404],['GET',`projects/${f.projects.b.projectKey}/ai-config`,undefined,404],
+    ['PUT',`projects/${f.projects.b.projectKey}/features`,{enableHandover:true},404],
+    ['DELETE',`webhooks/${webhook.id}`,undefined,204],['DELETE',`ingestion-schedules/${schedule.id}`,undefined,204],['DELETE',`api-keys/${key.id}`,undefined,204],
+  ]) { const r=await request(tenantPath('a',suffix),'admin',method,body); assert.equal(r.status,status,`${method} ${suffix}: ${r.text}`); assert.ok(!leaksB(r),r.text); }
+  assert.equal((await listB('webhooks')).find(w=>w.id===webhook.id)?.description,webhook.description);
+  assert.equal((await listB('ingestion-schedules')).find(s=>s.id===schedule.id)?.name,schedule.name);
+  assert.ok((await listB('api-keys')).some(k=>k.id===key.id));
+});
+for (const [name,path,role] of [['conversation',tenantPath('a','conversations/not-a-uuid/messages'),'admin'],['handover',tenantPath('a','handovers/not-a-uuid/claim'),'editor'],
+  ['tenant','/v1/portal/tenants/not-a-uuid/projects','admin'],['tenant-superadmin','/v1/portal/tenants/not-a-uuid/projects','superadmin']]) {
+  await control(`M1.7-malformed-id-${name}`,async()=>{
+    const r=await request(path,role,name==='handover'?'PUT':'GET',name==='handover'?{}:undefined);
+    assert.ok([400,403,404].includes(r.status),`${r.status} ${r.text}`); assert.doesNotMatch(r.text,/syntax|uuid|SELECT|postgres/i);
+  });
+}
+await control('M1.7-unknown-uuid-not-found',async()=>assert.equal((await request(tenantPath('a','conversations/00000000-0000-4000-8000-000000000000/messages'),'admin')).status,404));
+await control('M1.7-malformed-json-body',async()=>{
+  const r=await fetch(api+tenantPath('a','sources'),{method:'POST',headers:{'Content-Type':'application/json',Cookie:cookies.admin},body:'{"broken"',signal:AbortSignal.timeout(10000)});
+  assert.equal(r.status,400); assert.doesNotMatch(await r.text(),/Unexpected|JSON at position/);
+});
+for (const [name,method,suffix,body] of [
+  ['project-create','POST','projects',{name:'M0 viewer project',projectKey:'m0-viewer-project'}],
+  ['ingestion-start','POST','ingestions',{projectKey:f.projectKey,sourceKey:'m0-local'}],
+  ['ai-config','PUT',`projects/${f.projectKey}/ai-config`,{}],
+  ['features','PUT',`projects/${f.projectKey}/features`,{enableHandover:true}],
+  ['handover-claim','PUT',`handovers/${f.handover.a.id}/claim`,{}],
+  ['channel-create','POST',`projects/${f.projectKey}/channels`,{type:'telegram',config:{}}],
+  ['conversation-handover','PUT',`conversations/${f.conversations.a.id}/handover`,{status:'closed'}],
+]) await control(`M1.7-viewer-${name}-denied`,async()=>assert.equal((await request(tenantPath('a',suffix),'viewer',method,body)).status,403));
+let widgetProbeConversation;
+for (const [name,origin,status] of [['unauthorized','https://evil.example',403],['malformed','*',403],['lookalike','https://localhost.evil.example',403],['authorized','http://localhost:45103',201]]) {
+  await control(`M1.7-widget-origin-${name}`,async()=>{
+    const r=await request('/v1/widget/sessions',null,'POST',{siteKey:f.projects.a.siteKey,origin});
+    if (status===201) { assert.ok(r.status<300&&r.data.conversationId,r.text); widgetProbeConversation=r.data.conversationId; return; }
+    assert.equal(r.status,status,r.text); assert.equal(r.data.conversationId,undefined);
+  });
+}
+await control('M1.7-widget-unknown-site-key',async()=>assert.equal((await request('/v1/widget/sessions',null,'POST',{siteKey:'m0-no-such-site',origin:'http://localhost:45103'})).status,403));
+
 const db = new Client({connectionString:databaseUrl}); await db.connect();
 try {
   await verifyDatabase(db);
+  // Keep browser fixtures unchanged: remove the conversation the authorized-origin probe created.
+  if (widgetProbeConversation) { await db.query("DELETE FROM analytics_events WHERE conversation_id=$1",[widgetProbeConversation]); await db.query("DELETE FROM conversations WHERE id=$1",[widgetProbeConversation]); }
   await control('disabled-session-revoked',async()=>{
     await db.query("UPDATE users SET status='disabled' WHERE id=$1",[f.users.editor.id]);
     try { assert.equal((await request(tenantPath('a','projects'),'editor')).status,401); }
