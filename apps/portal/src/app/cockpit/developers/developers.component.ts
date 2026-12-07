@@ -37,7 +37,7 @@ import { Project } from "../../core/models";
 
         <div class="ck-form-stack">
           <div class="ck-auto-143">
-            <select class="ck-select ck-auto-144" [(ngModel)]="selectedProjectKey" (ngModelChange)="loadSnippet($event)">
+            <select class="ck-select ck-auto-144" [(ngModel)]="selectedProjectKey" (ngModelChange)="loadSnippet($event)" aria-label="Bot">
               <option value="">Select a bot…</option>
               @for (p of projects; track p.projectKey) {
                 <option [value]="p.projectKey">{{ p.botName }} · {{ p.projectKey }}</option>
@@ -49,7 +49,7 @@ import { Project } from "../../core/models";
           </div>
 
           <div class="ck-form-inline">
-            <input class="ck-input ck-grow" [(ngModel)]="websiteBaseUrl" placeholder="https://example.com" />
+            <input class="ck-input ck-grow" [(ngModel)]="websiteBaseUrl" placeholder="https://example.com" aria-label="Website URL" />
             <button class="ck-btn ck-btn--primary" (click)="connectWebsite()" [disabled]="provisioning || !selectedProjectKey || !websiteBaseUrl.trim()">
               {{ provisioning ? 'Provisioning…' : 'Connect Website' }}
             </button>

@@ -51,8 +51,8 @@ const ALL_EVENTS = [
         <div class="ck-card ck-auto-019">
           <p class="ck-card__title ck-auto-033">New Webhook</p>
           <div class="ck-auto-201">
-            <input class="ck-input" placeholder="https://your-server.com/webhook" [(ngModel)]="form.url" />
-            <input class="ck-input" placeholder="Description (optional)" [(ngModel)]="form.description" />
+            <input class="ck-input" placeholder="https://your-server.com/webhook" [(ngModel)]="form.url" aria-label="Webhook URL" />
+            <input class="ck-input" placeholder="Description (optional)" [(ngModel)]="form.description" aria-label="Description (optional)" />
             <div>
               <p class="ck-auto-166">Events to listen for</p>
               @for (ev of allEvents; track ev) {

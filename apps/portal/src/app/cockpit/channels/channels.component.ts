@@ -26,7 +26,7 @@ type ChannelKind = "telegram" | "whatsapp";
           <p class="ck-page-header__sub">Operate Telegram and WhatsApp from the same bot runtime.</p>
         </div>
         <div class="ck-page-header__actions">
-          <select class="ck-select ck-select--project" [(ngModel)]="selectedProjectKey" (ngModelChange)="onProjectChange()">
+          <select class="ck-select ck-select--project" [(ngModel)]="selectedProjectKey" (ngModelChange)="onProjectChange()" aria-label="Bot">
             @for (p of projects; track p.projectKey) {
               <option [value]="p.projectKey">{{ p.botName }} · {{ p.projectKey }}</option>
             }
@@ -156,11 +156,11 @@ type ChannelKind = "telegram" | "whatsapp";
             <div class="ck-form-stack">
               <div class="ck-field">
                 <label class="ck-label">Display Label</label>
-                <input class="ck-input" [(ngModel)]="telegramForm.label" placeholder="Support bot" />
+                <input class="ck-input" [(ngModel)]="telegramForm.label" placeholder="Support bot" aria-label="Display Label" />
               </div>
               <div class="ck-field">
                 <label class="ck-label">Bot Token</label>
-                <input class="ck-input" [(ngModel)]="telegramForm.botToken" placeholder="1234567890:ABC..." />
+                <input class="ck-input" [(ngModel)]="telegramForm.botToken" placeholder="1234567890:ABC..." aria-label="Bot Token" />
                 <span class="ck-text-xs ck-text-muted">Issued by BotFather. The webhook is registered automatically.</span>
               </div>
             </div>
@@ -168,36 +168,36 @@ type ChannelKind = "telegram" | "whatsapp";
             <div class="ck-form-stack">
               <div class="ck-field">
                 <label class="ck-label">Display Label</label>
-                <input class="ck-input" [(ngModel)]="whatsappForm.label" placeholder="Sales WhatsApp" />
+                <input class="ck-input" [(ngModel)]="whatsappForm.label" placeholder="Sales WhatsApp" aria-label="Display Label" />
               </div>
               <div class="ck-form-grid">
                 <div class="ck-field">
                   <label class="ck-label">Access Token</label>
-                  <input class="ck-input" [(ngModel)]="whatsappForm.accessToken" type="password" placeholder="EAA..." />
+                  <input class="ck-input" [(ngModel)]="whatsappForm.accessToken" type="password" placeholder="EAA..." aria-label="Access Token" />
                 </div>
                 <div class="ck-field">
                   <label class="ck-label">Phone Number ID</label>
-                  <input class="ck-input" [(ngModel)]="whatsappForm.phoneNumberId" placeholder="123456789012345" />
+                  <input class="ck-input" [(ngModel)]="whatsappForm.phoneNumberId" placeholder="123456789012345" aria-label="Phone Number ID" />
                 </div>
               </div>
               <div class="ck-form-grid">
                 <div class="ck-field">
                   <label class="ck-label">Business Account ID</label>
-                  <input class="ck-input" [(ngModel)]="whatsappForm.businessAccountId" placeholder="Optional" />
+                  <input class="ck-input" [(ngModel)]="whatsappForm.businessAccountId" placeholder="Optional" aria-label="Business Account ID" />
                 </div>
                 <div class="ck-field">
                   <label class="ck-label">Display Phone</label>
-                  <input class="ck-input" [(ngModel)]="whatsappForm.displayPhoneNumber" placeholder="+34 600 000 000" />
+                  <input class="ck-input" [(ngModel)]="whatsappForm.displayPhoneNumber" placeholder="+34 600 000 000" aria-label="Display Phone" />
                 </div>
               </div>
               <div class="ck-form-grid">
                 <div class="ck-field">
                   <label class="ck-label">Verify Token</label>
-                  <input class="ck-input" [(ngModel)]="whatsappForm.verifyToken" placeholder="talkaris-meta-verify-token" />
+                  <input class="ck-input" [(ngModel)]="whatsappForm.verifyToken" placeholder="talkaris-meta-verify-token" aria-label="Verify Token" />
                 </div>
                 <div class="ck-field">
                   <label class="ck-label">App Secret</label>
-                  <input class="ck-input" [(ngModel)]="whatsappForm.appSecret" type="password" placeholder="Optional" />
+                  <input class="ck-input" [(ngModel)]="whatsappForm.appSecret" type="password" placeholder="Optional" aria-label="App Secret" />
                 </div>
               </div>
               <p class="ck-text-xs ck-text-muted">After saving, use the generated webhook URL and verify token in Meta Cloud API.</p>

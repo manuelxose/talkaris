@@ -28,7 +28,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
         <!-- Jobs table -->
         <div>
           <div class="ck-toolbar">
-            <select class="ck-select ck-auto-035" [(ngModel)]="filterStatus">
+            <select class="ck-select ck-auto-035" [(ngModel)]="filterStatus" aria-label="Filter by status">
               <option value="">All status</option>
               <option value="queued">Queued</option>
               <option value="running">Running</option>
@@ -106,7 +106,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
           <div class="ck-form-stack">
             <div class="ck-field">
               <label class="ck-label">Bot</label>
-              <select class="ck-select" [(ngModel)]="queueForm.projectKey">
+              <select class="ck-select" [(ngModel)]="queueForm.projectKey" aria-label="Bot">
                 @for (p of projects; track p.projectKey) {
                   <option [value]="p.projectKey">{{ p.botName }} ({{ p.projectKey }})</option>
                 }
@@ -114,7 +114,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
             </div>
             <div class="ck-field">
               <label class="ck-label">Source Key</label>
-              <input class="ck-input" [(ngModel)]="queueForm.sourceKey" placeholder="public-web" />
+              <input class="ck-input" [(ngModel)]="queueForm.sourceKey" placeholder="public-web" aria-label="Source Key" />
             </div>
             <button class="ck-btn ck-btn--primary ck-auto-034" (click)="queue()" [disabled]="queuing">
               {{ queuing ? 'Queuing…' : 'Queue job' }}

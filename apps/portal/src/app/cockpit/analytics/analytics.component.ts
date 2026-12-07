@@ -64,7 +64,7 @@ const EVENT_LABELS: Record<string, string> = {
         </div>
         <div class="ck-page-header__actions">
           <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="exportOpen = !exportOpen">Export</button>
-          <select class="ck-select ck-auto-043" [(ngModel)]="selectedProjectKey" (ngModelChange)="onProjectChange($event)">
+          <select class="ck-select ck-auto-043" [(ngModel)]="selectedProjectKey" (ngModelChange)="onProjectChange($event)" aria-label="Bot">
             @for (p of projects; track p.projectKey) {
               <option [value]="p.projectKey">{{ p.botName }} · {{ p.projectKey }}</option>
             }

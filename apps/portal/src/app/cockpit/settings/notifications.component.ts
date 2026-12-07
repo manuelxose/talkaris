@@ -77,7 +77,7 @@ import { NotificationPrefs } from "../../core/models";
                   <label class="ck-auto-192">
                     Threshold (0–1): {{ prefs.lowConfidenceThreshold }}
                   </label>
-                  <input type="range" min="0" max="1" step="0.05" [(ngModel)]="prefs.lowConfidenceThreshold" class="ck-auto-034" />
+                  <input type="range" min="0" max="1" step="0.05" [(ngModel)]="prefs.lowConfidenceThreshold" class="ck-auto-034" aria-label="Low confidence threshold" />
                 </div>
               }
             </div>
@@ -88,7 +88,7 @@ import { NotificationPrefs } from "../../core/models";
             <div class="ck-card__header">
               <p class="ck-card__title">Digest Email</p>
             </div>
-            <select class="ck-select" [(ngModel)]="prefs.digestFrequency">
+            <select class="ck-select" [(ngModel)]="prefs.digestFrequency" aria-label="Digest Email">
               <option value="none">No digest</option>
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>

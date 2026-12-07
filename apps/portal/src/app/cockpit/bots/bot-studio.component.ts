@@ -134,27 +134,27 @@ interface LogoUploadState {
                   <div class="ck-form-grid">
                     <div class="ck-field">
                       <label class="ck-label">Project Key</label>
-                      <input class="ck-input ck-input--readonly" [value]="form.projectKey" readonly />
+                      <input class="ck-input ck-input--readonly" [value]="form.projectKey" readonly aria-label="Project Key" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Site Key</label>
-                      <input class="ck-input ck-input--readonly" [value]="form.siteKey" readonly />
+                      <input class="ck-input ck-input--readonly" [value]="form.siteKey" readonly aria-label="Site Key" />
                     </div>
                   </div>
                   <div class="ck-form-grid">
                     <div class="ck-field">
                       <label class="ck-label">Workspace Project Name</label>
-                      <input class="ck-input" [(ngModel)]="form.name" />
+                      <input class="ck-input" [(ngModel)]="form.name" aria-label="Workspace Project Name" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Assistant Name</label>
-                      <input class="ck-input" [(ngModel)]="form.botName" />
+                      <input class="ck-input" [(ngModel)]="form.botName" aria-label="Assistant Name" />
                     </div>
                   </div>
                   <div class="ck-form-grid ck-form-grid--three">
                     <div class="ck-field">
                       <label class="ck-label">Status</label>
-                      <select class="ck-select" [(ngModel)]="form.status">
+                      <select class="ck-select" [(ngModel)]="form.status" aria-label="Status">
                         <option value="active">active</option>
                         <option value="draft">draft</option>
                         <option value="disabled">disabled</option>
@@ -162,14 +162,14 @@ interface LogoUploadState {
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Language</label>
-                      <select class="ck-select" [(ngModel)]="form.language">
+                      <select class="ck-select" [(ngModel)]="form.language" aria-label="Language">
                         <option value="es">es</option>
                         <option value="en">en</option>
                       </select>
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Language Mode</label>
-                      <select class="ck-select" [(ngModel)]="form.languageMode">
+                      <select class="ck-select" [(ngModel)]="form.languageMode" aria-label="Language Mode">
                         <option value="fixed">fixed</option>
                         <option value="auto">auto</option>
                       </select>
@@ -177,11 +177,11 @@ interface LogoUploadState {
                   </div>
                   <div class="ck-field">
                     <label class="ck-label">Allowed Domains</label>
-                    <textarea class="ck-textarea" rows="3" [(ngModel)]="form.allowedDomainsText"></textarea>
+                    <textarea class="ck-textarea" rows="3" [(ngModel)]="form.allowedDomainsText" aria-label="Allowed Domains"></textarea>
                   </div>
                   <div class="ck-field">
                     <label class="ck-label">Public Base URL</label>
-                    <input class="ck-input" [(ngModel)]="form.publicBaseUrl" placeholder="https://client.example.com" />
+                    <input class="ck-input" [(ngModel)]="form.publicBaseUrl" placeholder="https://client.example.com" aria-label="Public Base URL" />
                   </div>
                 </div>
               }
@@ -199,11 +199,11 @@ interface LogoUploadState {
                   </div>
                   <div class="ck-field">
                     <label class="ck-label">Welcome Message</label>
-                    <textarea class="ck-textarea" rows="4" [(ngModel)]="form.welcomeMessage"></textarea>
+                    <textarea class="ck-textarea" rows="4" [(ngModel)]="form.welcomeMessage" aria-label="Welcome Message"></textarea>
                   </div>
                   <div class="ck-field">
                     <label class="ck-label">Header Bot Copy</label>
-                    <textarea class="ck-textarea" rows="3" [(ngModel)]="form.botCopy"></textarea>
+                    <textarea class="ck-textarea" rows="3" [(ngModel)]="form.botCopy" aria-label="Header Bot Copy"></textarea>
                   </div>
                   <div class="ck-field">
                     <label class="ck-label">Positioning Statement</label>
@@ -246,7 +246,7 @@ interface LogoUploadState {
                   <div class="ck-form-grid">
                     <div class="ck-field">
                       <label class="ck-label">Prompt Tone</label>
-                      <input class="ck-input" [(ngModel)]="form.promptTone" />
+                      <input class="ck-input" [(ngModel)]="form.promptTone" aria-label="Prompt Tone" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Disallow Pricing</label>
@@ -258,11 +258,11 @@ interface LogoUploadState {
                   </div>
                   <div class="ck-field">
                     <label class="ck-label">Out of Scope Message</label>
-                    <textarea class="ck-textarea" rows="4" [(ngModel)]="form.outOfScopeMessage"></textarea>
+                    <textarea class="ck-textarea" rows="4" [(ngModel)]="form.outOfScopeMessage" aria-label="Out of Scope Message"></textarea>
                   </div>
                   <div class="ck-field">
                     <label class="ck-label">Guardrails</label>
-                    <textarea class="ck-textarea" rows="4" [(ngModel)]="form.guardrailsText" placeholder="One guardrail per line"></textarea>
+                    <textarea class="ck-textarea" rows="4" [(ngModel)]="form.guardrailsText" placeholder="One guardrail per line" aria-label="Guardrails"></textarea>
                   </div>
                   <div class="ck-field">
                     <label class="ck-label">Starter Prompts</label>
@@ -327,17 +327,17 @@ interface LogoUploadState {
                   <div class="ck-form-grid">
                     <div class="ck-field">
                       <label class="ck-label">Launcher Label</label>
-                      <input class="ck-input" [(ngModel)]="form.launcherLabel" />
+                      <input class="ck-input" [(ngModel)]="form.launcherLabel" aria-label="Launcher Label" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Launcher Eyebrow</label>
-                      <input class="ck-input" [(ngModel)]="form.launcherEyebrow" placeholder="TecnoRia" />
+                      <input class="ck-input" [(ngModel)]="form.launcherEyebrow" placeholder="TecnoRia" aria-label="Launcher Eyebrow" />
                     </div>
                   </div>
                   <div class="ck-form-grid ck-form-grid--three">
                     <div class="ck-field">
                       <label class="ck-label">Launcher Shape</label>
-                      <select class="ck-select" [(ngModel)]="form.launcherShape">
+                      <select class="ck-select" [(ngModel)]="form.launcherShape" aria-label="Launcher Shape">
                         @for (shape of launcherShapes; track shape.value) {
                           <option [value]="shape.value">{{ shape.label }}</option>
                         }
@@ -346,11 +346,11 @@ interface LogoUploadState {
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Launcher Icon / Emoji</label>
-                      <input class="ck-input" [(ngModel)]="form.launcherIcon" placeholder="💬" maxlength="4" />
+                      <input class="ck-input" [(ngModel)]="form.launcherIcon" placeholder="💬" maxlength="4" aria-label="Launcher Icon / Emoji" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Logo URL</label>
-                      <input class="ck-input" [(ngModel)]="form.logoUrl" placeholder="https://..." />
+                      <input class="ck-input" [(ngModel)]="form.logoUrl" placeholder="https://..." aria-label="Logo URL" />
                     </div>
                   </div>
                   <div class="ck-field">
@@ -382,7 +382,7 @@ interface LogoUploadState {
                   <div class="ck-form-grid ck-form-grid--three">
                     <div class="ck-field">
                       <label class="ck-label">Button Style</label>
-                      <select class="ck-select" [(ngModel)]="form.buttonStyle">
+                      <select class="ck-select" [(ngModel)]="form.buttonStyle" aria-label="Button Style">
                         @for (style of buttonStyles; track style.value) {
                           <option [value]="style.value">{{ style.label }}</option>
                         }
@@ -391,44 +391,44 @@ interface LogoUploadState {
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Send Button Label</label>
-                      <input class="ck-input" [(ngModel)]="form.sendButtonLabel" placeholder="Enviar" />
+                      <input class="ck-input" [(ngModel)]="form.sendButtonLabel" placeholder="Enviar" aria-label="Send Button Label" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Composer Placeholder</label>
-                      <input class="ck-input" [(ngModel)]="form.composerPlaceholder" placeholder="Pregunta a tu asistente..." />
+                      <input class="ck-input" [(ngModel)]="form.composerPlaceholder" placeholder="Pregunta a tu asistente..." aria-label="Composer Placeholder" />
                     </div>
                   </div>
                   <div class="ck-form-grid ck-form-grid--three">
                     <div class="ck-field">
                       <label class="ck-label">Accent Color</label>
                       <div class="ck-color-field">
-                        <input class="ck-color-picker" type="color" [(ngModel)]="form.accentColor" />
-                        <input class="ck-input" [(ngModel)]="form.accentColor" placeholder="#6366f1" />
+                        <input class="ck-color-picker" type="color" [(ngModel)]="form.accentColor" aria-label="Accent Color" />
+                        <input class="ck-input" [(ngModel)]="form.accentColor" placeholder="#6366f1" aria-label="Accent Color hex" />
                       </div>
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Surface Color</label>
                       <div class="ck-color-field">
-                        <input class="ck-color-picker" type="color" [(ngModel)]="form.surfaceColor" />
-                        <input class="ck-input" [(ngModel)]="form.surfaceColor" placeholder="#0f172a" />
+                        <input class="ck-color-picker" type="color" [(ngModel)]="form.surfaceColor" aria-label="Surface Color" />
+                        <input class="ck-input" [(ngModel)]="form.surfaceColor" placeholder="#0f172a" aria-label="Surface Color hex" />
                       </div>
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Text Color</label>
                       <div class="ck-color-field">
-                        <input class="ck-color-picker" type="color" [(ngModel)]="form.textColor" />
-                        <input class="ck-input" [(ngModel)]="form.textColor" placeholder="#f8fafc" />
+                        <input class="ck-color-picker" type="color" [(ngModel)]="form.textColor" aria-label="Text Color" />
+                        <input class="ck-input" [(ngModel)]="form.textColor" placeholder="#f8fafc" aria-label="Text Color hex" />
                       </div>
                     </div>
                   </div>
                   <div class="ck-form-grid">
                     <div class="ck-field">
                       <label class="ck-label">Proactive Message</label>
-                      <input class="ck-input" [(ngModel)]="form.proactiveMessage" />
+                      <input class="ck-input" [(ngModel)]="form.proactiveMessage" aria-label="Proactive Message" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Proactive Delay Seconds</label>
-                      <input class="ck-input" type="number" min="0" max="120" [(ngModel)]="form.proactiveDelaySeconds" />
+                      <input class="ck-input" type="number" min="0" max="120" [(ngModel)]="form.proactiveDelaySeconds" aria-label="Proactive Delay Seconds" />
                     </div>
                   </div>
                   <div class="ck-field">
@@ -454,26 +454,26 @@ interface LogoUploadState {
                   <div class="ck-form-grid">
                     <div class="ck-field">
                       <label class="ck-label">Primary CTA Label</label>
-                      <input class="ck-input" [(ngModel)]="form.ctaPrimaryLabel" />
+                      <input class="ck-input" [(ngModel)]="form.ctaPrimaryLabel" aria-label="Primary CTA Label" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Primary CTA URL</label>
-                      <input class="ck-input" [(ngModel)]="form.ctaPrimaryUrl" />
+                      <input class="ck-input" [(ngModel)]="form.ctaPrimaryUrl" aria-label="Primary CTA URL" />
                     </div>
                   </div>
                   <div class="ck-form-grid">
                     <div class="ck-field">
                       <label class="ck-label">Secondary CTA Label</label>
-                      <input class="ck-input" [(ngModel)]="form.ctaSecondaryLabel" />
+                      <input class="ck-input" [(ngModel)]="form.ctaSecondaryLabel" aria-label="Secondary CTA Label" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Secondary CTA URL</label>
-                      <input class="ck-input" [(ngModel)]="form.ctaSecondaryUrl" />
+                      <input class="ck-input" [(ngModel)]="form.ctaSecondaryUrl" aria-label="Secondary CTA URL" />
                     </div>
                   </div>
                   <div class="ck-field">
                     <label class="ck-label">Sales Keywords</label>
-                    <textarea class="ck-textarea" rows="4" [(ngModel)]="form.salesKeywordsText" placeholder="precio, demo, contacto"></textarea>
+                    <textarea class="ck-textarea" rows="4" [(ngModel)]="form.salesKeywordsText" placeholder="precio, demo, contacto" aria-label="Sales Keywords"></textarea>
                   </div>
                 </div>
               }
@@ -489,29 +489,29 @@ interface LogoUploadState {
                   <div class="ck-form-grid ck-form-grid--three">
                     <div class="ck-field">
                       <label class="ck-label">Assistant Posture</label>
-                      <input class="ck-input" [(ngModel)]="form.runtimePosture" />
+                      <input class="ck-input" [(ngModel)]="form.runtimePosture" aria-label="Assistant Posture" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Scope</label>
-                      <input class="ck-input" [(ngModel)]="form.runtimeScope" />
+                      <input class="ck-input" [(ngModel)]="form.runtimeScope" aria-label="Scope" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Roadmap Depth</label>
-                      <input class="ck-input" [(ngModel)]="form.runtimeRoadmapDepth" />
+                      <input class="ck-input" [(ngModel)]="form.runtimeRoadmapDepth" aria-label="Roadmap Depth" />
                     </div>
                   </div>
                   <div class="ck-form-grid ck-form-grid--three">
                     <div class="ck-field">
                       <label class="ck-label">Mobile Suggestions</label>
-                      <input class="ck-input" type="number" min="1" max="2" [(ngModel)]="form.runtimeMobileSuggestions" />
+                      <input class="ck-input" type="number" min="1" max="2" [(ngModel)]="form.runtimeMobileSuggestions" aria-label="Mobile Suggestions" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Desktop Suggestions</label>
-                      <input class="ck-input" type="number" min="1" max="3" [(ngModel)]="form.runtimeDesktopSuggestions" />
+                      <input class="ck-input" type="number" min="1" max="3" [(ngModel)]="form.runtimeDesktopSuggestions" aria-label="Desktop Suggestions" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Commercial Intent Threshold</label>
-                      <input class="ck-input" type="number" min="1" max="5" [(ngModel)]="form.runtimeCommercialIntentThreshold" />
+                      <input class="ck-input" type="number" min="1" max="5" [(ngModel)]="form.runtimeCommercialIntentThreshold" aria-label="Commercial Intent Threshold" />
                     </div>
                   </div>
                   <div class="ck-field">
@@ -531,7 +531,7 @@ interface LogoUploadState {
                   <div class="ck-form-grid ck-form-grid--three">
                     <div class="ck-field">
                       <label class="ck-label">AI Provider</label>
-                      <select class="ck-select" [(ngModel)]="form.aiProvider">
+                      <select class="ck-select" [(ngModel)]="form.aiProvider" aria-label="AI Provider">
                         <option value="deepseek">deepseek</option>
                         <option value="openai">openai</option>
                         <option value="anthropic">anthropic</option>
@@ -541,21 +541,21 @@ interface LogoUploadState {
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Model</label>
-                      <input class="ck-input" [(ngModel)]="form.aiModel" />
+                      <input class="ck-input" [(ngModel)]="form.aiModel" aria-label="Model" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Temperature</label>
-                      <input class="ck-input" type="number" step="0.1" min="0" max="2" [(ngModel)]="form.aiTemperature" />
+                      <input class="ck-input" type="number" step="0.1" min="0" max="2" [(ngModel)]="form.aiTemperature" aria-label="Temperature" />
                     </div>
                   </div>
                   <div class="ck-form-grid">
                     <div class="ck-field">
                       <label class="ck-label">Max Tokens</label>
-                      <input class="ck-input" type="number" min="1" max="8000" [(ngModel)]="form.aiMaxTokens" />
+                      <input class="ck-input" type="number" min="1" max="8000" [(ngModel)]="form.aiMaxTokens" aria-label="Max Tokens" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">System Prompt Additions</label>
-                      <textarea class="ck-textarea" rows="3" [(ngModel)]="form.aiSystemPromptAdditions"></textarea>
+                      <textarea class="ck-textarea" rows="3" [(ngModel)]="form.aiSystemPromptAdditions" aria-label="System Prompt Additions"></textarea>
                     </div>
                   </div>
                 </div>
@@ -695,11 +695,11 @@ interface LogoUploadState {
                   <div class="ck-form-grid">
                     <div class="ck-field">
                       <label class="ck-label">Project Key</label>
-                      <input class="ck-input ck-input--readonly" [value]="form.projectKey" readonly />
+                      <input class="ck-input ck-input--readonly" [value]="form.projectKey" readonly aria-label="Project Key" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Site Key</label>
-                      <input class="ck-input ck-input--readonly" [value]="form.siteKey" readonly />
+                      <input class="ck-input ck-input--readonly" [value]="form.siteKey" readonly aria-label="Site Key" />
                     </div>
                   </div>
                   <pre class="ck-code" tabindex="0" role="region" aria-label="Code sample">{{ snippetText || "Generating snippet…" }}</pre>

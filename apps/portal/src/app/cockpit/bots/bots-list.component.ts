@@ -34,7 +34,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
             [(ngModel)]="searchQuery"
           />
         </div>
-        <select class="ck-select ck-auto-035" [(ngModel)]="filterStatus">
+        <select class="ck-select ck-auto-035" [(ngModel)]="filterStatus" aria-label="Filter by status">
           <option value="">All status</option>
           <option value="active">Active</option>
           <option value="draft">Draft</option>

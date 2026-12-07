@@ -35,7 +35,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
           <div class="ck-toolbar">
             <div class="ck-search-wrap">
               <span class="ck-search-icon">⌕</span>
-              <input class="ck-input ck-search" type="text" placeholder="Search tenants..." [(ngModel)]="searchQuery" />
+              <input class="ck-input ck-search" type="text" placeholder="Search tenants..." [(ngModel)]="searchQuery" aria-label="Search tenants" />
             </div>
           </div>
 
@@ -98,11 +98,11 @@ import { CkIconComponent } from "../shell/ck-icon.component";
           <div class="ck-form-stack">
             <div class="ck-field">
               <label class="ck-label">Tenant Name</label>
-              <input class="ck-input" [(ngModel)]="form.name" placeholder="Acme Corp" />
+              <input class="ck-input" [(ngModel)]="form.name" placeholder="Acme Corp" aria-label="Tenant Name" />
             </div>
             <div class="ck-field">
               <label class="ck-label">Slug</label>
-              <input class="ck-input" [(ngModel)]="form.slug" placeholder="acme-corp" />
+              <input class="ck-input" [(ngModel)]="form.slug" placeholder="acme-corp" aria-label="Slug" />
             </div>
             <button class="ck-btn ck-btn--primary ck-auto-034" (click)="create()" [disabled]="creating">
               {{ creating ? 'Creating…' : 'Create Tenant' }}

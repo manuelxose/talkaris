@@ -32,9 +32,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
           <div class="ck-toolbar">
             <div class="ck-search-wrap">
               <span class="ck-search-icon">⌕</span>
-              <input class="ck-input ck-search" type="text" placeholder="Search users..." [(ngModel)]="searchQuery" />
+              <input class="ck-input ck-search" type="text" placeholder="Search users..." [(ngModel)]="searchQuery" aria-label="Search users" />
             </div>
-            <select class="ck-select ck-auto-035" [(ngModel)]="filterRole">
+            <select class="ck-select ck-auto-035" [(ngModel)]="filterRole" aria-label="Filter by role">
               <option value="">All roles</option>
               <option value="superadmin">Superadmin</option>
               <option value="member">Member</option>
@@ -106,23 +106,23 @@ import { CkIconComponent } from "../shell/ck-icon.component";
             <div class="ck-form-stack">
               <div class="ck-field">
                 <label class="ck-label">Email</label>
-                <input class="ck-input" [(ngModel)]="userForm.email" type="email" placeholder="user@example.com" />
+                <input class="ck-input" [(ngModel)]="userForm.email" type="email" placeholder="user@example.com" aria-label="Email" />
               </div>
               <div class="ck-field">
                 <label class="ck-label">Display Name</label>
-                <input class="ck-input" [(ngModel)]="userForm.displayName" placeholder="John Doe" />
+                <input class="ck-input" [(ngModel)]="userForm.displayName" placeholder="John Doe" aria-label="Display Name" />
               </div>
               <div class="ck-form-grid">
                 <div class="ck-field">
                   <label class="ck-label">Role</label>
-                  <select class="ck-select" [(ngModel)]="userForm.platformRole">
+                  <select class="ck-select" [(ngModel)]="userForm.platformRole" aria-label="Role">
                     <option value="member">Member</option>
                     <option value="superadmin">Superadmin</option>
                   </select>
                 </div>
                 <div class="ck-field">
                   <label class="ck-label">Status</label>
-                  <select class="ck-select" [(ngModel)]="userForm.status">
+                  <select class="ck-select" [(ngModel)]="userForm.status" aria-label="Status">
                     <option value="pending">Pending</option>
                     <option value="active">Active</option>
                     <option value="disabled">Disabled</option>
@@ -131,7 +131,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
               </div>
               <div class="ck-field">
                 <label class="ck-label">Initial Password</label>
-                <input class="ck-input" [(ngModel)]="userForm.password" type="password" placeholder="••••••••" />
+                <input class="ck-input" [(ngModel)]="userForm.password" type="password" placeholder="••••••••" aria-label="Initial Password" />
               </div>
               <button class="ck-btn ck-btn--primary ck-auto-034" (click)="createUser()" [disabled]="creatingUser">
                 {{ creatingUser ? 'Creating…' : 'Create User' }}
@@ -150,7 +150,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
             <div class="ck-form-stack">
               <div class="ck-field">
                 <label class="ck-label">User</label>
-                <select class="ck-select" [(ngModel)]="membershipForm.userId">
+                <select class="ck-select" [(ngModel)]="membershipForm.userId" aria-label="User">
                   @for (u of users; track u.id) {
                     <option [value]="u.id">{{ u.email }}</option>
                   }
@@ -158,7 +158,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
               </div>
               <div class="ck-field">
                 <label class="ck-label">Workspace</label>
-                <select class="ck-select" [(ngModel)]="membershipForm.tenantId">
+                <select class="ck-select" [(ngModel)]="membershipForm.tenantId" aria-label="Workspace">
                   @for (t of tenants; track t.id) {
                     <option [value]="t.id">{{ t.name }}</option>
                   }
@@ -166,7 +166,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
               </div>
               <div class="ck-field">
                 <label class="ck-label">Role</label>
-                <select class="ck-select" [(ngModel)]="membershipForm.role">
+                <select class="ck-select" [(ngModel)]="membershipForm.role" aria-label="Role">
                   <option value="admin">Admin</option>
                   <option value="editor">Editor</option>
                   <option value="viewer">Viewer</option>

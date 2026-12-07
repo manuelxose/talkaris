@@ -28,10 +28,10 @@ import { IngestionSchedule, SourceItem } from "../../core/models";
         <div class="ck-card ck-auto-019">
           <p class="ck-card__title ck-auto-033">New Schedule</p>
           <div class="ck-auto-165">
-            <input class="ck-input" placeholder="Schedule name" [(ngModel)]="form.name" />
+            <input class="ck-input" placeholder="Schedule name" [(ngModel)]="form.name" aria-label="Schedule name" />
             <div>
               <p class="ck-auto-166">Cron expression</p>
-              <input class="ck-input ck-auto-078" placeholder="0 2 * * *  (daily at 2am)" [(ngModel)]="form.cronExpr"  />
+              <input class="ck-input ck-auto-078" placeholder="0 2 * * *  (daily at 2am)" [(ngModel)]="form.cronExpr" aria-label="Cron expression"  />
               <div class="ck-auto-167">
                 @for (preset of cronPresets; track preset.label) {
                   <button class="ck-btn ck-btn--ghost ck-btn--sm ck-auto-147" (click)="form.cronExpr = preset.value">{{ preset.label }}</button>
