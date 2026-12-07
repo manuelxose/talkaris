@@ -66,14 +66,20 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                         <div class="ck-auto-009">{{ job.sourceKey }}</div>
                       </td>
                       <td>
-                        <span class="ck-badge" [class]="statusBadge(job.status)">
+                        <span class="ck-badge" [class]="statusBadge(statusLabel(job))">
                           @if (job.status === 'running') {
                             <ck-icon class="ck-auto-161" name="refresh" />
                           } @else {
                             <span class="ck-dot"></span>
                           }
-                          {{ job.status }}
+                          {{ statusLabel(job) }}
                         </span>
+                        @if (job.summary) {
+                          <div class="ck-auto-009">{{ countsLabel(job) }}</div>
+                        }
+                        @if (job.errorText) {
+                          <div class="ck-text-xs ck-text-danger">{{ job.errorText }}</div>
+                        }
                       </td>
                       <td class="ck-auto-010">{{ job.requestedBy }}</td>
                       <td class="ck-auto-010">
@@ -224,8 +230,22 @@ export class KnowledgeIngestionComponent implements OnInit {
     if (id) await this.load(id);
   }
 
+  // M3.3: "done" covers success, partial and no-change runs; the worker records which one in summary.outcome.
+  statusLabel(job: IngestionItem): string {
+    if (job.status !== "done") return job.status;
+    const outcome = job.summary?.outcome;
+    return outcome === "partial" ? "partial" : outcome === "unchanged" ? "no changes" : "done";
+  }
+
+  countsLabel(job: IngestionItem): string {
+    const s = job.summary ?? {};
+    const failed = s.failedUrls?.length ?? 0;
+    return `${s.discovered ?? 0} discovered · ${s.fetched ?? 0} fetched · ${s.processed ?? 0} indexed${failed ? ` · ${failed} failed` : ""}`;
+  }
+
   statusBadge(status: string): string {
     switch (status) {
+      case "partial": return "ck-badge ck-badge--warning";
       case "done": return "ck-badge ck-badge--success";
       case "running": return "ck-badge ck-badge--info";
       case "queued": return "ck-badge ck-badge--warning";

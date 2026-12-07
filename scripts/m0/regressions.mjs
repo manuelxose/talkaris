@@ -244,14 +244,16 @@ try {
   await control('foreign-write-persistence-proof', async () => assert.equal((await db.query('SELECT status FROM handover_events WHERE id=$1',[f.handover.b.id])).rows[0].status,'pending'));
   // Only one queued job, pointing at a controlled local 503 receiver.
   const job = (await db.query(`INSERT INTO ingestion_jobs(project_id,source_id,status,requested_by) VALUES($1,$2,'queued','m0-regression') RETURNING id`,[f.projects.a.id,f.sources.a.id])).rows[0];
-  await defect('F18-all-fetches-fail-worker-status', async () => {
+  // M3.3: every URL failing must end the job as failed, with the outcome recorded.
+  await control('F18-all-fetches-fail-worker-status', async () => {
     const worker = spawn(process.execPath,['--import','tsx','apps/ingest-worker/src/main.ts'],{env:process.env,stdio:['ignore','pipe','pipe']});
     let log = ''; worker.stdout.on('data',c=>log+=c); worker.stderr.on('data',c=>log+=c);
     const timeout = setTimeout(()=>worker.kill('SIGKILL'),30000);
     const [code] = await once(worker,'exit'); clearTimeout(timeout); assert.equal(code,0,log);
-    return (await db.query('SELECT status,summary,error_text FROM ingestion_jobs WHERE id=$1',[job.id])).rows[0];
-  }, r => r.status === 'failed', r => r.status === 'done' && r.summary.failedUrls?.includes('http://127.0.0.1:45124/fail') && r.summary.fetched === 0 && r.summary.processed === 0,
-    'All URLs failed must not report successful completion', 'M3');
+    const r = (await db.query('SELECT status,summary,error_text FROM ingestion_jobs WHERE id=$1',[job.id])).rows[0];
+    assert.equal(r.status,'failed',JSON.stringify(r)); assert.equal(r.summary.outcome,'failed');
+    assert.ok(r.summary.failedUrls?.includes('http://127.0.0.1:45124/fail')); assert.match(r.error_text,/All 1 URLs failed/);
+  });
 } finally { await db.end(); }
 await control('mail-delivered-only-to-local-receiver',async()=>{
   assert.equal((await request('/v1/auth/password/request-reset',null,'POST',{email:f.users.admin.email})).status,202);

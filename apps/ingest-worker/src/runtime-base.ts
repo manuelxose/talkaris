@@ -9,6 +9,7 @@ import { YoutubeTranscript } from "youtube-transcript";
 import { Client as NotionClient } from "@notionhq/client";
 import { PDFParse } from "pdf-parse";
 import { safeFetch } from "@tecnoria-chat/infrastructure";
+import { jobOutcome } from "./job-outcome.js";
 const envSchema = z.object({
     DATABASE_URL: z.string().min(1),
     FETCH_TIMEOUT_MS: z.coerce.number().default(15000),
@@ -404,6 +405,14 @@ async function upsertDocument(client, job, document) {
     ]);
     return "processed";
 }
+async function finishWithOutcome(jobId, summary) {
+    summary.outcome = jobOutcome(summary);
+    if (summary.outcome === "failed") {
+        await finishJob(jobId, "failed", summary, `All ${summary.failedUrls.length} URLs failed to fetch or index`);
+        return;
+    }
+    await finishJob(jobId, "done", summary);
+}
 async function finishJob(jobId, status, summary, errorText) {
     await pool.query(`UPDATE ingestion_jobs
      SET status = $2,
@@ -732,7 +741,7 @@ async function processJob(job) {
             finally {
                 client.release();
             }
-            await finishJob(job.id, "done", summary);
+            await finishWithOutcome(job.id, summary);
             return;
         }
         // youtube: fetch transcripts and index as documents
@@ -750,7 +759,7 @@ async function processJob(job) {
             finally {
                 client.release();
             }
-            await finishJob(job.id, "done", summary);
+            await finishWithOutcome(job.id, summary);
             return;
         }
         // gemini_file: send media file to Gemini for multimodal extraction
@@ -768,7 +777,7 @@ async function processJob(job) {
             finally {
                 client.release();
             }
-            await finishJob(job.id, "done", summary);
+            await finishWithOutcome(job.id, summary);
             return;
         }
         // api_endpoint: fetch once and index the response as a single document
@@ -786,7 +795,7 @@ async function processJob(job) {
             finally {
                 client.release();
             }
-            await finishJob(job.id, "done", summary);
+            await finishWithOutcome(job.id, summary);
             return;
         }
         const urls = await discoverUrls(job);
@@ -829,7 +838,7 @@ async function processJob(job) {
         finally {
             client.release();
         }
-        await finishJob(job.id, "done", summary);
+        await finishWithOutcome(job.id, summary);
     }
     catch (error) {
         await finishJob(job.id, "failed", summary, error instanceof Error ? error.message : "Unknown ingestion error");

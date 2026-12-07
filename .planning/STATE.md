@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-07: M3 started with M3.3: ingestion outcome (success/partial/failed/unchanged) recorded by the worker; all-failed jobs end failed; F18 is now a control. Branch `feat/m3-3-ingestion-status` (stacked on M2.7). Full M0 green in `evidence/talkaris-m0-d7c3665b-45b` (101 pass, 12 known defects).
+
 2026-12-07: M2.7 navigation aligned (Live queue tab instead of "Soon", consistent Live queue/Playground titles, Playground link in bots list) on branch `feat/m2-7-navigation` (stacked on M2.6). Full M0 green in `evidence/talkaris-m0-99254580-694`. M2 implementation items done; manual keyboard/modal review (M2.6) and G2 sign-off pending.
 
 2026-12-07: M2.6 control names (aria-label from visible labels) on branch `feat/m2-6-a11y` (stacked on M2.5). M0 run `evidence/talkaris-m0-dd14b5c2-f9a`: regressions green; browser changed only by the 84 removed critical axe events, baseline updated. Manual keyboard/modal focus review still pending.

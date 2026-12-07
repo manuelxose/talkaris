@@ -204,6 +204,8 @@ export interface SourceItem {
 export interface IngestionItem {
   id: string;
   status: string;
+  summary?: { discovered?: number; fetched?: number; processed?: number; skipped?: number; failedUrls?: string[]; outcome?: string } | null;
+  errorText?: string | null;
   requestedBy: string;
   sourceKey: string;
   projectKey: string;
