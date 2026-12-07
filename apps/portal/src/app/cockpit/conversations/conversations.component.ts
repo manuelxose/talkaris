@@ -38,9 +38,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
       <div class="ck-toolbar">
         <div class="ck-search-wrap">
           <span class="ck-search-icon">⌕</span>
-          <input class="ck-input ck-search" type="text" placeholder="Filter by bot, contact or excerpt..." [(ngModel)]="searchQuery" />
+          <input class="ck-input ck-search" type="text" placeholder="Filter by bot, contact or excerpt..." [(ngModel)]="searchQuery" aria-label="Search conversations" />
         </div>
-        <select class="ck-select ck-auto-132" [(ngModel)]="filterProject">
+        <select class="ck-select ck-auto-132" [(ngModel)]="filterProject" aria-label="Filter by bot">
           <option value="">All bots</option>
           @for (key of projectKeys; track key) {
             <option [value]="key">{{ key }}</option>

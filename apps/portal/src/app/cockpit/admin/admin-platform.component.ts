@@ -47,34 +47,34 @@ import { PortalSettings } from "../../core/models";
               <div class="ck-form-grid">
                 <div class="ck-field">
                   <label class="ck-label">Brand Name</label>
-                  <input class="ck-input" [(ngModel)]="form.brandName" />
+                  <input class="ck-input" [(ngModel)]="form.brandName" aria-label="Brand Name" />
                 </div>
                 <div class="ck-field">
                   <label class="ck-label">Legal Name</label>
-                  <input class="ck-input" [(ngModel)]="form.legalName" />
+                  <input class="ck-input" [(ngModel)]="form.legalName" aria-label="Legal Name" />
                 </div>
               </div>
               <div class="ck-field">
                 <label class="ck-label">Tagline</label>
-                <input class="ck-input" [(ngModel)]="form.tagline" />
+                <input class="ck-input" [(ngModel)]="form.tagline" aria-label="Tagline" />
               </div>
               <div class="ck-field">
                 <label class="ck-label">Summary</label>
-                <textarea class="ck-textarea" [(ngModel)]="form.summary" rows="3"></textarea>
+                <textarea class="ck-textarea" [(ngModel)]="form.summary" rows="3" aria-label="Summary"></textarea>
               </div>
               <div class="ck-form-grid">
                 <div class="ck-field">
                   <label class="ck-label">Support Email</label>
-                  <input class="ck-input" [(ngModel)]="form.supportEmail" type="email" />
+                  <input class="ck-input" [(ngModel)]="form.supportEmail" type="email" aria-label="Support Email" />
                 </div>
                 <div class="ck-field">
                   <label class="ck-label">Contact Email</label>
-                  <input class="ck-input" [(ngModel)]="form.contactEmail" type="email" />
+                  <input class="ck-input" [(ngModel)]="form.contactEmail" type="email" aria-label="Contact Email" />
                 </div>
               </div>
               <div class="ck-field">
                 <label class="ck-label">Organization Name</label>
-                <input class="ck-input" [(ngModel)]="form.organizationName" />
+                <input class="ck-input" [(ngModel)]="form.organizationName" aria-label="Organization Name" />
               </div>
             </div>
           </div>
@@ -88,31 +88,31 @@ import { PortalSettings } from "../../core/models";
               <div class="ck-form-grid">
                 <div class="ck-field">
                   <label class="ck-label">Website URL</label>
-                  <input class="ck-input" [(ngModel)]="form.websiteUrl" />
+                  <input class="ck-input" [(ngModel)]="form.websiteUrl" aria-label="Website URL" />
                 </div>
                 <div class="ck-field">
                   <label class="ck-label">Product Domain</label>
-                  <input class="ck-input" [(ngModel)]="form.productDomain" />
+                  <input class="ck-input" [(ngModel)]="form.productDomain" aria-label="Product Domain" />
                 </div>
               </div>
               <div class="ck-form-grid">
                 <div class="ck-field">
                   <label class="ck-label">Portal Base URL</label>
-                  <input class="ck-input" [(ngModel)]="form.portalBaseUrl" />
+                  <input class="ck-input" [(ngModel)]="form.portalBaseUrl" aria-label="Portal Base URL" />
                 </div>
                 <div class="ck-field">
                   <label class="ck-label">API Base URL</label>
-                  <input class="ck-input" [(ngModel)]="form.apiBaseUrl" />
+                  <input class="ck-input" [(ngModel)]="form.apiBaseUrl" aria-label="API Base URL" />
                 </div>
               </div>
               <div class="ck-form-grid">
                 <div class="ck-field">
                   <label class="ck-label">Widget Base URL</label>
-                  <input class="ck-input" [(ngModel)]="form.widgetBaseUrl" />
+                  <input class="ck-input" [(ngModel)]="form.widgetBaseUrl" aria-label="Widget Base URL" />
                 </div>
                 <div class="ck-field">
                   <label class="ck-label">Default Locale</label>
-                  <input class="ck-input" [(ngModel)]="form.defaultLocale" placeholder="es" />
+                  <input class="ck-input" [(ngModel)]="form.defaultLocale" placeholder="es" aria-label="Default Locale" />
                 </div>
               </div>
             </div>
@@ -126,11 +126,11 @@ import { PortalSettings } from "../../core/models";
             <div class="ck-form-grid">
               <div class="ck-field">
                 <label class="ck-label">Demo Project Key</label>
-                <input class="ck-input" [(ngModel)]="form.demoProjectKey" />
+                <input class="ck-input" [(ngModel)]="form.demoProjectKey" aria-label="Demo Project Key" />
               </div>
               <div class="ck-field">
                 <label class="ck-label">Demo Site Key</label>
-                <input class="ck-input" [(ngModel)]="form.demoSiteKey" />
+                <input class="ck-input" [(ngModel)]="form.demoSiteKey" aria-label="Demo Site Key" />
               </div>
             </div>
           </div>
@@ -143,25 +143,25 @@ import { PortalSettings } from "../../core/models";
             <div class="ck-form-stack">
               <div class="ck-field">
                 <label class="ck-label">SEO Title</label>
-                <input class="ck-input" [(ngModel)]="form.seoTitle" />
+                <input class="ck-input" [(ngModel)]="form.seoTitle" aria-label="SEO Title" />
               </div>
               <div class="ck-field">
                 <label class="ck-label">SEO Description</label>
-                <textarea class="ck-textarea" [(ngModel)]="form.seoDescription" rows="2"></textarea>
+                <textarea class="ck-textarea" [(ngModel)]="form.seoDescription" rows="2" aria-label="SEO Description"></textarea>
               </div>
               <div class="ck-form-grid">
                 <div class="ck-field">
                   <label class="ck-label">SEO Image URL</label>
-                  <input class="ck-input" [(ngModel)]="form.seoImageUrl" />
+                  <input class="ck-input" [(ngModel)]="form.seoImageUrl" aria-label="SEO Image URL" />
                 </div>
                 <div class="ck-field">
                   <label class="ck-label">SEO Keywords</label>
-                  <input class="ck-input" [(ngModel)]="form.seoKeywordsText" placeholder="ai, chatbot, talkaris" />
+                  <input class="ck-input" [(ngModel)]="form.seoKeywordsText" placeholder="ai, chatbot, talkaris" aria-label="SEO Keywords" />
                 </div>
               </div>
               <div class="ck-field">
                 <label class="ck-label">Hero Points (one per line)</label>
-                <textarea class="ck-textarea" [(ngModel)]="form.heroPointsText" rows="4" placeholder="Deploy AI agents in minutes&#10;No code required&#10;..."></textarea>
+                <textarea class="ck-textarea" [(ngModel)]="form.heroPointsText" rows="4" placeholder="Deploy AI agents in minutes&#10;No code required&#10;..." aria-label="Hero Points (one per line)"></textarea>
               </div>
             </div>
           </div>

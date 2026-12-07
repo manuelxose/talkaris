@@ -96,7 +96,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
           <div class="ck-form-stack">
             <div class="ck-field">
               <label class="ck-label">Bot (project)</label>
-              <select class="ck-select" [(ngModel)]="form.projectKey">
+              <select class="ck-select" [(ngModel)]="form.projectKey" aria-label="Bot (project)">
                 @for (p of projects; track p.projectKey) {
                   <option [value]="p.projectKey">{{ p.botName }} ({{ p.projectKey }})</option>
                 }
@@ -104,11 +104,11 @@ import { CkIconComponent } from "../shell/ck-icon.component";
             </div>
             <div class="ck-field">
               <label class="ck-label">Source Key</label>
-              <input class="ck-input" [(ngModel)]="form.sourceKey" placeholder="public-web" />
+              <input class="ck-input" [(ngModel)]="form.sourceKey" placeholder="public-web" aria-label="Source Key" />
             </div>
             <div class="ck-field">
               <label class="ck-label">Type</label>
-              <select class="ck-select" [(ngModel)]="form.kind">
+              <select class="ck-select" [(ngModel)]="form.kind" aria-label="Type">
                 <option value="sitemap">Sitemap</option>
                 <option value="html">HTML Page</option>
                 <option value="pdf">PDF</option>
@@ -132,25 +132,25 @@ import { CkIconComponent } from "../shell/ck-icon.component";
             @if (form.kind === 'youtube') {
               <div class="ck-field">
                 <label class="ck-label">Document Title (optional)</label>
-                <input class="ck-input" [(ngModel)]="form.apiTitle" placeholder="My video series" />
+                <input class="ck-input" [(ngModel)]="form.apiTitle" placeholder="My video series" aria-label="Document Title (optional)" />
               </div>
               <div class="ck-field">
                 <label class="ck-label">Transcript Language</label>
-                <input class="ck-input" [(ngModel)]="form.ytLang" placeholder="es" />
+                <input class="ck-input" [(ngModel)]="form.ytLang" placeholder="es" aria-label="Transcript Language" />
                 <p class="ck-label ck-auto-173">ISO 639-1 code, e.g. es, en, fr</p>
               </div>
             }
             @if (form.kind === 'notion') {
               <div class="ck-field">
                 <label class="ck-label">Notion Integration Token</label>
-                <input class="ck-input" [(ngModel)]="form.notionToken" type="password" placeholder="secret_..." />
+                <input class="ck-input" [(ngModel)]="form.notionToken" type="password" placeholder="secret_..." aria-label="Notion Integration Token" />
                 <p class="ck-label ck-auto-173">Internal integration token from notion.so/my-integrations</p>
               </div>
             }
             @if (form.kind === 'gemini_file') {
               <div class="ck-field">
                 <label class="ck-label">Media Type</label>
-                <select class="ck-select" [(ngModel)]="form.geminiMediaType">
+                <select class="ck-select" [(ngModel)]="form.geminiMediaType" aria-label="Media Type">
                   <option value="video/mp4">Video MP4</option>
                   <option value="video/webm">Video WebM</option>
                   <option value="audio/mpeg">Audio MP3</option>
@@ -167,13 +167,13 @@ import { CkIconComponent } from "../shell/ck-icon.component";
               </div>
               <div class="ck-field">
                 <label class="ck-label">Title</label>
-                <input class="ck-input" [(ngModel)]="form.geminiTitle" placeholder="Nombre descriptivo" />
+                <input class="ck-input" [(ngModel)]="form.geminiTitle" placeholder="Nombre descriptivo" aria-label="Title" />
               </div>
             }
             @if (form.kind === 'api_endpoint') {
               <div class="ck-field">
                 <label class="ck-label">Document Title</label>
-                <input class="ck-input" [(ngModel)]="form.apiTitle" placeholder="My API content" />
+                <input class="ck-input" [(ngModel)]="form.apiTitle" placeholder="My API content" aria-label="Document Title" />
               </div>
               <div class="ck-field">
                 <label class="ck-label">Custom Headers (JSON)</label>
@@ -183,13 +183,13 @@ import { CkIconComponent } from "../shell/ck-icon.component";
               </div>
               <div class="ck-field">
                 <label class="ck-label">JSON Content Path</label>
-                <input class="ck-input" [(ngModel)]="form.apiContentPath" placeholder="data.items" />
+                <input class="ck-input" [(ngModel)]="form.apiContentPath" placeholder="data.items" aria-label="JSON Content Path" />
                 <p class="ck-label ck-auto-173">Optional dot-path to extract from the response (e.g. data.items)</p>
               </div>
             }
             <div class="ck-field">
               <label class="ck-label">Visibility</label>
-              <select class="ck-select" [(ngModel)]="form.visibility">
+              <select class="ck-select" [(ngModel)]="form.visibility" aria-label="Visibility">
                 <option value="public">Public</option>
                 <option value="private">Private</option>
               </select>

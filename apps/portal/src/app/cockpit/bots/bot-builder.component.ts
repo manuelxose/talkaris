@@ -110,7 +110,7 @@ interface SiteProfile extends CrawlBrandSignals {
                   <div class="ck-field">
                     <label class="ck-label">Website URL</label>
                     <div class="ck-form-inline">
-                      <input class="ck-input ck-grow" [(ngModel)]="sourceUrl" placeholder="https://example.com" />
+                      <input class="ck-input ck-grow" [(ngModel)]="sourceUrl" placeholder="https://example.com" aria-label="Website URL" />
                       <button class="ck-btn ck-btn--primary" (click)="analyzeSite()" [disabled]="analyzing || !sourceUrl.trim()">
                         {{ analyzing ? "Analyzing…" : "Analyze Site" }}
                       </button>
@@ -137,15 +137,15 @@ interface SiteProfile extends CrawlBrandSignals {
                   <div class="ck-form-stack">
                     <div class="ck-field">
                       <label class="ck-label">Workspace Project Name</label>
-                      <input class="ck-input" [(ngModel)]="form.name" placeholder="Talkaris Support Assistant" />
+                      <input class="ck-input" [(ngModel)]="form.name" placeholder="Talkaris Support Assistant" aria-label="Workspace Project Name" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Assistant Name</label>
-                      <input class="ck-input" [(ngModel)]="form.botName" placeholder="Nexus Assistant" />
+                      <input class="ck-input" [(ngModel)]="form.botName" placeholder="Nexus Assistant" aria-label="Assistant Name" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Allowed Domains</label>
-                      <input class="ck-input" [(ngModel)]="form.allowedDomainsText" placeholder="example.com, app.example.com" />
+                      <input class="ck-input" [(ngModel)]="form.allowedDomainsText" placeholder="example.com, app.example.com" aria-label="Allowed Domains" />
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Tone of Voice</label>
@@ -157,7 +157,7 @@ interface SiteProfile extends CrawlBrandSignals {
                     </div>
                     <div class="ck-field">
                       <label class="ck-label">Welcome Message</label>
-                      <textarea class="ck-textarea" [(ngModel)]="form.welcomeMessage" rows="4"></textarea>
+                      <textarea class="ck-textarea" [(ngModel)]="form.welcomeMessage" rows="4" aria-label="Welcome Message"></textarea>
                     </div>
                   </div>
                 </div>
@@ -217,7 +217,7 @@ interface SiteProfile extends CrawlBrandSignals {
                 <div class="ck-card ck-stack-lg">
                   <div class="ck-field">
                     <label class="ck-label">Launcher Label</label>
-                    <input class="ck-input" [(ngModel)]="form.launcherLabel" />
+                    <input class="ck-input" [(ngModel)]="form.launcherLabel" aria-label="Launcher Label" />
                   </div>
 
                   <div class="ck-field">

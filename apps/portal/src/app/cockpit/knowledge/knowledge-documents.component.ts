@@ -27,15 +27,15 @@ import { CkIconComponent } from "../shell/ck-icon.component";
       <div class="ck-toolbar">
         <div class="ck-search-wrap">
           <span class="ck-search-icon">⌕</span>
-          <input class="ck-input ck-search" type="text" placeholder="Search documents..." [(ngModel)]="searchQuery" />
+          <input class="ck-input ck-search" type="text" placeholder="Search documents..." [(ngModel)]="searchQuery" aria-label="Search documents" />
         </div>
-        <select class="ck-select ck-auto-157" [(ngModel)]="filterBot">
+        <select class="ck-select ck-auto-157" [(ngModel)]="filterBot" aria-label="Filter by bot">
           <option value="">All bots</option>
           @for (key of botKeys; track key) {
             <option [value]="key">{{ key }}</option>
           }
         </select>
-        <select class="ck-select ck-auto-035" [(ngModel)]="filterType">
+        <select class="ck-select ck-auto-035" [(ngModel)]="filterType" aria-label="Filter by type">
           <option value="">All types</option>
           <option value="web">Web</option>
           <option value="pdf">PDF</option>

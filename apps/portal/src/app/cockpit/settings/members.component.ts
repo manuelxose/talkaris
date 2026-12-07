@@ -37,7 +37,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
             <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="inviteOpen = false" aria-label="Close"><ck-icon name="close" /></button>
           </div>
           <div class="ck-auto-180">
-            <input class="ck-input" type="email" placeholder="email@example.com" [(ngModel)]="inviteEmail" />
+            <input class="ck-input" type="email" placeholder="email@example.com" [(ngModel)]="inviteEmail" aria-label="Invite email" />
             <select class="ck-select" aria-label="Role" [(ngModel)]="inviteRole">
               <option value="editor">Editor</option>
               <option value="viewer">Viewer</option>

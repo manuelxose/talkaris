@@ -25,7 +25,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
       </div>
 
       <div class="ck-toolbar">
-        <select class="ck-select ck-auto-157" [(ngModel)]="filterStatus">
+        <select class="ck-select ck-auto-157" [(ngModel)]="filterStatus" aria-label="Filter by status">
           <option value="">All status</option>
           <option value="delivered">Delivered</option>
           <option value="failed">Failed</option>

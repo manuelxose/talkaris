@@ -43,7 +43,7 @@ import { ApiKey } from "../../core/models";
         <div class="ck-card ck-auto-019">
           <p class="ck-card__title ck-auto-033">New API Key</p>
           <div class="ck-auto-165">
-            <input class="ck-input" placeholder="Key name" [(ngModel)]="form.name" />
+            <input class="ck-input" placeholder="Key name" [(ngModel)]="form.name" aria-label="Key name" />
             <div>
               <p class="ck-auto-166">Scopes</p>
               @for (scope of availableScopes; track scope) {
