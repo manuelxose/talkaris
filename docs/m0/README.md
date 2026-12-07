@@ -14,7 +14,7 @@ npm run m0:test
 
 The launcher creates uniquely named containers and removes the ones it created after the flow; PostgreSQL uses tmpfs. It verifies the synthetic database identity, applies fresh, repeat and populated migrations, then runs regressions, unit tests, build, login, browser and accessibility checks. No existing database or application `.env` is used. A forcibly terminated launcher may leave its uniquely named resources; inspect ownership before removing them.
 
-Ports are private to the shared network namespace: PostgreSQL 45432; API 45101; portal 45103; receiver 45124; Mailpit 45125 and 45126; auth fixture 45127. Application children also use the existing TCP allowlist and synthetic configuration. This is a deterministic development harness, not a hostile-code sandbox.
+Ports are private to the shared network namespace: PostgreSQL 45432; API 45101; portal 45103; receiver 45124; Mailpit 45125 and 45126; auth fixture 45127; safe-fetch fixture 45128. Application children also use the existing TCP allowlist and synthetic configuration. This is a deterministic development harness, not a hostile-code sandbox.
 
 Raw evidence is copied from the runner into its unique evidence directory: process logs, fixture ownership/counts, route order, regression reports, timings, browser observations, screenshots and receiver records. CI uploads those directories even on failure. Generated fixture IDs and session credentials are not committed. `m0:down` is the legacy Compose cleanup command and is not used by the launcher; do not run it against services whose ownership is unknown.
 

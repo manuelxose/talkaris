@@ -31,8 +31,8 @@ test("safeFetch refuses loopback before connecting and checks DNS answers at con
 
 async function withServer(handler: Parameters<typeof createServer>[1], run: (origin: string) => Promise<void>) {
   const server: Server = createServer(handler);
-  // The M0 egress guard only allows fixed loopback ports; 45127 is on its list and otherwise unused.
-  await new Promise<void>((resolve) => server.listen(process.env["M0_API_URL"] ? 45127 : 0, "127.0.0.1", resolve));
+  // The M0 egress guard only allows fixed loopback ports; 45128 is reserved for this file (45127 is google-auth.test.ts, which runs in parallel).
+  await new Promise<void>((resolve) => server.listen(process.env["M0_API_URL"] ? 45128 : 0, "127.0.0.1", resolve));
   try {
     await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
   } finally {
