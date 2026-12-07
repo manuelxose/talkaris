@@ -2,6 +2,7 @@ import { Component, OnInit, effect } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
+import { CkLoadErrorComponent } from "../shell/ck-load-error.component";
 import { PortalApiService } from "../../core/portal-api.service";
 import { LeadItem } from "../../core/models";
 import { DatePipe } from "@angular/common";
@@ -10,7 +11,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
 @Component({
   selector: "app-leads",
   standalone: true,
-  imports: [CkIconComponent, DatePipe, RouterModule, FormsModule],
+  imports: [CkLoadErrorComponent, CkIconComponent, DatePipe, RouterModule, FormsModule],
   template: `
     <div class="ck-content">
       <div class="ck-page-header">
@@ -32,7 +33,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
         </select>
       </div>
 
-      @if (loading) {
+      @if (loadError) {
+        <ck-load-error (retry)="retry()" />
+      } @else if (loading) {
         <div class="ck-card">
           @for (i of [1,2,3,4]; track i) {
             <div class="ck-skeleton ck-auto-036"></div>
@@ -95,6 +98,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
   `,
 })
 export class LeadsComponent implements OnInit {
+  loadError = false;
   leads: LeadItem[] = [];
   loading = true;
   filterStatus = "";
@@ -118,10 +122,18 @@ export class LeadsComponent implements OnInit {
     if (id) await this.load(id);
   }
 
+  retry(): void {
+    const id = this.store.activeTenantId();
+    if (id) void this.load(id);
+  }
+
   private async load(tenantId: string): Promise<void> {
     this.loading = true;
+    this.loadError = false;
     try {
       this.leads = await this.api.tenantLeads(tenantId);
+    } catch {
+      this.loadError = true;
     } finally {
       this.loading = false;
     }

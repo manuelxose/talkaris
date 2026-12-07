@@ -2,13 +2,14 @@ import { Component, OnInit, effect } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
+import { CkLoadErrorComponent } from "../shell/ck-load-error.component";
 import { PortalApiService } from "../../core/portal-api.service";
 import { NotificationPrefs } from "../../core/models";
 
 @Component({
   selector: "app-notifications",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkLoadErrorComponent, RouterModule, FormsModule],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">
@@ -98,11 +99,14 @@ import { NotificationPrefs } from "../../core/models";
             <button class="ck-btn ck-btn--primary" (click)="save()" [disabled]="saving">
               {{ saving ? 'Saving…' : 'Save Preferences' }}
             </button>
-            @if (savedMsg) {
-              <span class="ck-auto-193">{{ savedMsg }}</span>
+            <span class="ck-auto-193" role="status">{{ savedMsg }}</span>
+            @if (saveError) {
+              <span class="ck-alert ck-alert--danger" role="alert">{{ saveError }}</span>
             }
           </div>
         </div>
+      } @else if (loadError) {
+        <ck-load-error message="Notification preferences could not be loaded." (retry)="retry()" />
       } @else {
         <div class="ck-card">
           @for (i of [1, 2, 3]; track i) {
@@ -117,6 +121,8 @@ export class NotificationsComponent implements OnInit {
   prefs: NotificationPrefs | null = null;
   saving = false;
   savedMsg = "";
+  saveError = "";
+  loadError = false;
 
   constructor(readonly store: CockpitStore, private readonly api: PortalApiService) {
     effect(() => {
@@ -127,8 +133,18 @@ export class NotificationsComponent implements OnInit {
 
   ngOnInit(): void {}
 
+  retry(): void {
+    const id = this.store.activeTenantId();
+    if (id) void this.load(id);
+  }
+
   private async load(tenantId: string): Promise<void> {
-    this.prefs = await this.api.getNotificationPrefs(tenantId);
+    this.loadError = false;
+    try {
+      this.prefs = await this.api.getNotificationPrefs(tenantId);
+    } catch {
+      this.loadError = true;
+    }
   }
 
   setRecipients(value: string): void {
@@ -140,10 +156,13 @@ export class NotificationsComponent implements OnInit {
     const id = this.store.activeTenantId();
     if (!id || !this.prefs) return;
     this.saving = true;
+    this.saveError = "";
     try {
       this.prefs = await this.api.updateNotificationPrefs(id, this.prefs);
       this.savedMsg = "Saved!";
       setTimeout(() => (this.savedMsg = ""), 3000);
+    } catch {
+      this.saveError = "Preferences were not saved. Try again.";
     } finally {
       this.saving = false;
     }

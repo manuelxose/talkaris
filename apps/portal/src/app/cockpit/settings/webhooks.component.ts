@@ -2,6 +2,7 @@ import { Component, OnInit, effect } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
+import { CkLoadErrorComponent } from "../shell/ck-load-error.component";
 import { PortalApiService } from "../../core/portal-api.service";
 import { Webhook } from "../../core/models";
 
@@ -17,7 +18,7 @@ const ALL_EVENTS = [
 @Component({
   selector: "app-webhooks",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkLoadErrorComponent, RouterModule, FormsModule],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">
@@ -71,6 +72,9 @@ const ALL_EVENTS = [
         </div>
       }
 
+      @if (loadError) {
+        <ck-load-error (retry)="retry()" />
+      }
       <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="ck-table">
           <thead>
@@ -117,8 +121,8 @@ const ALL_EVENTS = [
                   </div>
                 </td>
               </tr>
-            } @empty {
-              <tr><td colspan="4" class="ck-auto-137">No webhooks configured</td></tr>
+            } @empty { @if (!loadError) {
+              <tr><td colspan="4" class="ck-auto-137">No webhooks configured</td></tr> }
             }
           </tbody>
         </table>
@@ -127,6 +131,7 @@ const ALL_EVENTS = [
   `,
 })
 export class WebhooksComponent implements OnInit {
+  loadError = false;
   webhooks: Webhook[] = [];
   createOpen = false;
   creating = false;
@@ -145,8 +150,18 @@ export class WebhooksComponent implements OnInit {
 
   ngOnInit(): void {}
 
+  retry(): void {
+    const id = this.store.activeTenantId();
+    if (id) void this.load(id);
+  }
+
   private async load(tenantId: string): Promise<void> {
-    this.webhooks = await this.api.listWebhooks(tenantId);
+    this.loadError = false;
+    try {
+      this.webhooks = await this.api.listWebhooks(tenantId);
+    } catch {
+      this.loadError = true;
+    }
   }
 
   toggleEvent(ev: string): void {

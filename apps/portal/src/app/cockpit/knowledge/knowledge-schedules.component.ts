@@ -2,13 +2,14 @@ import { Component, OnInit, effect } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
+import { CkLoadErrorComponent } from "../shell/ck-load-error.component";
 import { PortalApiService } from "../../core/portal-api.service";
 import { IngestionSchedule, SourceItem } from "../../core/models";
 
 @Component({
   selector: "app-knowledge-schedules",
   standalone: true,
-  imports: [RouterModule, FormsModule],
+  imports: [CkLoadErrorComponent, RouterModule, FormsModule],
   template: `
     <div class="ck-content">
       <div class="ck-page-header">
@@ -56,6 +57,9 @@ import { IngestionSchedule, SourceItem } from "../../core/models";
         </div>
       }
 
+      @if (loadError) {
+        <ck-load-error (retry)="retry()" />
+      }
       <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="ck-table">
           <thead>
@@ -89,8 +93,8 @@ import { IngestionSchedule, SourceItem } from "../../core/models";
                   </div>
                 </td>
               </tr>
-            } @empty {
-              <tr><td colspan="7" class="ck-auto-137">No schedules configured</td></tr>
+            } @empty { @if (!loadError) {
+              <tr><td colspan="7" class="ck-auto-137">No schedules configured</td></tr> }
             }
           </tbody>
         </table>
@@ -99,6 +103,7 @@ import { IngestionSchedule, SourceItem } from "../../core/models";
   `,
 })
 export class KnowledgeSchedulesComponent implements OnInit {
+  loadError = false;
   schedules: IngestionSchedule[] = [];
   sources: SourceItem[] = [];
   createOpen = false;
@@ -119,13 +124,23 @@ export class KnowledgeSchedulesComponent implements OnInit {
 
   ngOnInit(): void {}
 
+  retry(): void {
+    const id = this.store.activeTenantId();
+    if (id) void this.load(id);
+  }
+
   private async load(tenantId: string): Promise<void> {
-    const [schedules, sourcesResp] = await Promise.all([
-      this.api.listSchedules(tenantId),
-      this.api.tenantSources(tenantId),
-    ]);
-    this.schedules = schedules;
-    this.sources = sourcesResp;
+    this.loadError = false;
+    try {
+      const [schedules, sourcesResp] = await Promise.all([
+        this.api.listSchedules(tenantId),
+        this.api.tenantSources(tenantId),
+      ]);
+      this.schedules = schedules;
+      this.sources = sourcesResp;
+    } catch {
+      this.loadError = true;
+    }
   }
 
   toggleSource(id: string): void {

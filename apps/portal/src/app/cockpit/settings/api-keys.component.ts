@@ -3,13 +3,14 @@ import { Component, OnInit, effect } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
+import { CkLoadErrorComponent } from "../shell/ck-load-error.component";
 import { PortalApiService } from "../../core/portal-api.service";
 import { ApiKey } from "../../core/models";
 
 @Component({
   selector: "app-api-keys",
   standalone: true,
-  imports: [RouterModule, FormsModule, SlicePipe],
+  imports: [CkLoadErrorComponent, RouterModule, FormsModule, SlicePipe],
   template: `
     <div class="ck-topbar">
       <div class="ck-topbar__breadcrumb">
@@ -62,6 +63,9 @@ import { ApiKey } from "../../core/models";
         </div>
       }
 
+      @if (loadError) {
+        <ck-load-error (retry)="retry()" />
+      }
       <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="ck-table">
           <thead>
@@ -93,8 +97,8 @@ import { ApiKey } from "../../core/models";
                   <button class="ck-btn ck-btn--ghost ck-btn--sm ck-auto-106" (click)="revoke(k)">Revoke</button>
                 </td>
               </tr>
-            } @empty {
-              <tr><td colspan="7" class="ck-auto-137">No API keys yet</td></tr>
+            } @empty { @if (!loadError) {
+              <tr><td colspan="7" class="ck-auto-137">No API keys yet</td></tr> }
             }
           </tbody>
         </table>
@@ -103,6 +107,7 @@ import { ApiKey } from "../../core/models";
   `,
 })
 export class ApiKeysComponent implements OnInit {
+  loadError = false;
   keys: ApiKey[] = [];
   createOpen = false;
   creating = false;
@@ -120,8 +125,18 @@ export class ApiKeysComponent implements OnInit {
 
   ngOnInit(): void {}
 
+  retry(): void {
+    const id = this.store.activeTenantId();
+    if (id) void this.load(id);
+  }
+
   private async load(tenantId: string): Promise<void> {
-    this.keys = await this.api.listApiKeys(tenantId);
+    this.loadError = false;
+    try {
+      this.keys = await this.api.listApiKeys(tenantId);
+    } catch {
+      this.loadError = true;
+    }
   }
 
   toggleScope(scope: string): void {
