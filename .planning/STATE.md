@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-07: M2.4 dashboard platform status no longer claims "Operational": API row is measured by the page, other services show "Not monitored". Branch `feat/m2-4-platform-status` (stacked on M2.3). Full M0 green in `evidence/talkaris-m0-d663c133-ce6`.
+
 2026-12-07: M2.3 visible load/error states on branch `feat/m2-3-visible-states` (stacked on M2.2). Full M0 run `evidence/talkaris-m0-aadb68bd-9ed`: regressions green; browser changed only by the removed live-queue/dashboard defects, baseline updated. See the M2.3 line in docs/talkaris-viability-roadmap.md.
 
 2026-12-06: M2 started. M2.1 needs no changes (no pipe errors in the browser baseline). M2.2 deep-link/reload fix for conversation detail and playground on branch `feat/m2-2-workspace-context` (stacked on M1.7, uncommitted). Full M0 green in `evidence/talkaris-m0-9af82299-3e0`. See the M2.1/M2.2 lines in docs/talkaris-viability-roadmap.md.

@@ -457,14 +457,18 @@ const DONUT_GAP = 1.4;
         <section class="ck-dpane ck-dlist ck-dplatform" [ckVars]="{ '--l': 8 }" aria-label="Platform status">
           <header class="ck-dhead ck-dlist__head"><h2 class="ck-dh2">Platform status</h2></header>
           <ul class="ck-drows">
-            @for (s of services; track s) {
+            <li class="ck-drow ck-drow--static">
+              <span>API</span>
+              <span class="ck-dstatus" [attr.data-s]="apiStatus[0]"><i></i>{{ apiStatus[1] }}</span>
+            </li>
+            @for (s of unmonitored; track s) {
               <li class="ck-drow ck-drow--static">
                 <span>{{ s }}</span>
-                <span class="ck-dstatus" data-s="active"><i></i>Operational</span>
+                <span class="ck-dstatus" data-s="unknown"><i></i>Not monitored</span>
               </li>
             }
           </ul>
-          <p class="ck-dfaint ck-dplatform__foot">All systems nominal</p>
+          <p class="ck-dfaint ck-dplatform__foot">{{ apiCheckedAt ? 'API checked ' + (apiCheckedAt | date: 'shortTime') + ' by this page' : 'Checking the API…' }}</p>
         </section>
       </div>
     </div>
@@ -485,7 +489,13 @@ export class DashboardComponent implements OnInit {
   readonly metrics = METRICS;
   readonly titleChars = [..."Dashboard"];
   readonly weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  readonly services = ["API", "Widget CDN", "Ingest worker", "Knowledge search"];
+  // M2.4: only the API is measured (this page's own workspace requests); the rest has no health signal yet.
+  readonly unmonitored = ["Widget CDN", "Ingest worker", "Knowledge search"];
+  apiCheckedAt: Date | null = null;
+  get apiStatus(): [string, string] {
+    if (!this.apiCheckedAt) return ["queued", "Checking"];
+    return this.loadError ? ["failed", "Not responding"] : ["active", "Responding"];
+  }
   readonly arc = GAUGE_ARC;
   readonly ticks = GAUGE_TICKS;
   readonly dateLabel = shortDate;
@@ -674,6 +684,8 @@ export class DashboardComponent implements OnInit {
     } catch {
       this.loadError = true;
       return;
+    } finally {
+      this.apiCheckedAt = new Date();
     }
     this.recentJobs = this.overview?.recentJobs ?? [];
     // Load CSAT for first project (non-blocking)
