@@ -14,7 +14,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
     <div class="ck-content">
       <div class="ck-page-header">
         <div>
-          <h1 class="ck-page-header__title">Bot Playground</h1>
+          <h1 class="ck-page-header__title">Playground</h1>
           <p class="ck-page-header__sub">
             This uses the same frame runtime as the embedded widget. No parallel test UI remains here.
           </p>

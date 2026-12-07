@@ -236,7 +236,7 @@ export const routes: Routes = [
         path: "conversations/live",
         loadComponent: () =>
           import("./cockpit/conversations/handover-queue.component").then((m) => m.HandoverQueueComponent),
-        data: { section: "Conversations", title: "Live Queue", mode: "app" },
+        data: { section: "Conversations", title: "Live queue", mode: "app" },
       },
       {
         path: "conversations/:id",
