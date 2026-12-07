@@ -87,6 +87,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                       <a class="ck-btn ck-btn--ghost ck-btn--sm" [routerLink]="['/app/bots', bot.projectKey]">
                         Edit
                       </a>
+                      <a class="ck-btn ck-btn--ghost ck-btn--sm" [routerLink]="['/app/bots', bot.projectKey, 'test']">
+                        Playground
+                      </a>
                       <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="copySnippet(bot.projectKey)">
                         {{ copiedKey === bot.projectKey ? 'Copied' : 'Snippet' }}
                       </button>

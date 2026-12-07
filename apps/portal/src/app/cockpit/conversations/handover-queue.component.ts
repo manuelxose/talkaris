@@ -13,7 +13,7 @@ import { HandoverQueueItem } from "../../core/models";
     <div class="ck-content">
       <div class="ck-page-header">
         <div>
-          <h1 class="ck-page-header__title">Live Handover Queue</h1>
+          <h1 class="ck-page-header__title">Live queue</h1>
           <p class="ck-page-header__sub">
             {{ items.length }} {{ filterStatus }} request{{ items.length !== 1 ? 's' : '' }}
           </p>
