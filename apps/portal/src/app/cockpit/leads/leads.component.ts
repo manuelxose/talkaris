@@ -20,7 +20,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
           <p class="ck-page-header__sub">Contacts captured through bot conversations</p>
         </div>
         <div class="ck-page-header__actions">
-          <span class="ck-badge ck-badge--default">{{ leads.length }} total</span>
+          <span class="ck-badge ck-badge--default">{{ total }} total</span>
         </div>
       </div>
 
@@ -82,6 +82,12 @@ import { CkIconComponent } from "../shell/ck-icon.component";
             </tbody>
           </table>
         </div>
+        @if (leads.length < total) {
+          <div class="ck-auto-160">
+            <span>Showing {{ leads.length }} of {{ total }} leads</span>
+            <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="loadMore()" [disabled]="loadingMore">{{ loadingMore ? 'Loading…' : 'Load more' }}</button>
+          </div>
+        }
       } @else {
         <div class="ck-card">
           <div class="ck-empty">
@@ -100,6 +106,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
 export class LeadsComponent implements OnInit {
   loadError = false;
   leads: LeadItem[] = [];
+  total = 0;
+  loadingMore = false;
+  readonly pageSize = 100;
   loading = true;
   filterStatus = "";
 
@@ -131,11 +140,29 @@ export class LeadsComponent implements OnInit {
     this.loading = true;
     this.loadError = false;
     try {
-      this.leads = await this.api.tenantLeads(tenantId);
+      const page = await this.api.tenantPage<LeadItem>(tenantId, "leads", { limit: this.pageSize });
+      this.leads = page.items;
+      this.total = page.total;
     } catch {
       this.loadError = true;
     } finally {
       this.loading = false;
+    }
+  }
+
+  // M3.5: rows past the first page stay reachable; the server reports the real total.
+  async loadMore(): Promise<void> {
+    const tenantId = this.store.activeTenantId();
+    if (!tenantId || this.loadingMore) return;
+    this.loadingMore = true;
+    try {
+      const page = await this.api.tenantPage<LeadItem>(tenantId, "leads", { limit: this.pageSize, offset: this.leads.length });
+      this.leads = [...this.leads, ...page.items];
+      this.total = page.total;
+    } catch {
+      this.loadError = true;
+    } finally {
+      this.loadingMore = false;
     }
   }
 

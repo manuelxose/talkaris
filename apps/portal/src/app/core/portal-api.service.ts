@@ -301,6 +301,28 @@ export class PortalApiService {
     );
   }
 
+  // M3.5: one page of a tenant list plus the server's real total (X-Total-Count).
+  async tenantPage<T>(
+    tenantId: string,
+    resource: "documents" | "leads" | "conversations" | "ingestions",
+    params: Record<string, string | number | undefined> = {}
+  ): Promise<{ items: T[]; total: number }> {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== "") query.set(key, String(value));
+    }
+    const suffix = query.size ? `?${query.toString()}` : "";
+    const response = await firstValueFrom(
+      this.http.get<T[]>(this.url(`/v1/portal/tenants/${tenantId}/${resource}${suffix}`), {
+        withCredentials: true,
+        observe: "response",
+      })
+    );
+    const items = response.body ?? [];
+    const total = Number(response.headers.get("X-Total-Count"));
+    return { items, total: Number.isFinite(total) && response.headers.has("X-Total-Count") ? total : items.length };
+  }
+
   tenantConversations(tenantId: string, projectKey?: string): Promise<ConversationItem[]> {
     const suffix = projectKey ? `?projectKey=${encodeURIComponent(projectKey)}` : "";
     return firstValueFrom(

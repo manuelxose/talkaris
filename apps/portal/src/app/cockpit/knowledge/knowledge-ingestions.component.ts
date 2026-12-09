@@ -91,6 +91,12 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                 </tbody>
               </table>
             </div>
+            @if (jobs.length < total) {
+              <div class="ck-auto-160">
+                <span>Showing {{ jobs.length }} of {{ total }} jobs</span>
+                <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="loadMore()" [disabled]="loadingMore">{{ loadingMore ? 'Loading…' : 'Load more' }}</button>
+              </div>
+            }
           } @else {
             <div class="ck-card">
               <div class="ck-empty">
@@ -155,6 +161,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
 export class KnowledgeIngestionComponent implements OnInit {
   loadError = false;
   jobs: IngestionItem[] = [];
+  total = 0;
+  loadingMore = false;
+  readonly pageSize = 100;
   projects: Project[] = [];
   loading = true;
   queuing = false;
@@ -199,9 +208,12 @@ export class KnowledgeIngestionComponent implements OnInit {
     this.loadError = false;
     try {
       [this.jobs, this.projects] = await Promise.all([
-        this.api.tenantIngestions(tenantId),
+        this.api.tenantPage<IngestionItem>(tenantId, "ingestions", { limit: this.pageSize }),
         this.api.tenantProjects(tenantId),
-      ]);
+      ]).then(([page, projects]) => {
+        this.total = page.total;
+        return [page.items, projects] as const;
+      });
       if (this.projects.length && !this.queueForm.projectKey) {
         this.queueForm.projectKey = this.projects[0].projectKey;
       }
@@ -223,6 +235,22 @@ export class KnowledgeIngestionComponent implements OnInit {
       setTimeout(() => (this.queueSuccess = false), 3000);
     } finally {
       this.queuing = false;
+    }
+  }
+
+  // M3.5: rows past the first page stay reachable; the server reports the real total.
+  async loadMore(): Promise<void> {
+    const tenantId = this.store.activeTenantId();
+    if (!tenantId || this.loadingMore) return;
+    this.loadingMore = true;
+    try {
+      const page = await this.api.tenantPage<IngestionItem>(tenantId, "ingestions", { limit: this.pageSize, offset: this.jobs.length });
+      this.jobs = [...this.jobs, ...page.items];
+      this.total = page.total;
+    } catch {
+      this.loadError = true;
+    } finally {
+      this.loadingMore = false;
     }
   }
 

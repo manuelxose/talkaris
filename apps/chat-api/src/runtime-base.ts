@@ -63,7 +63,7 @@ const mailTransport = env.SMTP_HOST
     : null;
 app.set("trust proxy", 1);
 app.use(helmet({ crossOriginResourcePolicy: false }));
-app.use(cors({ origin: allowedOrigins, credentials: true }));
+app.use(cors({ origin: allowedOrigins, credentials: true, exposedHeaders: ["X-Total-Count"] }));
 app.use(cookieParser());
 app.use(express.json({ limit: "1mb" }));
 app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev"));
@@ -262,7 +262,19 @@ const platformSettingsSchema = z.object({
 const listQuerySchema = z.object({
     projectKey: z.string().optional(),
     limit: z.coerce.number().int().min(1).max(200).default(50),
+    offset: z.coerce.number().int().min(0).default(0),
+    q: z.string().trim().max(200).optional(),
+    docType: z.string().trim().max(40).optional(),
 });
+// M3.5: list endpoints return one page plus the real total, so the portal never silently loses rows past the limit.
+// shortcut: a page past the end reports total 0 (COUNT OVER needs a row), fine while the portal only steps through existing pages.
+function sendPage(res, rows) {
+    res.set("X-Total-Count", String(rows[0]?.__total ?? 0));
+    res.json(rows.map(({ __total, ...row }) => row));
+}
+function likePattern(text) {
+    return `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
 const blockedPublicEmailDomains = new Set([
     "example.com",
     "example.org",
@@ -1654,15 +1666,16 @@ app.get("/v1/portal/tenants/:tenantId/ingestions", requireTenantRead, asyncHandl
        ij.started_at AS "startedAt",
        ij.finished_at AS "finishedAt",
        s.source_key AS "sourceKey",
-       p.project_key AS "projectKey"
+       p.project_key AS "projectKey",
+       COUNT(*) OVER() AS "__total"
      FROM ingestion_jobs ij
      INNER JOIN sources s ON s.id = ij.source_id
      INNER JOIN projects p ON p.id = ij.project_id
      WHERE p.tenant_id = $1
        ${projectFilter}
-     ORDER BY ij.created_at DESC
-     LIMIT $2`, values);
-    res.json(result.rows);
+     ORDER BY ij.created_at DESC, ij.id
+     LIMIT $2 OFFSET ${parsed.data.offset}`, values);
+    sendPage(res, result.rows);
 }));
 app.post("/v1/portal/tenants/:tenantId/ingestions", requireTenantWrite, asyncHandler(async (req, res) => {
     const parsed = ingestionSchema.safeParse(req.body);
@@ -1693,11 +1706,20 @@ app.get("/v1/portal/tenants/:tenantId/documents", requireTenantRead, asyncHandle
         return;
     }
     const values = [req.params.tenantId, parsed.data.limit];
-    let projectFilter = "";
+    const filters = [];
     if (parsed.data.projectKey) {
         values.push(parsed.data.projectKey);
-        projectFilter = "AND p.project_key = $3";
+        filters.push(`AND p.project_key = $${values.length}`);
     }
+    if (parsed.data.docType) {
+        values.push(parsed.data.docType);
+        filters.push(`AND d.doc_type = $${values.length}`);
+    }
+    if (parsed.data.q) {
+        values.push(likePattern(parsed.data.q));
+        filters.push(`AND (d.title ILIKE $${values.length} OR d.canonical_url ILIKE $${values.length})`);
+    }
+    const projectFilter = filters.join(" ");
     const result = await pool.query(`SELECT
        d.id,
        d.canonical_url AS "canonicalUrl",
@@ -1709,15 +1731,16 @@ app.get("/v1/portal/tenants/:tenantId/documents", requireTenantRead, asyncHandle
        d.current_version AS "currentVersion",
        d.last_ingested_at AS "lastIngestedAt",
        s.source_key AS "sourceKey",
-       p.project_key AS "projectKey"
+       p.project_key AS "projectKey",
+       COUNT(*) OVER() AS "__total"
      FROM documents d
      INNER JOIN sources s ON s.id = d.source_id
      INNER JOIN projects p ON p.id = d.project_id
      WHERE p.tenant_id = $1
        ${projectFilter}
-     ORDER BY d.updated_at DESC
-     LIMIT $2`, values);
-    res.json(result.rows);
+     ORDER BY d.updated_at DESC, d.id
+     LIMIT $2 OFFSET ${parsed.data.offset}`, values);
+    sendPage(res, result.rows);
 }));
 app.get("/v1/portal/tenants/:tenantId/leads", requireTenantRead, asyncHandler(async (req, res) => {
     const parsed = listQuerySchema.safeParse(req.query);
@@ -1738,14 +1761,15 @@ app.get("/v1/portal/tenants/:tenantId/leads", requireTenantRead, asyncHandler(as
        le.delivery_status AS "deliveryStatus",
        le.payload,
        le.created_at AS "createdAt",
-       p.project_key AS "projectKey"
+       p.project_key AS "projectKey",
+       COUNT(*) OVER() AS "__total"
      FROM lead_events le
      INNER JOIN projects p ON p.id = le.project_id
      WHERE p.tenant_id = $1
        ${projectFilter}
-     ORDER BY le.created_at DESC
-     LIMIT $2`, values);
-    res.json(result.rows);
+     ORDER BY le.created_at DESC, le.id
+     LIMIT $2 OFFSET ${parsed.data.offset}`, values);
+    sendPage(res, result.rows);
 }));
 app.get("/v1/portal/tenants/:tenantId/conversations", requireTenantRead, asyncHandler(async (req, res) => {
     const parsed = listQuerySchema.safeParse(req.query);

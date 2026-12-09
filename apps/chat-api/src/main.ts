@@ -780,7 +780,8 @@ app.get(
   asyncHandler(async (req, res) => {
     const tenantId = getRouteParam(req, "tenantId");
     const projectKey = typeof req.query["projectKey"] === "string" ? req.query["projectKey"].trim() : "";
-    const limit = Math.min(100, Math.max(1, Number(req.query["limit"] ?? 100)));
+    const limit = Math.min(100, Math.max(1, Math.trunc(Number(req.query["limit"] ?? 100)) || 100));
+    const offset = Math.max(0, Math.trunc(Number(req.query["offset"] ?? 0)) || 0);
     const params: unknown[] = [tenantId];
     let projectFilter = "";
     if (projectKey) {
@@ -800,7 +801,8 @@ app.get(
          stats.last_message_at AS "lastMessageAt",
          p.project_key AS "projectKey",
          last_msg.body AS "lastMessagePreview",
-         last_msg.role AS "lastMessageRole"
+         last_msg.role AS "lastMessageRole",
+         COUNT(*) OVER() AS "__total"
        FROM conversations c
        INNER JOIN projects p ON p.id = c.project_id
        LEFT JOIN LATERAL (
@@ -817,14 +819,16 @@ app.get(
        ) last_msg ON TRUE
        WHERE p.tenant_id = $1
          ${projectFilter}
-       ORDER BY COALESCE(stats.last_message_at, c.created_at) DESC
-       LIMIT $${params.length}`,
+       ORDER BY COALESCE(stats.last_message_at, c.created_at) DESC, c.id
+       LIMIT $${params.length} OFFSET ${offset}`,
       params
     );
 
-    res.json(result.rows.map((row) => ({
+    // M3.5: the real total travels in a header so the portal can page instead of losing rows past the limit.
+    res.set("X-Total-Count", String(result.rows[0]?.["__total"] ?? 0));
+    res.json(result.rows.map(({ __total, ...row }) => ({
       ...row,
-      ...detectConversationChannel(row.origin),
+      ...detectConversationChannel(row["origin"]),
     })));
   })
 );

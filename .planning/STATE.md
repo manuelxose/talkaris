@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-09: M3.5 complete listings on branch `feat/m3-5-complete-listings` (stacked on M3.4): list endpoints take offset and return the real total in X-Total-Count; documents search/filter/page on the server; leads, conversations and jobs show the total and Load more. Full M0 green in `evidence/talkaris-m0-018e6fc5-49d` (103 pass, 12 known defects). Client-side filters and status counts on those three pages still cover loaded rows only.
+
 2026-12-07: M3.4 recoverable queue on branch `feat/m3-4-recoverable-queue` (stacked on M3.3): per-job advisory lock; running jobs whose lock nobody holds are ended as failed with the cause; watch loop survives errors; ingestions page shows last change. Full M0 green in `evidence/talkaris-m0-029d04c1-1f0` (102 pass, 12 known defects). Hung-but-alive workers are not recovered.
 
 2026-12-07: M3 started with M3.3: ingestion outcome (success/partial/failed/unchanged) recorded by the worker; all-failed jobs end failed; F18 is now a control. Branch `feat/m3-3-ingestion-status` (stacked on M2.7). Full M0 green in `evidence/talkaris-m0-d7c3665b-45b` (101 pass, 12 known defects).

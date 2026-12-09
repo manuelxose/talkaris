@@ -254,6 +254,28 @@ try {
     assert.equal(r.status,'failed',JSON.stringify(r)); assert.equal(r.summary.outcome,'failed');
     assert.ok(r.summary.failedUrls?.includes('http://127.0.0.1:45124/fail')); assert.match(r.error_text,/All 1 URLs failed/);
   });
+  // M3.5: documents are paged, searched and counted on the server, without crossing tenants.
+  await control('M3.5-documents-paged-searched-counted', async () => {
+    const ids = (await db.query(`INSERT INTO documents(project_id,source_id,canonical_url,title,doc_type,visibility)
+      SELECT $1,$2,'http://127.0.0.1:45124/m35-'||n,'M3.5 paging '||n,'markdown','public' FROM generate_series(1,3) n RETURNING id`,[f.projects.a.id,f.sources.a.id])).rows.map(r=>r.id);
+    const page = async (key, query) => {
+      const response = await fetch(api+tenantPath(key,`documents?${query}`),{headers:{Cookie:cookies.admin},signal:AbortSignal.timeout(10000)});
+      assert.equal(response.status,200,query); return { items: await response.json(), total: Number(response.headers.get('x-total-count')) };
+    };
+    try {
+      const all = await page('a','limit=1');
+      assert.equal(all.items.length,1); assert.ok(all.total>=4,`total ${all.total}`);
+      const searched = await page('a','limit=2&q=m3.5%20PAGING');
+      assert.equal(searched.total,3); assert.equal(searched.items.length,2);
+      const next = await page('a','limit=2&offset=2&q=m3.5%20paging');
+      assert.equal(next.items.length,1); assert.ok(!searched.items.some(d=>d.id===next.items[0].id),'pages overlap');
+      assert.equal((await page('a','q=%25')).total,0,'% is matched literally');
+      assert.equal((await page('a','q=M3.5%20paging&docType=pdf')).total,0);
+      assert.equal((await page('a','limit=1&offset=-1').catch(()=>null)),null,'negative offset rejected');
+    } finally {
+      await db.query('DELETE FROM documents WHERE id = ANY($1)',[ids]);
+    }
+  });
   // M3.4: a running job left by a stopped worker is ended with its cause; one a live worker holds is left alone.
   await control('M3.4-abandoned-running-job-recovered', async () => {
     const insertRunning = async () => (await db.query(`INSERT INTO ingestion_jobs(project_id,source_id,status,requested_by,started_at) VALUES($1,$2,'running','m0-regression',NOW()) RETURNING id`,[f.projects.a.id,f.sources.a.id])).rows[0].id;
