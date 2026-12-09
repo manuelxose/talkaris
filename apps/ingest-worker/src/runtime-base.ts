@@ -11,6 +11,7 @@ import { PDFParse } from "pdf-parse";
 import { safeFetch } from "@tecnoria-chat/infrastructure";
 import { jobOutcome } from "./job-outcome.js";
 import { selectedPageEntries } from "./selected-pages.js";
+import { urlsToRemove } from "./source-sync.js";
 const envSchema = z.object({
     DATABASE_URL: z.string().min(1),
     FETCH_TIMEOUT_MS: z.coerce.number().default(15000),
@@ -170,7 +171,7 @@ async function fetchText(url, job) {
             // M1.5: tenant-supplied URLs go through the shared outbound policy.
             const response = await safeFetch(url, { headers: { "user-agent": env.CRAWLER_USER_AGENT }, timeoutMs: env.FETCH_TIMEOUT_MS, maxBytes: env.FETCH_MAX_BYTES });
             if (!response.ok) {
-                throw new Error(`Fetch failed for ${url}: ${response.status}`);
+                throw Object.assign(new Error(`Fetch failed for ${url}: ${response.status}`), { status: response.status });
             }
             return {
                 body: response.text(),
@@ -823,12 +824,14 @@ async function processJob(job) {
         }
         const urls = await discoverUrls(job);
         summary.discovered = urls.length;
+        const seen = [], gone = [];
         const client = await pool.connect();
         try {
             for (const entry of urls) {
                 try {
                     const fetched = await fetchText(entry.url, job);
                     summary.fetched += 1;
+                    seen.push(entry.url);
                     if (!fetched.contentType?.includes("text/html") && job.kind === "sitemap") {
                         summary.skipped += 1;
                         continue;
@@ -850,13 +853,25 @@ async function processJob(job) {
                     else {
                         document = extractDocument(entry.url, fetched.body, job.default_category, headers);
                     }
+                    seen.push(document.canonicalUrl);
                     const result = await upsertDocument(client, job, document);
                     summary[result] += 1;
                 }
-                catch {
-                    summary.failedUrls.push(entry.url);
+                catch (error) {
+                    // M3.6: a public page that answers 404/410 was deleted on the site, not a failed fetch.
+                    if (!job.source_config?.upload && (error?.status === 404 || error?.status === 410)) gone.push(entry.url);
+                    else summary.failedUrls.push(entry.url);
                 }
             }
+            // M3.6: a sitemap or confirmed page list is the source's whole page set unless the crawl cap cut it.
+            // An empty list is never complete, so a broken sitemap cannot empty the source.
+            const complete = (job.kind === "sitemap" || Boolean(job.source_config?.selectedPages?.length)) && urls.length > 0 && urls.length < env.CRAWL_MAX_PAGES;
+            const indexed = (await client.query(`SELECT canonical_url FROM documents WHERE project_id = $1 AND source_id = $2`, [job.project_id, job.source_id])).rows.map((row) => row.canonical_url);
+            const removed = urlsToRemove(indexed, { seen, gone, failed: summary.failedUrls.length, complete });
+            if (removed.length) {
+                await client.query(`DELETE FROM documents WHERE project_id = $1 AND source_id = $2 AND canonical_url = ANY($3)`, [job.project_id, job.source_id, removed]);
+            }
+            summary.removed = removed.length;
         }
         finally {
             client.release();

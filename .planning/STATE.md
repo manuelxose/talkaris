@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-09: M3.6 first step on branch `feat/m3-6-stable-sources` (stacked on M3.1): the worker removes a source's documents whose pages answer 404/410, and those a complete clean crawl (sitemap or confirmed pages, not capped, not empty, no other failures) no longer finds, including pages unselected in the wizard. Full M0 green in `evidence/talkaris-m0-8d7ea430-a29` (107 pass, 12 known defects). The deleting path has no M0 control; file-type and controlled-site checks still open.
+
 2026-12-09: M3.1 honest wizard on branch `feat/m3-1-honest-wizard` (stacked on M3.2): detected language confirmed and saved with languageMode; selected pages sent as selectedPages, stored in source_config and crawled exactly by the worker. Full M0 green in `evidence/talkaris-m0-d0754954-37d` (106 pass, 12 known defects). Unselected pages already indexed are not removed (M3.6).
 
 2026-12-09: M3.2 analysis and save on branch `feat/m3-2-analysis-save` (stacked on M3.5). Security fix: project upsert could move another tenant's bot by key; now 409. Saves keep site key and language. New tenant-level crawl so the new-bot wizard can analyze. Wizard: cancel, timers cleared on error, server error messages, idempotent first create. Full M0 green in `evidence/talkaris-m0-c838454f-5e0` (105 pass, 12 known defects).

@@ -317,6 +317,24 @@ try {
       await db.query('DELETE FROM ingestion_jobs WHERE id=$1',[job.id]); await db.query('DELETE FROM sources WHERE id=$1',[source.id]);
     }
   });
+  // M3.6: a crawl whose pages fail to fetch must not delete what the source already indexed.
+  await control('M3.6-failed-crawl-keeps-indexed-pages', async () => {
+    const source=(await db.query(`INSERT INTO sources(project_id,source_key,kind,entry_url,allowed_domains,source_config) VALUES($1,'m0-m36-keep','sitemap','http://127.0.0.1:45124/m36-sitemap.xml',$2,$3) RETURNING id`,
+      [f.projects.a.id,['127.0.0.1'],JSON.stringify({selectedPages:['http://127.0.0.1:45124/m36-a']})])).rows[0];
+    await db.query(`INSERT INTO documents(project_id,source_id,canonical_url,title,doc_type) VALUES($1,$2,'http://127.0.0.1:45124/m36-unselected','M3.6 kept','html')`,[f.projects.a.id,source.id]);
+    const job=(await db.query(`INSERT INTO ingestion_jobs(project_id,source_id,status,requested_by) VALUES($1,$2,'queued','m0-regression') RETURNING id`,[f.projects.a.id,source.id])).rows[0];
+    try {
+      const worker = spawn(process.execPath,['--import','tsx','apps/ingest-worker/src/main.ts'],{env:process.env,stdio:['ignore','pipe','pipe']});
+      let log = ''; worker.stdout.on('data',c=>log+=c); worker.stderr.on('data',c=>log+=c);
+      const timeout = setTimeout(()=>worker.kill('SIGKILL'),30000);
+      const [code] = await once(worker,'exit'); clearTimeout(timeout); assert.equal(code,0,log);
+      const r=(await db.query('SELECT summary FROM ingestion_jobs WHERE id=$1',[job.id])).rows[0];
+      assert.equal(r.summary.failedUrls.length,1,JSON.stringify(r.summary)); assert.equal(r.summary.removed,0,JSON.stringify(r.summary));
+      assert.equal((await db.query('SELECT 1 FROM documents WHERE source_id=$1',[source.id])).rowCount,1,log);
+    } finally {
+      await db.query('DELETE FROM ingestion_jobs WHERE id=$1',[job.id]); await db.query('DELETE FROM sources WHERE id=$1',[source.id]);
+    }
+  });
   await control('M3.2-tenant-crawl-guarded', async () => {
     assert.equal((await request(tenantPath('a','crawl'),'viewer','POST',{url:'https://m0-public.example/'})).status,403);
     assert.equal((await request(tenantPath('b','crawl'),'editor','POST',{url:'https://m0-public.example/'})).status,403);
