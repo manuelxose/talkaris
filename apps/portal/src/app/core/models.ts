@@ -27,6 +27,7 @@ export interface WebsiteIntegrationResult {
   sourceKey: string;
   entryUrl: string;
   allowedDomains: string[];
+  selectedPages?: number | null;
   ingestionJobId: string;
   snippet: string;
 }

@@ -246,6 +246,8 @@ const WidgetMessageSchema = z.object({
 
 const WebsiteIntegrationSchema = z.object({
   baseUrl: z.string().url(),
+  // M3.1: pages confirmed in the wizard; when sent, ingestion fetches only these.
+  selectedPages: z.array(z.string().url().max(2048)).min(1).max(500).optional(),
 });
 
 const defaultPromptPolicy: PromptPolicy = {
@@ -736,7 +738,7 @@ app.post(
 
     const actor = (req as PortalRequest).user?.email ?? "portal";
     try {
-      res.json(await provisionWebsiteIntegration(project, parsed.data.baseUrl, actor));
+      res.json(await provisionWebsiteIntegration(project, parsed.data.baseUrl, actor, parsed.data.selectedPages));
     } catch (error) {
       if (!(error instanceof UnsafeUrlError || error instanceof FetchLimitError)) throw error;
       res.status(400).json({ code: "INVALID_INPUT", message: error.message });
@@ -2893,12 +2895,14 @@ async function getCanonicalEmbedSettings(): Promise<{
 async function provisionWebsiteIntegration(
   project: ProjectRecord,
   baseUrl: string,
-  requestedBy: string
+  requestedBy: string,
+  selectedPages?: string[]
 ): Promise<{
   detectedMode: "sitemap" | "html";
   sourceKey: string;
   entryUrl: string;
   allowedDomains: string[];
+  selectedPages: number | null;
   ingestionJobId: string;
   snippet: string;
 }> {
@@ -2907,6 +2911,20 @@ async function provisionWebsiteIntegration(
   const inferredDomains = inferAllowedDomains(normalizedBaseUrl);
   const nextAllowedDomains = [...new Set([...project.allowedDomains, ...inferredDomains])];
   const sourceKey = canonicalWebsiteSourceKey();
+  // M3.1: keep only pages on the bot's domains, so a selection cannot widen what the crawler may fetch.
+  const pages = selectedPages
+    ? [...new Set(selectedPages.filter((page) => {
+        try {
+          const host = new URL(page).hostname.toLowerCase();
+          return nextAllowedDomains.some((domain) => host === domain || host.endsWith(`.${domain}`));
+        } catch {
+          return false;
+        }
+      }))]
+    : null;
+  if (pages && !pages.length) {
+    throw new UnsafeUrlError("None of the selected pages belong to this website");
+  }
   const nextMetadata = deepMergeRecord(project.metadata, {
     websiteIntegration: {
       sourceKey,
@@ -2968,6 +2986,7 @@ async function provisionWebsiteIntegration(
         normalizedBaseUrl,
         provisioner: "website-integration",
         requestedBy,
+        ...(pages ? { selectedPages: pages } : {}),
       }),
     ]
   );
@@ -2994,6 +3013,7 @@ async function provisionWebsiteIntegration(
     sourceKey,
     entryUrl: discovery.entryUrl,
     allowedDomains: nextAllowedDomains,
+    selectedPages: pages ? pages.length : null,
     ingestionJobId: ingestionJob.rows[0].id,
     snippet,
   };

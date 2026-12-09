@@ -10,6 +10,7 @@ import { Client as NotionClient } from "@notionhq/client";
 import { PDFParse } from "pdf-parse";
 import { safeFetch } from "@tecnoria-chat/infrastructure";
 import { jobOutcome } from "./job-outcome.js";
+import { selectedPageEntries } from "./selected-pages.js";
 const envSchema = z.object({
     DATABASE_URL: z.string().min(1),
     FETCH_TIMEOUT_MS: z.coerce.number().default(15000),
@@ -228,11 +229,16 @@ function parseSitemap(xml) {
     return urls.filter((item) => Boolean(item));
 }
 async function discoverUrls(job) {
+    const allowedDomains = [...new Set([...(job.source_domains ?? []), ...(job.project_domains ?? [])])];
+    // M3.1: pages confirmed in the wizard are the crawl, not metadata: only those are fetched.
+    const selected = job.source_config?.selectedPages;
+    if (Array.isArray(selected) && selected.length) {
+        return selectedPageEntries(selected, allowedDomains, env.CRAWL_MAX_PAGES);
+    }
     if (job.kind !== "sitemap") {
         return [{ url: job.entry_url }];
     }
     const { body } = await fetchText(job.entry_url);
-    const allowedDomains = [...new Set([...(job.source_domains ?? []), ...(job.project_domains ?? [])])];
     return parseSitemap(body).filter((entry) => {
         return urlAllowed(entry.url, allowedDomains) && shouldInclude(entry.url, job.include_patterns ?? [], job.exclude_patterns ?? []);
     }).slice(0, env.CRAWL_MAX_PAGES);

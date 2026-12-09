@@ -147,6 +147,21 @@ interface SiteProfile extends CrawlBrandSignals {
                       <input class="ck-input" [(ngModel)]="form.botName" placeholder="Nexus Assistant" aria-label="Assistant Name" />
                     </div>
                     <div class="ck-field">
+                      <label class="ck-label" for="bot-language">Language</label>
+                      <select id="bot-language" class="ck-select" [(ngModel)]="form.language">
+                        @for (option of languageOptions(); track option.code) {
+                          <option [value]="option.code">{{ option.label }}</option>
+                        }
+                      </select>
+                      @if (siteProfile?.language) {
+                        <span class="ck-text-xs ck-text-muted">Detected on the site: {{ siteProfile?.language }}</span>
+                      }
+                      <label class="ck-row-start ck-text-sm">
+                        <input type="checkbox" [ngModel]="form.languageMode === 'auto'" (ngModelChange)="form.languageMode = $event ? 'auto' : 'fixed'" />
+                        Reply in each visitor's language
+                      </label>
+                    </div>
+                    <div class="ck-field">
                       <label class="ck-label">Allowed Domains</label>
                       <input class="ck-input" [(ngModel)]="form.allowedDomainsText" placeholder="example.com, app.example.com" aria-label="Allowed Domains" />
                     </div>
@@ -179,13 +194,20 @@ interface SiteProfile extends CrawlBrandSignals {
               <p class="wizard-sub">Keep the pages that should feed the assistant and exclude the noise.</p>
 
               <div class="ck-card">
+                @if (discoveredPages.length) {
+                  <p class="ck-text-sm ck-text-muted">
+                    {{ selectedPageCount }} of {{ discoveredPages.length }} pages selected. Only the selected pages are ingested.
+                  </p>
+                } @else {
+                  <p class="ck-text-sm ck-text-muted">No pages were analyzed. The assistant starts without website content.</p>
+                }
                 <div class="page-list">
                   <div class="page-item" *ngFor="let page of discoveredPages">
                     <div class="page-info">
                       <span class="page-title">{{ page.title || page.url }}</span>
                       <span class="page-url">{{ page.url }}</span>
                     </div>
-                    <input type="checkbox" [(ngModel)]="page.enabled" />
+                    <input type="checkbox" [(ngModel)]="page.enabled" [attr.aria-label]="'Include ' + (page.title || page.url)" />
                   </div>
                 </div>
               </div>
@@ -305,7 +327,7 @@ interface SiteProfile extends CrawlBrandSignals {
           <div class="wizard-footer" *ngIf="isNew">
             <button class="ck-btn ck-btn--ghost" (click)="prevStep()" [disabled]="currentStep === 'source'">Back</button>
             <div class="spacer"></div>
-            <button class="ck-btn ck-btn--primary" (click)="nextStep()" [disabled]="saving || analyzing">
+            <button class="ck-btn ck-btn--primary" (click)="nextStep()" [disabled]="saving || analyzing || (currentStep === 'knowledge' && discoveredPages.length > 0 && selectedPageCount === 0)">
               {{ currentStep === "deploy" ? "Finish" : "Next Step" }}
             </button>
           </div>
@@ -393,6 +415,8 @@ export class BotBuilderComponent implements OnInit, OnDestroy {
       surfaceColor: "#0f172a",
       textColor: "#f8fafc",
       presetKey: "indigo" as WidgetPresetKey,
+      language: "en",
+      languageMode: "fixed" as "fixed" | "auto",
     };
 
   constructor(
@@ -535,6 +559,8 @@ export class BotBuilderComponent implements OnInit, OnDestroy {
         this.siteProfile.language
       );
       this.form.allowedDomainsText = new URL(result.baseUrl || this.sourceUrl).hostname;
+      // M3.1: the detected language is a proposal the user confirms in the identity step.
+      this.form.language = this.primaryLanguage(this.siteProfile.language) || this.form.language;
       if (this.form.projectKey.startsWith("bot-")) {
         this.form.projectKey = this.defaultProjectKey(this.siteProfile.siteName || this.form.name);
       }
@@ -554,6 +580,29 @@ export class BotBuilderComponent implements OnInit, OnDestroy {
       this.analysisLogs.push("Analysis failed");
       this.error = `Could not analyze this site: ${this.errorMessage(error)}`;
     }
+  }
+
+  get selectedPageCount(): number {
+    return this.discoveredPages.filter((page) => page.enabled).length;
+  }
+
+  languageOptions(): { code: string; label: string }[] {
+    const known = [
+      { code: "es", label: "Spanish" },
+      { code: "en", label: "English" },
+      { code: "pt", label: "Portuguese" },
+      { code: "fr", label: "French" },
+      { code: "de", label: "German" },
+      { code: "it", label: "Italian" },
+      { code: "ca", label: "Catalan" },
+    ];
+    return known.some((option) => option.code === this.form.language)
+      ? known
+      : [...known, { code: this.form.language, label: this.form.language }];
+  }
+
+  private primaryLanguage(value?: string | null): string {
+    return (value ?? "").trim().toLowerCase().split(/[-_]/)[0] ?? "";
   }
 
   private errorMessage(error: unknown): string {
@@ -614,6 +663,8 @@ export class BotBuilderComponent implements OnInit, OnDestroy {
       surfaceColor: bot.widgetTheme.surfaceColor,
       textColor: bot.widgetTheme.textColor,
       presetKey: bot.widgetTheme.presetKey ?? this.resolveThemeKey(bot.widgetTheme.accentColor),
+      language: bot.language || "en",
+      languageMode: bot.languageMode ?? "fixed",
     };
     const storedSiteProfile = (bot.metadata?.["siteProfile"] as Partial<SiteProfile> | undefined) ?? undefined;
     if (storedSiteProfile?.siteName) {
@@ -644,7 +695,13 @@ export class BotBuilderComponent implements OnInit, OnDestroy {
     try {
       await this.saveProject(tenantId);
       if (this.sourceUrl.trim()) {
-        const website = await this.api.provisionWebsiteIntegration(tenantId, this.form.projectKey, this.sourceUrl);
+        const selected = this.discoveredPages.filter((page) => page.enabled).map((page) => page.url);
+        const website = await this.api.provisionWebsiteIntegration(
+          tenantId,
+          this.form.projectKey,
+          this.sourceUrl,
+          this.discoveredPages.length ? selected : undefined
+        );
         this.form.allowedDomainsText = website.allowedDomains.join(", ");
         this.snippetText = website.snippet;
       } else {
@@ -687,6 +744,8 @@ export class BotBuilderComponent implements OnInit, OnDestroy {
       projectKey: this.form.projectKey,
       name: this.form.name || this.form.botName,
       status: this.form.status,
+      language: this.form.language,
+      languageMode: this.form.languageMode,
       botName: this.form.botName,
       allowedDomains: this.form.allowedDomainsText
         .split(",")

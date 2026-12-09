@@ -196,12 +196,13 @@ export class PortalApiService {
   provisionWebsiteIntegration(
     tenantId: string,
     projectKey: string,
-    baseUrl: string
+    baseUrl: string,
+    selectedPages?: string[]
   ): Promise<WebsiteIntegrationResult> {
     return firstValueFrom(
       this.http.post<WebsiteIntegrationResult>(
         this.url(`/v1/portal/tenants/${tenantId}/projects/${projectKey}/website-integration`),
-        { baseUrl },
+        { baseUrl, ...(selectedPages ? { selectedPages } : {}) },
         { withCredentials: true }
       )
     );
