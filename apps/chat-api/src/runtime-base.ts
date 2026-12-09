@@ -2551,10 +2551,15 @@ app.put("/v1/portal/tenants/:tenantId/conversations/:conversationId/handover", r
 // CSAT — Widget
 app.post("/v1/widget/conversations/:conversationId/rating", asyncHandler(async (req, res) => {
     const { conversationId } = req.params;
-    const { score, comment } = z.object({
+    const parsed = z.object({
         score: z.number().int().min(1).max(5),
         comment: z.string().max(1000).optional(),
-    }).parse(req.body);
+    }).safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
+        return;
+    }
+    const { score, comment } = parsed.data;
     const conv = await pool.query(`SELECT project_id FROM conversations WHERE id = $1`, [conversationId]);
     if (!conv.rows[0]) {
         res.status(404).json({ code: "NOT_FOUND" });
@@ -2562,7 +2567,7 @@ app.post("/v1/widget/conversations/:conversationId/rating", asyncHandler(async (
     }
     await pool.query(`INSERT INTO conversation_ratings (conversation_id, project_id, score, comment)
      VALUES ($1, $2, $3, $4)
-     ON CONFLICT ON CONSTRAINT idx_conversation_ratings_unique DO UPDATE SET score = $3, comment = $4`, [conversationId, conv.rows[0].project_id, score, comment ?? null]);
+     ON CONFLICT (conversation_id) DO UPDATE SET score = $3, comment = $4, created_at = NOW()`, [conversationId, conv.rows[0].project_id, score, comment ?? null]);
     res.json({ ok: true });
 }));
 // CSAT — Single conversation rating (portal)

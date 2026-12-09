@@ -2,26 +2,22 @@
   "/app/dashboard@390:direct": {
     "events": [
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
-      "http:500:/api/v1/portal/tenants/:uuid/analytics/satisfaction",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "c204a58a79ed430767fc54f9fc47ba7065fe874660ff167b00ba9e9ad49f66b4"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/dashboard@390:reload": {
     "events": [
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
-      "http:500:/api/v1/portal/tenants/:uuid/analytics/satisfaction",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "c204a58a79ed430767fc54f9fc47ba7065fe874660ff167b00ba9e9ad49f66b4"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/bots@390:direct": {
     "events": [
@@ -632,26 +628,22 @@
   "/app/dashboard@768:direct": {
     "events": [
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
-      "http:500:/api/v1/portal/tenants/:uuid/analytics/satisfaction",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "c204a58a79ed430767fc54f9fc47ba7065fe874660ff167b00ba9e9ad49f66b4"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/dashboard@768:reload": {
     "events": [
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
-      "http:500:/api/v1/portal/tenants/:uuid/analytics/satisfaction",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "c204a58a79ed430767fc54f9fc47ba7065fe874660ff167b00ba9e9ad49f66b4"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/bots@768:direct": {
     "events": [
@@ -1262,26 +1254,22 @@
   "/app/dashboard@1440:direct": {
     "events": [
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
-      "http:500:/api/v1/portal/tenants/:uuid/analytics/satisfaction",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "c204a58a79ed430767fc54f9fc47ba7065fe874660ff167b00ba9e9ad49f66b4"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/dashboard@1440:reload": {
     "events": [
       "console:Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
-      "console:Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
-      "http:500:/api/v1/portal/tenants/:uuid/analytics/satisfaction",
       "requestfailed:https://fonts.googleapis.com/css2:net::ERR_BLOCKED_BY_CLIENT.Inspector"
     ],
     "dataChecks": {
       "axe": []
     },
-    "signature": "c204a58a79ed430767fc54f9fc47ba7065fe874660ff167b00ba9e9ad49f66b4"
+    "signature": "26fd6322f61a6ebbe4c5d3946fb75d020c7562ea723fdaaa0af34d45fb76f335"
   },
   "/app/bots@1440:direct": {
     "events": [

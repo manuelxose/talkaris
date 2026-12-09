@@ -151,11 +151,6 @@ for(const [role,path,method,body] of [
 ]) await control(`M1.2-${role}-${method}-${path.split('/').pop()}-denied`,async()=>assert.equal((await request(tenantPath('a',path),role,method,body)).status,403));
 await defect('F07-invitation-index', () => request(tenantPath('a','invitations'),'admin','POST',{email:'new-invite@example.test',role:'editor'}),
   r => r.status === 200, r => r.status === 500 && /constraint "idx_invitations_tenant_email".*does not exist/.test(r.data.message), 'Invitation persists and is delivered to local mail receiver', 'M5');
-await defect('F08-rating-index', () => request(`/v1/widget/conversations/${f.conversations.a.id}/rating`,null,'POST',{score:5,comment:'M0 updated rating'}),
-  r => r.status === 200, r => r.status === 500 && /constraint "idx_conversation_ratings_unique".*does not exist/.test(r.data.message), 'Rating upsert persists requested score', 'M4');
-await defect('F09-canonical-satisfaction', () => request(tenantPath('a','analytics/satisfaction'),'admin'),
-  r => r.status === 200 && r.data.total === 1 && Number(r.data.avg) === 4,
-  r => r.status === 500 && /distribution.data.*GROUP BY/.test(r.text), 'CSAT matches the one seeded rating; exercise canonical override', 'M4');
 await defect('F10-handover-queue', () => request(tenantPath('a','handovers'),'admin'), r => r.status === 200 && r.text.includes(f.handover.a.id),
   r => r.status === 500 && /column c.session_id does not exist/.test(r.text), 'Populated handover queue returns seeded item', 'M4');
 for(const status of ['assigned','closed']) await defect(`F10-original-${status}-queue`,()=>request(tenantPath('a',`handovers?status=${status}`),'admin'),r=>r.status===200&&Array.isArray(r.data),r=>r.status===500&&r.data.message==='column c.session_id does not exist','Each handover status queries the current schema','M4');
@@ -393,6 +388,33 @@ try {
     } finally {
       await holder.end();
       await db.query('DELETE FROM ingestion_jobs WHERE id = ANY($1)',[[abandoned,live]]);
+    }
+  });
+  // M4.2: rating first/update/several scores and CSAT aggregates against a known set; restores the seeded rating.
+  await control('M4.2-csat-ratings-aggregate', async () => {
+    const pa=f.projects.a, key='m0-m42-empty', csat=(q='')=>request(tenantPath('a',`analytics/satisfaction${q}`),'viewer');
+    const rate=(id,score,comment)=>request(`/v1/widget/conversations/${id}/rating`,null,'POST',{score,comment});
+    const zero={1:0,2:0,3:0,4:0,5:0}, extra=[];
+    try {
+      let r=await csat(); assert.equal(r.status,200,r.text);
+      assert.deepEqual([r.data.total,r.data.avg,r.data.distribution],[1,4,{...zero,4:1}]);
+      assert.equal((await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 CSAT empty',siteKey:'m0-m42-site-key'})).status,201);
+      r=await csat(`?projectKey=${key}`); assert.equal(r.status,200,r.text);
+      assert.deepEqual([r.data.total,r.data.avg,r.data.distribution,r.data.recentComments],[0,0,zero,[]]);
+      for(let i=0;i<2;i++) extra.push((await db.query('INSERT INTO conversations(project_id,site_key,origin) VALUES($1,$2,$3) RETURNING id',[pa.id,pa.siteKey,'http://localhost:45103'])).rows[0].id);
+      assert.equal((await rate(extra[0],2)).status,200);
+      assert.equal((await rate(extra[1],5,'M0 great')).status,200);
+      r=await rate(f.conversations.a.id,1,'M0 updated rating'); assert.equal(r.status,200,r.text);
+      assert.equal((await db.query('SELECT COUNT(*)::int n FROM conversation_ratings WHERE conversation_id=$1',[f.conversations.a.id])).rows[0].n,1);
+      assert.equal((await rate(f.conversations.a.id,6)).status,400);
+      r=await csat(); assert.equal(r.status,200,r.text);
+      assert.deepEqual([r.data.total,r.data.avg,r.data.distribution],[3,2.67,{1:1,2:1,3:0,4:0,5:1}]);
+      assert.equal(r.data.recentComments[0].comment,'M0 updated rating'); assert.ok(!r.text.includes(f.ratings.b.comment));
+      r=await request(tenantPath('b','analytics/satisfaction'),'outsider'); assert.deepEqual([r.data.total,r.data.avg],[1,2]);
+    } finally {
+      if(extra.length) await db.query('DELETE FROM conversations WHERE id = ANY($1)',[extra]);
+      await db.query('UPDATE conversation_ratings SET score=$2,comment=$3 WHERE conversation_id=$1',[f.conversations.a.id,f.ratings.a.score,f.ratings.a.comment]);
+      await db.query('DELETE FROM projects WHERE project_key=$1',[key]);
     }
   });
 } finally { await db.end(); }

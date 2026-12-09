@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-09: M4.2 CSAT on branch `feat/m4-2-csat` (stacked on M4.1): F08 fixed (rating upsert on conversation_id, 400 on bad score) and F09 fixed (canonical satisfaction aggregate works with zero, one and several ratings). New control `M4.2-csat-ratings-aggregate`. Full M0 regressions green in `evidence/talkaris-m0-328ea7ba-35b` (113 pass, 7 known defects); browser changed only by the removed dashboard satisfaction 500s, baseline updated.
+
 2026-12-09: M4 started with M4.1 exports on branch `feat/m4-1-exports` (stacked on M3.8): F11 fixed; conversation, lead and analytics CSV exports read the current schema, take projectKey/from/to and escape cells (quotes, line breaks, BOM, formula neutralization). Analytics export dialog gets bot and date filters. Full M0 green in `evidence/talkaris-m0-2db1ba10-b00` (112 pass, 9 known defects).
 
 2026-12-09: M3.8 first step on branch `feat/m3-8-publication-states` (stacked on M3.7): new tenant deployments endpoint; Deployments page shows snippet generated, content ready (indexed docs) and installation verified (widget session from an allowed domain) as separate states, plus not-served for draft/disabled. Full M0 green in `evidence/talkaris-m0-0bc4c269-f3b` (108 pass, 12 known defects). Real-site snippet, config change, cache and load checks still open.

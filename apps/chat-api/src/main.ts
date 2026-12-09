@@ -999,8 +999,8 @@ app.get(
        SELECT
          ROUND(AVG(score)::numeric, 2)::text AS avg,
          COUNT(*)::text AS total,
-         distribution.data AS distribution
-       FROM scoped, distribution`,
+         (SELECT data FROM distribution) AS distribution
+       FROM scoped`,
       params
     );
 
