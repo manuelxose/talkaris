@@ -276,6 +276,35 @@ try {
       await db.query('DELETE FROM documents WHERE id = ANY($1)',[ids]);
     }
   });
+  // M3.2: saving a bot never takes over another tenant's key, never resets the site key or language,
+  // and a retried wizard create updates the same bot instead of failing or duplicating it.
+  await control('M3.2-project-save-safe', async () => {
+    const before = (await db.query('SELECT tenant_id,site_key FROM projects WHERE id=$1',[f.projects.b.id])).rows[0];
+    const takeover = await request(tenantPath('a','projects'),'editor','POST',{projectKey:f.projects.b.projectKey,name:'M0 takeover attempt'});
+    assert.equal(takeover.status,409,takeover.text); assert.equal(takeover.data.code,'PROJECT_KEY_TAKEN');
+    assert.deepEqual((await db.query('SELECT tenant_id,site_key FROM projects WHERE id=$1',[f.projects.b.id])).rows[0],before,'foreign project unchanged');
+    const key='m0-m32-wizard', siteKey='m0-m32-site-key-1';
+    try {
+      const created = await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 wizard bot',siteKey,mustCreate:true,language:'en',languageMode:'auto'});
+      assert.equal(created.status,201,created.text);
+      const retried = await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 wizard bot retry',siteKey,mustCreate:true});
+      assert.equal(retried.status,201,retried.text); assert.equal(retried.data.id,created.data.id);
+      const duplicate = await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 other wizard',siteKey:'m0-m32-site-key-2',mustCreate:true});
+      assert.equal(duplicate.status,409,duplicate.text);
+      const edited = await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 wizard bot edited'});
+      assert.equal(edited.status,201,edited.text);
+      const row=(await db.query('SELECT site_key,language,language_mode,name,tenant_id FROM projects WHERE project_key=$1',[key])).rows[0];
+      assert.deepEqual([row.site_key,row.language,row.language_mode,row.name,row.tenant_id],[siteKey,'en','auto','M0 wizard bot edited',f.tenants.a.id]);
+    } finally {
+      await db.query('DELETE FROM projects WHERE project_key=$1',[key]);
+    }
+  });
+  await control('M3.2-tenant-crawl-guarded', async () => {
+    assert.equal((await request(tenantPath('a','crawl'),'viewer','POST',{url:'https://m0-public.example/'})).status,403);
+    assert.equal((await request(tenantPath('b','crawl'),'editor','POST',{url:'https://m0-public.example/'})).status,403);
+    assert.equal((await request(tenantPath('a','crawl'),'editor','POST',{url:'ftp://127.0.0.1:45124/internal'})).status,400);
+    assert.equal((await request(tenantPath('a','crawl'),'editor','POST',{url:'http://127.0.0.1:45124/internal'})).status,400);
+  });
   // M3.4: a running job left by a stopped worker is ended with its cause; one a live worker holds is left alone.
   await control('M3.4-abandoned-running-job-recovered', async () => {
     const insertRunning = async () => (await db.query(`INSERT INTO ingestion_jobs(project_id,source_id,status,requested_by,started_at) VALUES($1,$2,'running','m0-regression',NOW()) RETURNING id`,[f.projects.a.id,f.sources.a.id])).rows[0].id;

@@ -622,10 +622,10 @@ export class PortalApiService {
   }
 
   // --- V4: Crawl ---
-  crawl(tenantId: string, projectKey: string, url: string): Promise<CrawlResult> {
+  crawl(tenantId: string, url: string): Promise<CrawlResult> {
     return firstValueFrom(
       this.http.post<CrawlResult>(
-        this.url(`/v1/portal/tenants/${tenantId}/projects/${projectKey}/crawl`),
+        this.url(`/v1/portal/tenants/${tenantId}/crawl`),
         { url },
         { withCredentials: true }
       )

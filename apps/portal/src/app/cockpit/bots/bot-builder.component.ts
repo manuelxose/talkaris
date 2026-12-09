@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnInit } from "@angular/core";
+import { Component, OnDestroy, OnInit } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { PortalApiService } from "../../core/portal-api.service";
@@ -112,8 +112,11 @@ interface SiteProfile extends CrawlBrandSignals {
                     <div class="ck-form-inline">
                       <input class="ck-input ck-grow" [(ngModel)]="sourceUrl" placeholder="https://example.com" aria-label="Website URL" />
                       <button class="ck-btn ck-btn--primary" (click)="analyzeSite()" [disabled]="analyzing || !sourceUrl.trim()">
-                        {{ analyzing ? "Analyzing…" : "Analyze Site" }}
+                        {{ analyzing ? "Analyzing…" : analysisFailed ? "Try again" : "Analyze Site" }}
                       </button>
+                      @if (analyzing) {
+                        <button class="ck-btn ck-btn--ghost" (click)="cancelAnalysis()">Cancel</button>
+                      }
                     </div>
                   </div>
                   <p class="ck-text-sm ck-text-muted">Talkaris infers the bot identity, the domain allowlist and the canonical website ingestion path automatically.</p>
@@ -311,7 +314,7 @@ interface SiteProfile extends CrawlBrandSignals {
     </div>
   `,
 })
-export class BotBuilderComponent implements OnInit {
+export class BotBuilderComponent implements OnInit, OnDestroy {
   readonly widgetThemes: WidgetThemeOption[] = [
     {
       key: "indigo",
@@ -366,6 +369,13 @@ export class BotBuilderComponent implements OnInit {
   analysisProgress = 0;
   analysisLogs: string[] = [];
   discoveredPages: DiscoveredPage[] = [];
+  analysisFailed = false;
+  // M3.2: one site key per wizard run, so a retried first save is recognised as the same bot instead of a duplicate.
+  private readonly wizardSiteKey = globalThis.crypto?.randomUUID?.() ?? `wiz-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  private savedOnce = false;
+  private analysisSeq = 0;
+  private progressTimer?: ReturnType<typeof setInterval>;
+  private advanceTimer?: ReturnType<typeof setTimeout>;
 
   form = {
     projectKey: "",
@@ -451,24 +461,54 @@ export class BotBuilderComponent implements OnInit {
     }
   }
 
+  ngOnDestroy(): void {
+    this.stopAnalysisTimers();
+  }
+
+  cancelAnalysis(): void {
+    this.analysisSeq++;
+    this.stopAnalysisTimers();
+    this.analyzing = false;
+    this.analysisProgress = 0;
+    this.analysisLogs.push("Analysis cancelled");
+  }
+
+  private stopAnalysisTimers(): void {
+    clearInterval(this.progressTimer);
+    clearTimeout(this.advanceTimer);
+    this.progressTimer = undefined;
+    this.advanceTimer = undefined;
+  }
+
   async analyzeSite(): Promise<void> {
     if (!this.sourceUrl.trim()) return;
     const tenantId = this.store.activeTenantId();
     if (!tenantId) return;
 
+    const seq = ++this.analysisSeq;
+    this.stopAnalysisTimers();
     this.analyzing = true;
+    this.analysisFailed = false;
     this.error = "";
     this.analysisProgress = 10;
     this.analysisLogs = ["Initializing crawler", `Connecting to ${this.sourceUrl}`];
+    this.progressTimer = setInterval(() => {
+      if (this.analysisProgress < 90) this.analysisProgress += 5;
+    }, 500);
 
     try {
-      const interval = setInterval(() => {
-        if (this.analysisProgress < 90) this.analysisProgress += 5;
-      }, 500);
-
-      const result = await this.api.crawl(tenantId, this.form.projectKey, this.sourceUrl);
-
-      clearInterval(interval);
+      const result = await this.api.crawl(tenantId, this.sourceUrl);
+      // M3.2: a cancelled or superseded analysis must not overwrite the form.
+      if (seq !== this.analysisSeq) return;
+      clearInterval(this.progressTimer);
+      if (!result.pages.length) {
+        this.analyzing = false;
+        this.analysisFailed = true;
+        this.analysisProgress = 0;
+        this.analysisLogs.push("No pages found");
+        this.error = "No pages were found at this address. Check the URL, or continue without website content.";
+        return;
+      }
       this.analysisProgress = 100;
       this.analysisLogs.push(`Discovered ${result.pages.length} pages`);
       if (result.brandSignals.siteName) {
@@ -500,14 +540,28 @@ export class BotBuilderComponent implements OnInit {
       }
       this.applyAdaptivePreset(result.brandSignals);
 
-      setTimeout(() => {
+      this.advanceTimer = setTimeout(() => {
+        this.advanceTimer = undefined;
         this.analyzing = false;
         this.nextStep();
       }, 700);
-    } catch (error: any) {
+    } catch (error: unknown) {
+      if (seq !== this.analysisSeq) return;
+      this.stopAnalysisTimers();
       this.analyzing = false;
-      this.error = `Failed to analyze site: ${error?.message ?? "Unknown error"}`;
+      this.analysisFailed = true;
+      this.analysisProgress = 0;
+      this.analysisLogs.push("Analysis failed");
+      this.error = `Could not analyze this site: ${this.errorMessage(error)}`;
     }
+  }
+
+  private errorMessage(error: unknown): string {
+    const http = error as { status?: number; error?: { message?: string; code?: string }; message?: string };
+    if (http?.error?.message) return http.error.message;
+    if (http?.status === 0) return "the server could not be reached.";
+    if (http?.status && http.status >= 500) return "the server failed while processing the request.";
+    return http?.message ?? "unknown error";
   }
 
   private resolveThemeKey(accentColor: string): WidgetThemeOption["key"] {
@@ -588,36 +642,7 @@ export class BotBuilderComponent implements OnInit {
     this.error = "";
 
     try {
-      await this.api.upsertTenantProject(tenantId, {
-        projectKey: this.form.projectKey,
-        name: this.form.name || this.form.botName,
-        status: this.form.status,
-        botName: this.form.botName,
-        allowedDomains: this.form.allowedDomainsText
-          .split(",")
-          .map((domain) => domain.trim())
-          .filter(Boolean),
-        welcomeMessage: this.form.welcomeMessage,
-        promptPolicy: {
-          tone: this.form.promptTone,
-          outOfScopeMessage: this.form.outOfScopeMessage,
-        },
-        ctaConfig: {
-          primaryLabel: this.form.ctaPrimaryLabel,
-          primaryUrl: this.form.ctaPrimaryUrl,
-        },
-        widgetTheme: {
-          presetKey: this.form.presetKey,
-          launcherLabel: this.form.launcherLabel,
-          accentColor: this.form.accentColor,
-          surfaceColor: this.form.surfaceColor,
-          textColor: this.form.textColor,
-        },
-        metadata: {
-          ...this.existingMetadata,
-          ...this.buildProjectMetadata(),
-        },
-      });
+      await this.saveProject(tenantId);
       if (this.sourceUrl.trim()) {
         const website = await this.api.provisionWebsiteIntegration(tenantId, this.form.projectKey, this.sourceUrl);
         this.form.allowedDomainsText = website.allowedDomains.join(", ");
@@ -629,11 +654,65 @@ export class BotBuilderComponent implements OnInit {
       setTimeout(() => {
         this.saved = false;
       }, 2500);
-    } catch (error: any) {
-      this.error = error?.message ?? "Failed to save.";
+    } catch (error: unknown) {
+      this.error = `Could not save: ${this.errorMessage(error)}`;
     } finally {
       this.saving = false;
     }
+  }
+
+  // M3.2: a new bot is created once. Retries reuse the wizard's site key, so they update the same bot; a key
+  // already used by another bot gets a numbered suffix instead of overwriting it.
+  private async saveProject(tenantId: string): Promise<void> {
+    const creating = this.isNew && !this.savedOnce;
+    const baseKey = this.form.projectKey;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await this.api.upsertTenantProject(tenantId, {
+          ...this.projectPayload(),
+          ...(creating ? { siteKey: this.wizardSiteKey, mustCreate: true } : {}),
+        });
+        this.savedOnce = true;
+        return;
+      } catch (error: unknown) {
+        const code = (error as { error?: { code?: string } })?.error?.code;
+        if (!creating || code !== "PROJECT_KEY_TAKEN" || attempt >= 5) throw error;
+        this.form.projectKey = `${baseKey.slice(0, 25)}-${attempt + 1}`;
+      }
+    }
+  }
+
+  private projectPayload(): Record<string, unknown> {
+    return {
+      projectKey: this.form.projectKey,
+      name: this.form.name || this.form.botName,
+      status: this.form.status,
+      botName: this.form.botName,
+      allowedDomains: this.form.allowedDomainsText
+        .split(",")
+        .map((domain) => domain.trim())
+        .filter(Boolean),
+      welcomeMessage: this.form.welcomeMessage,
+      promptPolicy: {
+        tone: this.form.promptTone,
+        outOfScopeMessage: this.form.outOfScopeMessage,
+      },
+      ctaConfig: {
+        primaryLabel: this.form.ctaPrimaryLabel,
+        primaryUrl: this.form.ctaPrimaryUrl,
+      },
+      widgetTheme: {
+        presetKey: this.form.presetKey,
+        launcherLabel: this.form.launcherLabel,
+        accentColor: this.form.accentColor,
+        surfaceColor: this.form.surfaceColor,
+        textColor: this.form.textColor,
+      },
+      metadata: {
+        ...this.existingMetadata,
+        ...this.buildProjectMetadata(),
+      },
+    };
   }
 
   async loadSnippet(): Promise<void> {

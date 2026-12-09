@@ -115,7 +115,8 @@ const looseSearchStopWords = new Set([
 const createProjectSchema = z.object({
     projectKey: z.string().min(2),
     name: z.string().min(2),
-    language: z.string().default("es"),
+    // M3.2: language, languageMode and siteKey are kept on update unless sent, so a save never resets them.
+    language: z.string().optional(),
     allowedDomains: z.array(z.string()).default([]),
     botName: z.string().default("Talkaris Assistant"),
     welcomeMessage: z.string().default("Hola. Soy el asistente de Talkaris y puedo ayudarte con integraciones, soporte, seguridad y contacto."),
@@ -129,7 +130,9 @@ const createProjectSchema = z.object({
     status: z.enum(["active", "draft", "disabled"]).default("active"),
     publicBaseUrl: z.string().url().optional(),
     metadata: z.record(z.any()).default({}),
-    languageMode: z.enum(["fixed", "auto"]).default("fixed"),
+    languageMode: z.enum(["fixed", "auto"]).optional(),
+    // M3.2: create only; an existing key is accepted only when it is the same wizard retrying (same siteKey).
+    mustCreate: z.boolean().optional(),
 });
 const sourceSchema = z.object({
     projectKey: z.string().min(2),
@@ -962,13 +965,12 @@ async function upsertProjectForTenant(payload, tenantId) {
        metadata,
        language_mode
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb, $13, $14, $15::jsonb, $16)
+     VALUES ($1, $2, $3, $4, COALESCE($5, 'es'), $6, $7, $8, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb, $13, $14, $15::jsonb, COALESCE($16, 'fixed'))
      ON CONFLICT (project_key)
      DO UPDATE SET
-       tenant_id = EXCLUDED.tenant_id,
        name = EXCLUDED.name,
-       site_key = EXCLUDED.site_key,
-       language = EXCLUDED.language,
+       site_key = COALESCE($17, projects.site_key),
+       language = COALESCE($5, projects.language),
        allowed_domains = EXCLUDED.allowed_domains,
        bot_name = EXCLUDED.bot_name,
        welcome_message = EXCLUDED.welcome_message,
@@ -979,14 +981,17 @@ async function upsertProjectForTenant(payload, tenantId) {
        status = EXCLUDED.status,
        public_base_url = EXCLUDED.public_base_url,
        metadata = EXCLUDED.metadata,
-       language_mode = EXCLUDED.language_mode,
+       language_mode = COALESCE($16, projects.language_mode),
        updated_at = NOW()
+     -- M3.2: a key owned by another tenant is never taken over, and a create never overwrites an existing bot.
+     WHERE projects.tenant_id = EXCLUDED.tenant_id
+       AND ($18::boolean IS NOT TRUE OR projects.site_key = EXCLUDED.site_key)
      RETURNING *`, [
         tenantId,
         payload.projectKey,
         payload.name,
         siteKey,
-        payload.language,
+        payload.language ?? null,
         payload.allowedDomains,
         payload.botName,
         payload.welcomeMessage,
@@ -1001,9 +1006,14 @@ async function upsertProjectForTenant(payload, tenantId) {
         payload.status,
         payload.publicBaseUrl ?? null,
         JSON.stringify(payload.metadata ?? {}),
-        payload.languageMode ?? "fixed",
-    ]);
-    return normalizeProject(result.rows[0]);
+        payload.languageMode ?? null,
+        payload.siteKey ?? null,
+        payload.mustCreate ?? false,
+    ]).catch((error) => {
+        if (error?.code === "23505") return { rows: [] };
+        throw error;
+    });
+    return result.rows[0] ? normalizeProject(result.rows[0]) : null;
 }
 async function buildAnalyticsSummary(projectId, projectKey) {
     const events = await pool.query(`SELECT event_type AS "eventType", COUNT(*)::int AS total
@@ -1567,6 +1577,10 @@ app.post("/v1/portal/tenants/:tenantId/projects", requireTenantWrite, asyncHandl
     }
     const tenantId = getRouteParam(req, "tenantId");
     const project = await upsertProjectForTenant({ ...parsed.data, tenantId }, tenantId);
+    if (!project) {
+        res.status(409).json({ code: "PROJECT_KEY_TAKEN", message: "That bot key is already in use" });
+        return;
+    }
     res.status(201).json(project);
 }));
 app.get("/v1/portal/tenants/:tenantId/projects/:projectKey/snippet", requireTenantRead, asyncHandler(async (req, res) => {
@@ -2121,6 +2135,10 @@ app.post("/v1/admin/projects", requireOpsOrSuperadmin, asyncHandler(async (req, 
         return;
     }
     const project = await upsertProjectForTenant(parsed.data, tenant.id);
+    if (!project) {
+        res.status(409).json({ code: "PROJECT_KEY_TAKEN", message: "That bot key is already in use" });
+        return;
+    }
     res.status(201).json(project);
 }));
 app.post("/v1/admin/sources", requireOpsOrSuperadmin, asyncHandler(async (req, res) => {

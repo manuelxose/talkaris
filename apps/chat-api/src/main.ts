@@ -773,6 +773,32 @@ app.post(
     }
   })
 );
+prependLatestRouteLayer();
+
+// M3.2: the new-bot wizard analyzes a site before the bot exists, so this crawl is scoped to the tenant only.
+app.post(
+  "/v1/portal/tenants/:tenantId/crawl",
+  requireTenantWrite,
+  asyncHandler(async (req, res) => {
+    const parsed = CrawlSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
+      return;
+    }
+    try {
+      assertSafeUrl(parsed.data.url);
+    } catch (error) {
+      res.status(400).json({ code: "INVALID_INPUT", message: (error as Error).message });
+      return;
+    }
+    try {
+      res.json(await crawlUseCase.execute({ url: parsed.data.url }));
+    } catch (error) {
+      if (!(error instanceof UnsafeUrlError || error instanceof FetchLimitError)) throw error;
+      res.status(400).json({ code: "INVALID_INPUT", message: error.message });
+    }
+  })
+);
 
 app.get(
   "/v1/portal/tenants/:tenantId/conversations",
