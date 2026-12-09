@@ -159,9 +159,16 @@ await defect('F09-canonical-satisfaction', () => request(tenantPath('a','analyti
 await defect('F10-handover-queue', () => request(tenantPath('a','handovers'),'admin'), r => r.status === 200 && r.text.includes(f.handover.a.id),
   r => r.status === 500 && /column c.session_id does not exist/.test(r.text), 'Populated handover queue returns seeded item', 'M4');
 for(const status of ['assigned','closed']) await defect(`F10-original-${status}-queue`,()=>request(tenantPath('a',`handovers?status=${status}`),'admin'),r=>r.status===200&&Array.isArray(r.data),r=>r.status===500&&r.data.message==='column c.session_id does not exist','Each handover status queries the current schema','M4');
-for (const [kind, column] of [['conversations','c.session_id'],['leads','le.name'],['analytics','ae.session_id']]) {
-  await defect(`F11-export-${kind}`, () => request(tenantPath('a',`export/${kind}`),'admin'), r => r.status === 200 && r.text.includes('\n'),
-    r => r.status === 500 && r.text.includes(`column ${column} does not exist`), 'CSV export succeeds against current populated schema', 'M4');
+// M4.1: F11 fixed; exports read the current schema, stay in the tenant and honour the filters.
+for (const kind of ['conversations','leads','analytics']) {
+  await control(`F11-export-${kind}`, async () => {
+    const r = await request(tenantPath('a',`export/${kind}`),'viewer'); assert.equal(r.status,200,r.text);
+    const lines = r.text.replace(/^﻿/,'').trim().split('\r\n'); assert.ok(lines.length >= 2, r.text);
+    assert.ok(!r.text.includes(f.projects.b.projectKey),'other tenant row in export');
+    assert.equal((await request(tenantPath('a',`export/${kind}`),'outsider')).status,403);
+    const future = await request(tenantPath('a',`export/${kind}?from=2999-01-01`),'viewer'); assert.equal(future.text.replace(/^﻿/,'').trim().split('\r\n').length,1,future.text);
+    assert.equal((await request(tenantPath('a',`export/${kind}?from=not-a-date`),'viewer')).status,400);
+  });
 }
 await defect('F12-api-key-consumption', () => request(tenantPath('a','conversations'),null,'GET',null,{Authorization:'Bearer m0-key-a'}),
   r => r.status === 200 && r.text.includes(f.conversations.a.id), r => r.status === 401 && r.data.code === 'UNAUTHENTICATED', 'A valid stored scoped key authenticates the advertised API', 'M5');
@@ -334,6 +341,18 @@ try {
     } finally {
       await db.query('DELETE FROM ingestion_jobs WHERE id=$1',[job.id]); await db.query('DELETE FROM sources WHERE id=$1',[source.id]);
     }
+  });
+  // M4.1: CSV cells survive quotes, line breaks and accents, and formulas are neutralized.
+  await control('M4.1-export-csv-escaped', async () => {
+    const lead=(await db.query(`INSERT INTO lead_events(project_id,payload) VALUES($1,$2) RETURNING id`,
+      [f.projects.a.id,JSON.stringify({name:'=HYPERLINK("http://m0.example")',email:'ñandú@example.test',company:'Acme, "Quoted"',need:'line 1\nline 2'})])).rows[0];
+    try {
+      const r=await request(tenantPath('a',`export/leads?projectKey=${f.projects.a.projectKey}`),'admin'); assert.equal(r.status,200,r.text);
+      assert.ok(r.text.includes(`"'=HYPERLINK(""http://m0.example"")"`),r.text);
+      assert.ok(r.text.includes('"ñandú@example.test"'),r.text);
+      assert.ok(r.text.includes('"Acme, ""Quoted"""'),r.text);
+      assert.ok(r.text.includes('"line 1\nline 2"'),r.text);
+    } finally { await db.query('DELETE FROM lead_events WHERE id=$1',[lead.id]); }
   });
   // M3.8: installation counts as verified only from a widget session on one of the bot's own domains.
   await control('M3.8-installation-verified-by-allowed-origin', async () => {

@@ -14,6 +14,7 @@ import { isSafeUrl } from "@tecnoria-chat/infrastructure";
 import { z } from "zod";
 import { verifyGoogleCredential } from "./google-auth.js";
 import { redactSourceRow } from "./connector-redaction.js";
+import { toCsv } from "./csv.js";
 const envSchema = z.object({
     NODE_ENV: z.string().default("development"),
     PORT: z.coerce.number().default(4101),
@@ -2633,39 +2634,61 @@ app.post("/v1/portal/tenants/:tenantId/projects/:projectKey/test-chat", requireT
     });
 }));
 // Exports
+// M4.1: exports read the current schema, take projectKey/from/to filters and write escaped CSV.
+const exportQuerySchema = z.object({
+    projectKey: z.string().trim().min(1).max(120).optional(),
+    from: z.coerce.date().optional(),
+    to: z.coerce.date().optional(),
+});
+function exportFilter(req, res, alias) {
+    const parsed = exportQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_QUERY", issues: parsed.error.flatten() });
+        return null;
+    }
+    const params = [req.params.tenantId];
+    let sql = "";
+    if (parsed.data.projectKey) { params.push(parsed.data.projectKey); sql += ` AND p.project_key = $${params.length}`; }
+    if (parsed.data.from) { params.push(parsed.data.from); sql += ` AND ${alias}.created_at >= $${params.length}`; }
+    if (parsed.data.to) { params.push(parsed.data.to); sql += ` AND ${alias}.created_at <= $${params.length}`; }
+    return { params, sql };
+}
+function sendCsv(res, name, header, rows) {
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${name}.csv"`);
+    res.send(toCsv(header, rows));
+}
 app.get("/v1/portal/tenants/:tenantId/export/conversations", requireTenantRead, asyncHandler(async (req, res) => {
-    const { tenantId } = req.params;
-    const r = await pool.query(`SELECT c.id, c.session_id, p.project_key, c.started_at, c.ended_at,
-            (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id) AS message_count
+    const filter = exportFilter(req, res, "c");
+    if (!filter) return;
+    const r = await pool.query(`SELECT c.id, p.project_key, c.created_at, c.origin, c.detected_language,
+            stats.message_count, stats.last_message_at
      FROM conversations c JOIN projects p ON c.project_id = p.id
-     WHERE p.tenant_id = $1 ORDER BY c.started_at DESC`, [tenantId]);
-    res.setHeader("Content-Type", "text/csv");
-    res.setHeader("Content-Disposition", `attachment; filename="conversations.csv"`);
-    const header = "id,session_id,project_key,started_at,ended_at,message_count\n";
-    const rows = r.rows.map((row) => `${row.id},${row.session_id},${row.project_key},${row.started_at},${row.ended_at ?? ""},${row.message_count}`).join("\n");
-    res.send(header + rows);
+     LEFT JOIN LATERAL (SELECT COUNT(*)::int AS message_count, MAX(m.created_at) AS last_message_at FROM messages m WHERE m.conversation_id = c.id) stats ON TRUE
+     WHERE p.tenant_id = $1${filter.sql} ORDER BY c.created_at DESC, c.id`, filter.params);
+    sendCsv(res, "conversations", ["id", "project_key", "created_at", "origin", "detected_language", "message_count", "last_message_at"],
+        r.rows.map((row) => [row.id, row.project_key, row.created_at, row.origin, row.detected_language, row.message_count, row.last_message_at]));
 }));
 app.get("/v1/portal/tenants/:tenantId/export/leads", requireTenantRead, asyncHandler(async (req, res) => {
-    const { tenantId } = req.params;
-    const r = await pool.query(`SELECT le.id, le.name, le.email, le.phone, le.company, p.project_key, le.created_at
+    const filter = exportFilter(req, res, "le");
+    if (!filter) return;
+    const r = await pool.query(`SELECT le.id, p.project_key, le.created_at, le.payload, le.delivery_status, le.conversation_id
      FROM lead_events le JOIN projects p ON le.project_id = p.id
-     WHERE p.tenant_id = $1 ORDER BY le.created_at DESC`, [tenantId]);
-    res.setHeader("Content-Type", "text/csv");
-    res.setHeader("Content-Disposition", `attachment; filename="leads.csv"`);
-    const header = "id,name,email,phone,company,project_key,created_at\n";
-    const rows = r.rows.map((row) => `${row.id},"${row.name ?? ""}","${row.email ?? ""}","${row.phone ?? ""}","${row.company ?? ""}",${row.project_key},${row.created_at}`).join("\n");
-    res.send(header + rows);
+     WHERE p.tenant_id = $1${filter.sql} ORDER BY le.created_at DESC, le.id`, filter.params);
+    sendCsv(res, "leads", ["id", "project_key", "created_at", "name", "email", "phone", "company", "need", "delivery_status", "conversation_id"],
+        r.rows.map((row) => {
+            const p = row.payload ?? {};
+            return [row.id, row.project_key, row.created_at, p.name, p.email, p.phone, p.company, p.need, row.delivery_status, row.conversation_id];
+        }));
 }));
 app.get("/v1/portal/tenants/:tenantId/export/analytics", requireTenantRead, asyncHandler(async (req, res) => {
-    const { tenantId } = req.params;
-    const r = await pool.query(`SELECT ae.id, ae.event_type, ae.session_id, p.project_key, ae.meta, ae.created_at
+    const filter = exportFilter(req, res, "ae");
+    if (!filter) return;
+    const r = await pool.query(`SELECT ae.id, p.project_key, ae.created_at, ae.event_type, ae.conversation_id, ae.payload
      FROM analytics_events ae JOIN projects p ON ae.project_id = p.id
-     WHERE p.tenant_id = $1 ORDER BY ae.created_at DESC LIMIT 50000`, [tenantId]);
-    res.setHeader("Content-Type", "text/csv");
-    res.setHeader("Content-Disposition", `attachment; filename="analytics.csv"`);
-    const header = "id,event_type,session_id,project_key,meta,created_at\n";
-    const rows = r.rows.map((row) => `${row.id},${row.event_type},${row.session_id},${row.project_key},"${JSON.stringify(row.meta ?? {}).replace(/"/g, '""')}",${row.created_at}`).join("\n");
-    res.send(header + rows);
+     WHERE p.tenant_id = $1${filter.sql} ORDER BY ae.created_at DESC, ae.id LIMIT 50000`, filter.params);
+    sendCsv(res, "analytics", ["id", "project_key", "created_at", "event_type", "conversation_id", "payload"],
+        r.rows.map((row) => [row.id, row.project_key, row.created_at, row.event_type, row.conversation_id, row.payload]));
 }));
 // ─── END V1.5 ENDPOINTS ───────────────────────────────────────────────────────
 // ─── V2 ENDPOINTS ─────────────────────────────────────────────────────────────

@@ -38,6 +38,18 @@ const EVENT_LABELS: Record<string, string> = {
             <p class="ck-card__title">Export Data</p>
             <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="exportOpen = false" aria-label="Close"><ck-icon name="close" /></button>
           </div>
+          <div class="ck-field">
+            <label class="ck-label"><input type="checkbox" [(ngModel)]="exportAllBots" /> All bots</label>
+            @if (!exportAllBots) { <p class="ck-label">Only {{ selectedProjectKey || 'the selected bot' }}</p> }
+          </div>
+          <div class="ck-field">
+            <label class="ck-label" for="export-from">From</label>
+            <input id="export-from" class="ck-input" type="date" [(ngModel)]="exportFrom" />
+          </div>
+          <div class="ck-field">
+            <label class="ck-label" for="export-to">To</label>
+            <input id="export-to" class="ck-input" type="date" [(ngModel)]="exportTo" />
+          </div>
           <div class="ck-auto-021">
             <button class="ck-btn ck-btn--secondary" (click)="exportData('conversations')" [disabled]="exporting">
               Conversations CSV
@@ -502,6 +514,9 @@ const EVENT_LABELS: Record<string, string> = {
 export class AnalyticsComponent implements OnInit {
   projects: Project[] = [];
   selectedProjectKey = "";
+  exportAllBots = true;
+  exportFrom = "";
+  exportTo = "";
   summary: AnalyticsSummary | null = null;
   loading = false;
   activeTab: "usage" | "satisfaction" | "quality" | "trends" = "usage";
@@ -627,10 +642,12 @@ export class AnalyticsComponent implements OnInit {
     this.exporting = true;
     this.exportMsg = "Preparing download…";
     try {
-      let blob: Blob;
-      if (type === "conversations") blob = await this.api.exportConversations(tenantId);
-      else if (type === "leads") blob = await this.api.exportLeads(tenantId);
-      else blob = await this.api.exportAnalytics(tenantId);
+      // Dates are whole local days: from the start of "from" to the end of "to".
+      const params: Record<string, string> = {};
+      if (!this.exportAllBots && this.selectedProjectKey) params["projectKey"] = this.selectedProjectKey;
+      if (this.exportFrom) params["from"] = new Date(`${this.exportFrom}T00:00:00`).toISOString();
+      if (this.exportTo) params["to"] = new Date(`${this.exportTo}T23:59:59.999`).toISOString();
+      const blob = await this.api.exportCsv(tenantId, type, params);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

@@ -526,16 +526,8 @@ export class PortalApiService {
   }
 
   // --- Exports ---
-  exportConversations(tenantId: string): Promise<Blob> {
-    return firstValueFrom(this.http.get(this.url(`/v1/portal/tenants/${tenantId}/export/conversations`), { withCredentials: true, responseType: "blob" }));
-  }
-
-  exportLeads(tenantId: string): Promise<Blob> {
-    return firstValueFrom(this.http.get(this.url(`/v1/portal/tenants/${tenantId}/export/leads`), { withCredentials: true, responseType: "blob" }));
-  }
-
-  exportAnalytics(tenantId: string): Promise<Blob> {
-    return firstValueFrom(this.http.get(this.url(`/v1/portal/tenants/${tenantId}/export/analytics`), { withCredentials: true, responseType: "blob" }));
+  exportCsv(tenantId: string, kind: "conversations" | "leads" | "analytics", params: Record<string, string>): Promise<Blob> {
+    return firstValueFrom(this.http.get(this.url(`/v1/portal/tenants/${tenantId}/export/${kind}`), { withCredentials: true, responseType: "blob", params }));
   }
 
   // --- Conversation CSAT ---
