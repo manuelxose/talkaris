@@ -335,6 +335,22 @@ try {
       await db.query('DELETE FROM ingestion_jobs WHERE id=$1',[job.id]); await db.query('DELETE FROM sources WHERE id=$1',[source.id]);
     }
   });
+  // M3.8: installation counts as verified only from a widget session on one of the bot's own domains.
+  await control('M3.8-installation-verified-by-allowed-origin', async () => {
+    assert.equal((await request(tenantPath('a','deployments'),'outsider')).status,403);
+    const stateOf = async () => { const r=await request(tenantPath('a','deployments'),'viewer'); assert.equal(r.status,200,r.text); return r.data.find(s=>s.projectKey===f.projects.a.projectKey); };
+    assert.equal((await stateOf()).verifiedOrigin,'http://localhost:45103');
+    await db.query(`UPDATE projects SET allowed_domains=ARRAY['m0-shop.example'] WHERE id=$1`,[f.projects.a.id]);
+    let conv;
+    try {
+      assert.equal((await stateOf()).verifiedOrigin,null);
+      conv=(await db.query(`INSERT INTO conversations(project_id,site_key,origin) VALUES($1,$2,'https://www.m0-shop.example') RETURNING id`,[f.projects.a.id,f.projects.a.siteKey])).rows[0];
+      const s=await stateOf(); assert.equal(s.verifiedOrigin,'https://www.m0-shop.example'); assert.equal(typeof s.indexedDocuments,'number');
+    } finally {
+      if (conv) await db.query('DELETE FROM conversations WHERE id=$1',[conv.id]);
+      await db.query(`UPDATE projects SET allowed_domains=ARRAY['localhost'] WHERE id=$1`,[f.projects.a.id]);
+    }
+  });
   await control('M3.2-tenant-crawl-guarded', async () => {
     assert.equal((await request(tenantPath('a','crawl'),'viewer','POST',{url:'https://m0-public.example/'})).status,403);
     assert.equal((await request(tenantPath('b','crawl'),'editor','POST',{url:'https://m0-public.example/'})).status,403);

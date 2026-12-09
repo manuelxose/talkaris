@@ -22,6 +22,13 @@ export interface RuntimePolicy {
   hideStartersAfterFirstUserMessage: boolean;
 }
 
+export interface DeploymentState {
+  projectKey: string;
+  indexedDocuments: number;
+  verifiedOrigin: string | null;
+  verifiedAt: string | null;
+}
+
 export interface WebsiteIntegrationResult {
   detectedMode: "sitemap" | "html";
   sourceKey: string;

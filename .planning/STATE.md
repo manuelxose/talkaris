@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-09: M3.8 first step on branch `feat/m3-8-publication-states` (stacked on M3.7): new tenant deployments endpoint; Deployments page shows snippet generated, content ready (indexed docs) and installation verified (widget session from an allowed domain) as separate states, plus not-served for draft/disabled. Full M0 green in `evidence/talkaris-m0-0bc4c269-f3b` (108 pass, 12 known defects). Real-site snippet, config change, cache and load checks still open.
+
 2026-12-09: M3.7 on branch `feat/m3-7-experimental-sources` (stacked on M3.6): API Endpoint, YouTube, Notion and Gemini sources are not validated (no test accounts), so the portal labels them Experimental in the type picker, with a notice when chosen, and in the source list. Full M0 green in `evidence/talkaris-m0-18d37ccd-a3b` (107 pass, 12 known defects). Public site still advertises them as full features.
 
 2026-12-09: M3.6 first step on branch `feat/m3-6-stable-sources` (stacked on M3.1): the worker removes a source's documents whose pages answer 404/410, and those a complete clean crawl (sitemap or confirmed pages, not capped, not empty, no other failures) no longer finds, including pages unselected in the wizard. Full M0 green in `evidence/talkaris-m0-8d7ea430-a29` (107 pass, 12 known defects). The deleting path has no M0 control; file-type and controlled-site checks still open.

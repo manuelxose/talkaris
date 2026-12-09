@@ -37,6 +37,7 @@ import {
   WebhookCreated,
   WebsiteIntegrationResult,
   WorkspaceMember,
+  DeploymentState,
 } from "./models";
 
 @Injectable({ providedIn: "root" })
@@ -152,6 +153,12 @@ export class PortalApiService {
   tenantProjects(tenantId: string): Promise<Project[]> {
     return firstValueFrom(
       this.http.get<Project[]>(this.url(`/v1/portal/tenants/${tenantId}/projects`), { withCredentials: true })
+    );
+  }
+
+  tenantDeployments(tenantId: string): Promise<DeploymentState[]> {
+    return firstValueFrom(
+      this.http.get<DeploymentState[]>(this.url(`/v1/portal/tenants/${tenantId}/deployments`), { withCredentials: true })
     );
   }
 

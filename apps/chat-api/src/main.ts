@@ -862,6 +862,40 @@ app.get(
 );
 prependLatestRouteLayer();
 
+// M3.8: publication states per bot. Content is ready when a document has an indexed version; the
+// installation is verified only by a widget session opened from one of the bot's own allowed domains.
+app.get(
+  "/v1/portal/tenants/:tenantId/deployments",
+  requireTenantRead,
+  asyncHandler(async (req, res) => {
+    const result = await pool.query<DbRow>(
+      `SELECT
+         p.project_key AS "projectKey",
+         (SELECT COUNT(*)::int FROM documents d WHERE d.project_id = p.id AND d.current_version > 0) AS "indexedDocuments",
+         seen.origin AS "verifiedOrigin",
+         seen.created_at AS "verifiedAt"
+       FROM projects p
+       LEFT JOIN LATERAL (
+         SELECT c.origin, c.created_at
+         FROM conversations c
+         WHERE c.project_id = p.id
+           AND EXISTS (
+             SELECT 1 FROM unnest(p.allowed_domains) AS domain
+             WHERE LOWER(substring(c.origin from '^https?://([^/:]+)')) = LOWER(domain)
+                OR LOWER(substring(c.origin from '^https?://([^/:]+)')) LIKE '%.' || LOWER(domain)
+           )
+         ORDER BY c.created_at DESC
+         LIMIT 1
+       ) seen ON TRUE
+       WHERE p.tenant_id = $1
+       ORDER BY p.project_key`,
+      [getRouteParam(req, "tenantId")]
+    );
+    res.json(result.rows);
+  })
+);
+prependLatestRouteLayer();
+
 app.get(
   "/v1/portal/tenants/:tenantId/analytics/summary",
   requireTenantRead,
