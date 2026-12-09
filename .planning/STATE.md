@@ -1,6 +1,6 @@
 # Talkaris workflow state
 
-2026-12-09: M3.2 analysis and save on branch `feat/m3-2-analysis-save` (stacked on M3.5). Security fix: project upsert could move another tenant's bot by key; now 409. Saves keep site key and language. New tenant-level crawl so the new-bot wizard can analyze. Wizard: cancel, timers cleared on error, server error messages, idempotent first create. Full M0 was still running at commit time.
+2026-12-09: M3.2 analysis and save on branch `feat/m3-2-analysis-save` (stacked on M3.5). Security fix: project upsert could move another tenant's bot by key; now 409. Saves keep site key and language. New tenant-level crawl so the new-bot wizard can analyze. Wizard: cancel, timers cleared on error, server error messages, idempotent first create. Full M0 green in `evidence/talkaris-m0-c838454f-5e0` (105 pass, 12 known defects).
 
 2026-12-09: M3.5 complete listings on branch `feat/m3-5-complete-listings` (stacked on M3.4): list endpoints take offset and return the real total in X-Total-Count; documents search/filter/page on the server; leads, conversations and jobs show the total and Load more. Full M0 green in `evidence/talkaris-m0-018e6fc5-49d` (103 pass, 12 known defects). Client-side filters and status counts on those three pages still cover loaded rows only.
 
