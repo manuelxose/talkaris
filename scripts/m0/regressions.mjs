@@ -252,6 +252,29 @@ try {
     return (await db.query('SELECT status,summary,error_text FROM ingestion_jobs WHERE id=$1',[job.id])).rows[0];
   }, r => r.status === 'failed', r => r.status === 'done' && r.summary.failedUrls?.includes('http://127.0.0.1:45124/fail') && r.summary.fetched === 0 && r.summary.processed === 0,
     'All URLs failed must not report successful completion', 'M3');
+  // M3.2: saving a bot never takes over another tenant's key, never resets the site key or language,
+  // and a retried wizard create updates the same bot instead of failing or duplicating it.
+  await control('M3.2-project-save-safe', async () => {
+    const before = (await db.query('SELECT tenant_id,site_key FROM projects WHERE id=$1',[f.projects.b.id])).rows[0];
+    const takeover = await request(tenantPath('a','projects'),'editor','POST',{projectKey:f.projects.b.projectKey,name:'M0 takeover attempt'});
+    assert.equal(takeover.status,409,takeover.text); assert.equal(takeover.data.code,'PROJECT_KEY_TAKEN');
+    assert.deepEqual((await db.query('SELECT tenant_id,site_key FROM projects WHERE id=$1',[f.projects.b.id])).rows[0],before,'foreign project unchanged');
+    const key='m0-m32-wizard', siteKey='m0-m32-site-key-1';
+    try {
+      const created = await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 wizard bot',siteKey,mustCreate:true,language:'en',languageMode:'auto'});
+      assert.equal(created.status,201,created.text);
+      const retried = await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 wizard bot retry',siteKey,mustCreate:true});
+      assert.equal(retried.status,201,retried.text); assert.equal(retried.data.id,created.data.id);
+      const duplicate = await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 other wizard',siteKey:'m0-m32-site-key-2',mustCreate:true});
+      assert.equal(duplicate.status,409,duplicate.text);
+      const edited = await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 wizard bot edited'});
+      assert.equal(edited.status,201,edited.text);
+      const row=(await db.query('SELECT site_key,language,language_mode,name,tenant_id FROM projects WHERE project_key=$1',[key])).rows[0];
+      assert.deepEqual([row.site_key,row.language,row.language_mode,row.name,row.tenant_id],[siteKey,'en','auto','M0 wizard bot edited',f.tenants.a.id]);
+    } finally {
+      await db.query('DELETE FROM projects WHERE project_key=$1',[key]);
+    }
+  });
 } finally { await db.end(); }
 await control('mail-delivered-only-to-local-receiver',async()=>{
   assert.equal((await request('/v1/auth/password/request-reset',null,'POST',{email:f.users.admin.email})).status,202);
