@@ -120,7 +120,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
             @if (handover) {
               <div class="ck-card ck-card--compact ck-auto-125">
                 <div class="ck-card__header">
-                  <p class="ck-card__title">Human Handover</p>
+                  <p class="ck-card__title">Contact request</p>
                   <span class="ck-badge" [class]="handoverBadge(handover.status)">{{ handover.status }}</span>
                 </div>
                 @if (handover.reason) {

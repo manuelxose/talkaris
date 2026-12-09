@@ -420,6 +420,7 @@ export interface HandoverQueueItem {
   resolvedAt: string | null;
   notes: string | null;
   conversationId: string;
+  contactEmail: string | null;
   projectKey: string;
   botName: string;
 }

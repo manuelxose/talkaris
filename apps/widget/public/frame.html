@@ -475,7 +475,7 @@
               <a id="primary-cta" href="/solicitar-demo" target="_top" rel="noopener">Solicitar demo</a>
               <a id="secondary-cta" class="hidden secondary" href="#" target="_top" rel="noopener"></a>
               <button id="show-form" type="button">Dejar datos</button>
-              <button id="handover-btn" type="button" class="hidden">Hablar con persona</button>
+              <button id="handover-btn" type="button" class="hidden">Pedir contacto con una persona</button>
             </div>
           </div>
           <form id="lead-form" class="form hidden">
@@ -843,7 +843,7 @@
         handoverBtn.classList.add("hidden");
         handoverBtn.classList.remove("handover--sent");
         handoverBtn.disabled = false;
-        handoverBtn.textContent = "Hablar con persona";
+        handoverBtn.textContent = t("Pedir contacto con una persona", "Ask a person to contact me");
         hasUserInteracted = false;
         botName.parentElement.querySelectorAll(".header__logo").forEach((item) => item.remove());
       }
@@ -1352,17 +1352,24 @@
       async function requestHandover() {
         await ensureSession();
         handoverBtn.disabled = true;
-        handoverBtn.textContent = "Enviando\u2026";
+        handoverBtn.textContent = t("Enviando\u2026", "Sending\u2026");
         try {
           await postJson(`/v1/widget/conversations/${encodeURIComponent(conversationId)}/handover`, {
             reason: "user_requested"
           });
-          handoverBtn.textContent = "Solicitud enviada \u2713";
+          handoverBtn.textContent = t("Solicitud enviada \u2713", "Request sent \u2713");
           handoverBtn.classList.add("handover--sent");
-          addBubble("bot", "Hemos avisado al equipo. Se pondr\u00e1n en contacto contigo pronto.");
+          // M4.4: contact is asynchronous (no live chat); ask for the details the team needs to reply.
+          addBubble("bot", t(
+            "He avisado al equipo. No es un chat en directo: d\u00e9janos tu email y te responder\u00e1n por ese canal.",
+            "I have told the team. This is not a live chat: leave your email and they will reply there."
+          ));
+          leadCard.classList.remove("hidden");
+          leadForm.classList.remove("hidden");
+          document.getElementById("lead-need").value = lastUserMessage;
         } catch {
           handoverBtn.disabled = false;
-          handoverBtn.textContent = "Hablar con persona";
+          handoverBtn.textContent = t("Pedir contacto con una persona", "Ask a person to contact me");
         }
       }
 

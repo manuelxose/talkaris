@@ -119,6 +119,9 @@ Response is sent as SSE with one `data:` payload:
 ### `POST /v1/widget/leads`
 ### `POST /v1/widget/events`
 ### `POST /v1/widget/conversations/:conversationId/handover`
+
+Asynchronous contact request, not live chat (M4.4). It queues a pending handover; the widget then asks the visitor for their email through `POST /v1/widget/leads`. Operators claim and close it from `GET/PUT /v1/portal/tenants/:tenantId/handovers…` (the queue item carries `contactEmail` from the conversation's latest lead) and reply outside the widget. There is no operator-to-visitor message channel.
+
 ### `POST /v1/widget/conversations/:conversationId/rating`
 
 ## Portal

@@ -2747,7 +2747,9 @@ app.get("/v1/portal/tenants/:tenantId/handovers", requireTenantRead, asyncHandle
         return;
     }
     const r = await pool.query(`SELECT ${HANDOVER_COLUMNS},
-            he.conversation_id AS "conversationId", p.project_key AS "projectKey", p.bot_name AS "botName"
+            he.conversation_id AS "conversationId", p.project_key AS "projectKey", p.bot_name AS "botName",
+            (SELECT le.payload->>'email' FROM lead_events le WHERE le.conversation_id = he.conversation_id
+             ORDER BY le.created_at DESC LIMIT 1) AS "contactEmail"
      FROM handover_events he
      JOIN projects p ON p.id = he.project_id
      LEFT JOIN users cu ON cu.id = he.claimed_by

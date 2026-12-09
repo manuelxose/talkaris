@@ -51,7 +51,7 @@ export type MkSceneKind =
               <p class="mk-msg mk-msg--1">{{ es ? "Hola, soy el asistente de Tuempresa. ¿En qué te ayudo?" : "Hi, I am the Yourcompany assistant. How can I help?" }}</p>
               <p class="mk-msg mk-msg--user mk-msg--2">{{ es ? "¿El plan Growth incluye integración con nuestro CRM?" : "Does the Growth plan include a CRM integration?" }}</p>
               <div class="mk-msg mk-msg--3">
-                {{ es ? "Growth incluye API y handover humano. La integración con CRM está en Enterprise." : "Growth includes the API and human handover. CRM integrations come with Enterprise." }}
+                {{ es ? "Growth incluye API y solicitudes de contacto a tu equipo. La integración con CRM está en Enterprise." : "Growth includes the API and contact requests to your team. CRM integrations come with Enterprise." }}
                 <span class="mk-sources">
                   <span class="mk-source">1 · {{ es ? "Precios" : "Pricing" }}</span>
                   <span class="mk-source">2 · {{ es ? "Integraciones" : "Integrations" }}</span>
@@ -249,7 +249,7 @@ export class MkSceneComponent {
       platform: "Panel de Talkaris con conversaciones, leads y actividad reciente",
       integrations: "Talkaris conectado con la web, CRM, helpdesk, canales y modelos de IA",
       knowledge: "Fuentes de conocimiento de un proyecto indexándose en Talkaris",
-      inbox: "Bandeja de conversaciones con leads y handover a personas",
+      inbox: "Bandeja de conversaciones con leads y solicitudes de contacto",
       answers: "Respuesta del asistente a una pregunta frecuente, con sus fuentes",
       editorial: "Artículos del blog de Talkaris",
       pricing: "Planes de Talkaris y consumo del mes",
@@ -261,7 +261,7 @@ export class MkSceneComponent {
       platform: "Talkaris dashboard with conversations, leads and recent activity",
       integrations: "Talkaris connected to the website, CRM, helpdesk, channels and AI models",
       knowledge: "A project's knowledge sources being indexed in Talkaris",
-      inbox: "Conversation inbox with leads and human handover",
+      inbox: "Conversation inbox with leads and contact requests",
       answers: "Assistant answer to a frequent question, with its sources",
       editorial: "Talkaris blog articles",
       pricing: "Talkaris plans and monthly usage",

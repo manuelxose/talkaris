@@ -13,7 +13,7 @@ import { HandoverQueueItem } from "../../core/models";
     <div class="ck-content">
       <div class="ck-page-header">
         <div>
-          <h1 class="ck-page-header__title">Live queue</h1>
+          <h1 class="ck-page-header__title">Contact requests</h1>
           <p class="ck-page-header__sub">
             {{ items.length }} {{ filterStatus }} request{{ items.length !== 1 ? 's' : '' }}
           </p>
@@ -56,6 +56,11 @@ import { HandoverQueueItem } from "../../core/models";
                 </td>
                 <td class="ck-auto-136">
                   {{ item.reason ?? '—' }}
+                  @if (item.contactEmail) {
+                    <div><a [href]="'mailto:' + item.contactEmail">{{ item.contactEmail }}</a></div>
+                  } @else {
+                    <div class="ck-auto-077">No contact email left yet</div>
+                  }
                 </td>
                 <td>
                   <span class="ck-badge" [class]="statusBadge(item.status)">
@@ -89,7 +94,7 @@ import { HandoverQueueItem } from "../../core/models";
             } @empty { @if (!loadError) {
               <tr>
                 <td colspan="6" class="ck-auto-137">
-                  No {{ filterStatus }} handover requests
+                  No {{ filterStatus }} contact requests
                 </td>
               </tr> }
             }

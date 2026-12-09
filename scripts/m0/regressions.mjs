@@ -155,6 +155,8 @@ await defect('F07-invitation-index', () => request(tenantPath('a','invitations')
 await control('F10-handover-queue', async () => {
   const r=await request(tenantPath('a','handovers'),'admin'); assert.equal(r.status,200,r.text);
   const item=r.data.find(i=>i.id===f.handover.a.id); assert.ok(item,r.text); assert.equal(item.conversationId,f.conversations.a.id);
+  // M4.4: async contact — the queue shows the email from the conversation's lead (both seeded leads share created_at).
+  assert.ok(['lead@example.test','unicode@example.test'].includes(item.contactEmail),item.contactEmail);
   assert.ok(!r.text.includes('M0 private handover b'));
 });
 for(const status of ['assigned','closed']) await control(`F10-original-${status}-queue`,async()=>{const r=await request(tenantPath('a',`handovers?status=${status}`),'viewer');assert.equal(r.status,200,r.text);assert.ok(Array.isArray(r.data));});

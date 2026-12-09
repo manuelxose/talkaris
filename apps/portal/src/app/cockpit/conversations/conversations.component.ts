@@ -30,7 +30,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
         <div class="ck-page-header__actions">
           <div class="ck-tabs">
             <a class="ck-tab is-active" routerLink="/app/conversations" aria-current="page">History</a>
-            <a class="ck-tab" routerLink="/app/conversations/live">Live queue</a>
+            <a class="ck-tab" routerLink="/app/conversations/live">Contact requests</a>
           </div>
         </div>
       </div>

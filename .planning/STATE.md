@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-10: M4.4 decided as asynchronous contact (owner's choice, no live chat) on branch `feat/m4-4-async-contact` (stacked on M4.3): widget button asks a person to contact the visitor and opens the lead form for their email; queue shows contactEmail; "Live queue"/"Live Handover"/"human handover" renamed to contact requests in portal and public site; API spec documents the contract. Full M0 green in `evidence/talkaris-m0-76101189-5dc` (118 pass, 4 known defects, browser unchanged).
+
 2026-12-10: M4.3 handover on branch `feat/m4-3-handover` (stacked on M4.2): F10 fixed; queue reads the current schema and shows who claimed/closed and when; claim only from pending, close from pending/assigned, anything else 409 (concurrent claims: one wins); new migration 015 adds handover_events.resolved_by. Full M0 regressions green in `evidence/talkaris-m0-dc2340bb-3ee` (118 pass, 4 known defects); browser changed only by the removed live-queue 500s, baseline updated.
 
 2026-12-09: M4.2 CSAT on branch `feat/m4-2-csat` (stacked on M4.1): F08 fixed (rating upsert on conversation_id, 400 on bad score) and F09 fixed (canonical satisfaction aggregate works with zero, one and several ratings). New control `M4.2-csat-ratings-aggregate`. Full M0 regressions green in `evidence/talkaris-m0-328ea7ba-35b` (113 pass, 7 known defects); browser changed only by the removed dashboard satisfaction 500s, baseline updated.
