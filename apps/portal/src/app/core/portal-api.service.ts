@@ -540,7 +540,7 @@ export class PortalApiService {
     return firstValueFrom(this.http.get<HandoverEvent | null>(this.url(`/v1/portal/tenants/${tenantId}/conversations/${conversationId}/handover`), { withCredentials: true }));
   }
 
-  updateHandover(tenantId: string, conversationId: string, status: "pending" | "assigned" | "closed"): Promise<HandoverEvent> {
+  updateHandover(tenantId: string, conversationId: string, status: "assigned" | "closed"): Promise<HandoverEvent> {
     return firstValueFrom(this.http.put<HandoverEvent>(this.url(`/v1/portal/tenants/${tenantId}/conversations/${conversationId}/handover`), { status }, { withCredentials: true }));
   }
 

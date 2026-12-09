@@ -127,7 +127,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                   <p class="ck-auto-130">Reason: {{ handover.reason }}</p>
                 }
                 <div class="ck-auto-131">
-                  <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="updateHandover('assigned')" [disabled]="handover.status === 'assigned'">Mark Assigned</button>
+                  <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="updateHandover('assigned')" [disabled]="handover.status !== 'pending'">Mark Assigned</button>
                   <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="updateHandover('closed')" [disabled]="handover.status === 'closed'">Close</button>
                 </div>
               </div>
@@ -188,10 +188,15 @@ export class ConversationDetailComponent {
     }
   }
 
-  async updateHandover(status: "pending" | "assigned" | "closed"): Promise<void> {
+  async updateHandover(status: "assigned" | "closed"): Promise<void> {
     const tenantId = this.store.activeTenantId();
     if (!tenantId || !this.handover) return;
-    this.handover = await this.api.updateHandover(tenantId, this.conversationId, status);
+    try {
+      this.handover = await this.api.updateHandover(tenantId, this.conversationId, status);
+    } catch {
+      // 409: changed elsewhere first; show its current state.
+      this.handover = await this.api.getHandover(tenantId, this.conversationId);
+    }
   }
 
   roleBadge(role: string): string {

@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-10: M4.3 handover on branch `feat/m4-3-handover` (stacked on M4.2): F10 fixed; queue reads the current schema and shows who claimed/closed and when; claim only from pending, close from pending/assigned, anything else 409 (concurrent claims: one wins); new migration 015 adds handover_events.resolved_by. Full M0 regressions green in `evidence/talkaris-m0-dc2340bb-3ee` (118 pass, 4 known defects); browser changed only by the removed live-queue 500s, baseline updated.
+
 2026-12-09: M4.2 CSAT on branch `feat/m4-2-csat` (stacked on M4.1): F08 fixed (rating upsert on conversation_id, 400 on bad score) and F09 fixed (canonical satisfaction aggregate works with zero, one and several ratings). New control `M4.2-csat-ratings-aggregate`. Full M0 regressions green in `evidence/talkaris-m0-328ea7ba-35b` (113 pass, 7 known defects); browser changed only by the removed dashboard satisfaction 500s, baseline updated.
 
 2026-12-09: M4 started with M4.1 exports on branch `feat/m4-1-exports` (stacked on M3.8): F11 fixed; conversation, lead and analytics CSV exports read the current schema, take projectKey/from/to and escape cells (quotes, line breaks, BOM, formula neutralization). Analytics export dialog gets bot and date filters. Full M0 green in `evidence/talkaris-m0-2db1ba10-b00` (112 pass, 9 known defects).

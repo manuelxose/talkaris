@@ -151,9 +151,14 @@ for(const [role,path,method,body] of [
 ]) await control(`M1.2-${role}-${method}-${path.split('/').pop()}-denied`,async()=>assert.equal((await request(tenantPath('a',path),role,method,body)).status,403));
 await defect('F07-invitation-index', () => request(tenantPath('a','invitations'),'admin','POST',{email:'new-invite@example.test',role:'editor'}),
   r => r.status === 200, r => r.status === 500 && /constraint "idx_invitations_tenant_email".*does not exist/.test(r.data.message), 'Invitation persists and is delivered to local mail receiver', 'M5');
-await defect('F10-handover-queue', () => request(tenantPath('a','handovers'),'admin'), r => r.status === 200 && r.text.includes(f.handover.a.id),
-  r => r.status === 500 && /column c.session_id does not exist/.test(r.text), 'Populated handover queue returns seeded item', 'M4');
-for(const status of ['assigned','closed']) await defect(`F10-original-${status}-queue`,()=>request(tenantPath('a',`handovers?status=${status}`),'admin'),r=>r.status===200&&Array.isArray(r.data),r=>r.status===500&&r.data.message==='column c.session_id does not exist','Each handover status queries the current schema','M4');
+// M4.3: the queue reads the current schema for every status.
+await control('F10-handover-queue', async () => {
+  const r=await request(tenantPath('a','handovers'),'admin'); assert.equal(r.status,200,r.text);
+  const item=r.data.find(i=>i.id===f.handover.a.id); assert.ok(item,r.text); assert.equal(item.conversationId,f.conversations.a.id);
+  assert.ok(!r.text.includes('M0 private handover b'));
+});
+for(const status of ['assigned','closed']) await control(`F10-original-${status}-queue`,async()=>{const r=await request(tenantPath('a',`handovers?status=${status}`),'viewer');assert.equal(r.status,200,r.text);assert.ok(Array.isArray(r.data));});
+await control('M4.3-handover-queue-bad-status',async()=>assert.equal((await request(tenantPath('a','handovers?status=bogus'),'admin')).status,400));
 // M4.1: F11 fixed; exports read the current schema, stay in the tenant and honour the filters.
 for (const kind of ['conversations','leads','analytics']) {
   await control(`F11-export-${kind}`, async () => {
@@ -415,6 +420,35 @@ try {
       if(extra.length) await db.query('DELETE FROM conversations WHERE id = ANY($1)',[extra]);
       await db.query('UPDATE conversation_ratings SET score=$2,comment=$3 WHERE conversation_id=$1',[f.conversations.a.id,f.ratings.a.score,f.ratings.a.comment]);
       await db.query('DELETE FROM projects WHERE project_key=$1',[key]);
+    }
+  });
+  // M4.3: pending -> assigned -> closed with actor and dates; no second claim, no reopen, no viewer writes.
+  await control('M4.3-handover-transitions', async () => {
+    const conv=f.conversations.a.id, pa=f.projects.a.id, ids=[];
+    const add=async()=>{const id=(await db.query('INSERT INTO handover_events(conversation_id,project_id,reason) VALUES($1,$2,$3) RETURNING id',[conv,pa,'M0 M4.3'])).rows[0].id;ids.push(id);return id;};
+    const put=(id,action,role,body={})=>request(tenantPath('a',`handovers/${id}/${action}`),role,'PUT',body);
+    try {
+      const h=await add();
+      let r=await put(h,'claim','editor'); assert.equal(r.status,200,r.text);
+      assert.deepEqual([r.data.status,r.data.claimedBy,r.data.claimedByEmail],['assigned',f.users.editor.id,f.users.editor.email]); assert.ok(r.data.claimedAt);
+      r=await put(h,'claim','admin'); assert.equal(r.status,409,r.text); assert.equal(r.data.status,'assigned');
+      assert.equal((await put(h,'resolve','viewer')).status,403);
+      r=await put(h,'resolve','admin',{notes:'M0 solved'}); assert.equal(r.status,200,r.text);
+      assert.deepEqual([r.data.status,r.data.resolvedBy,r.data.resolvedByEmail,r.data.claimedBy,r.data.notes],['closed',f.users.admin.id,f.users.admin.email,f.users.editor.id,'M0 solved']); assert.ok(r.data.resolvedAt);
+      assert.equal((await put(h,'resolve','admin')).status,409);
+      assert.equal((await put(h,'claim','admin')).status,409);
+      r=await request(tenantPath('a','handovers?status=closed'),'viewer'); const row=r.data.find(i=>i.id===h);
+      assert.deepEqual([row?.claimedByEmail,row?.resolvedByEmail],[f.users.editor.email,f.users.admin.email]);
+      const h2=await add();
+      const both=await Promise.all([put(h2,'claim','editor'),put(h2,'claim','admin')]);
+      assert.deepEqual(both.map(x=>x.status).sort(),[200,409]);
+      const convPut=(status,role='editor')=>request(tenantPath('a',`conversations/${conv}/handover`),role,'PUT',{status});
+      assert.equal((await convPut('assigned')).status,409);
+      assert.equal((await convPut('pending')).status,400);
+      r=await convPut('closed'); assert.equal(r.status,200,r.text); assert.deepEqual([r.data.id,r.data.status,r.data.resolvedBy],[h2,'closed',f.users.editor.id]);
+      assert.equal((await db.query('SELECT status FROM handover_events WHERE id=$1',[f.handover.a.id])).rows[0].status,'pending');
+    } finally {
+      if(ids.length) await db.query('DELETE FROM handover_events WHERE id = ANY($1)',[ids]);
     }
   });
 } finally { await db.end(); }

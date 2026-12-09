@@ -2537,16 +2537,19 @@ app.get("/v1/portal/tenants/:tenantId/conversations/:conversationId/handover", r
 }));
 app.put("/v1/portal/tenants/:tenantId/conversations/:conversationId/handover", requireTenantWrite, asyncHandler(async (req, res) => {
     const { tenantId, conversationId } = req.params;
-    const { status } = z.object({ status: z.enum(["pending", "assigned", "closed"]) }).parse(req.body);
-    const r = await pool.query(`UPDATE handover_events he SET status = $1
-     FROM projects p
-     WHERE he.conversation_id = $2 AND he.project_id = p.id AND p.tenant_id = $3
-     RETURNING he.id, he.status, he.reason, he.created_at AS "createdAt"`, [status, conversationId, tenantId]);
-    if (!r.rows[0]) {
+    const parsed = z.object({ status: z.enum(["assigned", "closed"]) }).safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
+        return;
+    }
+    // Acts on the conversation's latest handover only; same transition rules as the queue.
+    const latest = await pool.query(`SELECT he.id FROM handover_events he JOIN projects p ON p.id = he.project_id
+     WHERE he.conversation_id = $1 AND p.tenant_id = $2 ORDER BY he.created_at DESC LIMIT 1`, [conversationId, tenantId]);
+    if (!latest.rows[0]) {
         res.status(404).json({ code: "NOT_FOUND" });
         return;
     }
-    res.json(r.rows[0]);
+    await transitionHandover(res, parsed.data.status, latest.rows[0].id, tenantId, req.user.id);
 }));
 // CSAT — Widget
 app.post("/v1/widget/conversations/:conversationId/rating", asyncHandler(async (req, res) => {
@@ -2739,45 +2742,64 @@ app.put("/v1/portal/tenants/:tenantId/projects/:projectKey/features", requireTen
 app.get("/v1/portal/tenants/:tenantId/handovers", requireTenantRead, asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
     const status = req.query["status"] ?? "pending";
-    const r = await pool.query(`SELECT he.id, he.status, he.reason, he.created_at AS "createdAt",
-            he.claimed_by AS "claimedBy", he.claimed_at AS "claimedAt",
-            he.resolved_at AS "resolvedAt", he.notes,
-            c.session_id AS "sessionId", p.project_key AS "projectKey", p.bot_name AS "botName"
+    if (!["pending", "assigned", "closed"].includes(status)) {
+        res.status(400).json({ code: "INVALID_INPUT" });
+        return;
+    }
+    const r = await pool.query(`SELECT ${HANDOVER_COLUMNS},
+            he.conversation_id AS "conversationId", p.project_key AS "projectKey", p.bot_name AS "botName"
      FROM handover_events he
-     JOIN conversations c ON c.id = he.conversation_id
      JOIN projects p ON p.id = he.project_id
+     LEFT JOIN users cu ON cu.id = he.claimed_by
+     LEFT JOIN users ru ON ru.id = he.resolved_by
      WHERE p.tenant_id = $1 AND he.status = $2
      ORDER BY he.created_at DESC
      LIMIT 100`, [tenantId, status]);
     res.json(r.rows);
 }));
-app.put("/v1/portal/tenants/:tenantId/handovers/:handoverId/claim", requireTenantWrite, asyncHandler(async (req, res) => {
-    const { tenantId, handoverId } = req.params;
-    const r = await pool.query(`UPDATE handover_events he
-     SET status = 'assigned', claimed_by = $1, claimed_at = NOW()
-     FROM projects p
-     WHERE he.id = $2 AND he.project_id = p.id AND p.tenant_id = $3
-     RETURNING he.id, he.status, he.reason, he.claimed_by AS "claimedBy",
-               he.claimed_at AS "claimedAt", he.created_at AS "createdAt"`, [req.user.id, handoverId, tenantId]);
-    if (!r.rows[0]) {
+const HANDOVER_COLUMNS = `he.id, he.status, he.reason, he.created_at AS "createdAt",
+            he.claimed_by AS "claimedBy", cu.email AS "claimedByEmail", he.claimed_at AS "claimedAt",
+            he.resolved_by AS "resolvedBy", ru.email AS "resolvedByEmail", he.resolved_at AS "resolvedAt", he.notes`;
+// Allowed: pending -> assigned (claim), pending|assigned -> closed (resolve). The status check in the
+// UPDATE makes two concurrent claims end with one 200 and one 409.
+async function transitionHandover(res, to, handoverId, tenantId, userId, notes) {
+    const r = await pool.query(`WITH changed AS (
+       UPDATE handover_events he SET status = $1,
+         claimed_by = CASE WHEN $1 = 'assigned' THEN $4::uuid ELSE he.claimed_by END,
+         claimed_at = CASE WHEN $1 = 'assigned' THEN NOW() ELSE he.claimed_at END,
+         resolved_by = CASE WHEN $1 = 'closed' THEN $4::uuid ELSE he.resolved_by END,
+         resolved_at = CASE WHEN $1 = 'closed' THEN NOW() ELSE he.resolved_at END,
+         notes = COALESCE($5, he.notes)
+       FROM projects p
+       WHERE he.id = $2 AND he.project_id = p.id AND p.tenant_id = $3
+         AND he.status = ANY(CASE WHEN $1 = 'assigned' THEN ARRAY['pending'] ELSE ARRAY['pending', 'assigned'] END)
+       RETURNING he.*)
+     SELECT ${HANDOVER_COLUMNS} FROM changed he
+     LEFT JOIN users cu ON cu.id = he.claimed_by LEFT JOIN users ru ON ru.id = he.resolved_by`, [to, handoverId, tenantId, userId, notes ?? null]);
+    if (r.rows[0]) {
+        res.json(r.rows[0]);
+        return;
+    }
+    const current = await pool.query(`SELECT he.status FROM handover_events he JOIN projects p ON p.id = he.project_id
+     WHERE he.id = $1 AND p.tenant_id = $2`, [handoverId, tenantId]);
+    if (!current.rows[0]) {
         res.status(404).json({ code: "NOT_FOUND" });
         return;
     }
-    res.json(r.rows[0]);
+    res.status(409).json({ code: "INVALID_TRANSITION", message: `Handover is already ${current.rows[0].status}`, status: current.rows[0].status });
+}
+app.put("/v1/portal/tenants/:tenantId/handovers/:handoverId/claim", requireTenantWrite, asyncHandler(async (req, res) => {
+    const { tenantId, handoverId } = req.params;
+    await transitionHandover(res, "assigned", handoverId, tenantId, req.user.id);
 }));
 app.put("/v1/portal/tenants/:tenantId/handovers/:handoverId/resolve", requireTenantWrite, asyncHandler(async (req, res) => {
     const { tenantId, handoverId } = req.params;
-    const { notes } = z.object({ notes: z.string().max(1000).optional() }).parse(req.body);
-    const r = await pool.query(`UPDATE handover_events he
-     SET status = 'closed', resolved_at = NOW(), notes = COALESCE($1, he.notes)
-     FROM projects p
-     WHERE he.id = $2 AND he.project_id = p.id AND p.tenant_id = $3
-     RETURNING he.id, he.status, he.resolved_at AS "resolvedAt", he.notes, he.created_at AS "createdAt"`, [notes ?? null, handoverId, tenantId]);
-    if (!r.rows[0]) {
-        res.status(404).json({ code: "NOT_FOUND" });
+    const parsed = z.object({ notes: z.string().max(1000).optional() }).safeParse(req.body ?? {});
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
         return;
     }
-    res.json(r.rows[0]);
+    await transitionHandover(res, "closed", handoverId, tenantId, req.user.id, parsed.data.notes);
 }));
 // V2-D: RAG quality analytics
 app.get("/v1/portal/tenants/:tenantId/analytics/rag-quality", requireTenantRead, asyncHandler(async (req, res) => {

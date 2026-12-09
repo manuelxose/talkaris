@@ -413,10 +413,13 @@ export interface HandoverQueueItem {
   reason: string | null;
   createdAt: string;
   claimedBy: string | null;
+  claimedByEmail: string | null;
   claimedAt: string | null;
+  resolvedBy: string | null;
+  resolvedByEmail: string | null;
   resolvedAt: string | null;
   notes: string | null;
-  sessionId: string;
+  conversationId: string;
   projectKey: string;
   botName: string;
 }
