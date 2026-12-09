@@ -52,6 +52,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                       <td><span class="ck-badge ck-badge--accent">{{ src.projectKey }}</span></td>
                       <td>
                         <span class="ck-badge" [class]="kindBadge(src.kind)">{{ src.kind }}</span>
+                        @if (isExperimental(src.kind)) { <span class="ck-badge ck-badge--warning">Experimental</span> }
                       </td>
                       <td class="ck-auto-172">
                         {{ src.entryUrl ?? src.entry_url }}
@@ -113,11 +114,16 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                 <option value="html">HTML Page</option>
                 <option value="pdf">PDF</option>
                 <option value="markdown">Markdown</option>
-                <option value="api_endpoint">API Endpoint</option>
-                <option value="youtube">YouTube</option>
-                <option value="notion">Notion</option>
-                <option value="gemini_file">Gemini (video/audio/image)</option>
+                <optgroup label="Experimental (not yet verified)">
+                  <option value="api_endpoint">API Endpoint</option>
+                  <option value="youtube">YouTube</option>
+                  <option value="notion">Notion</option>
+                  <option value="gemini_file">Gemini (video/audio/image)</option>
+                </optgroup>
               </select>
+              @if (isExperimental(form.kind)) {
+                <p class="ck-label ck-auto-173"><span class="ck-badge ck-badge--warning">Experimental</span> This source type has not been verified for launch yet. Check the ingestion result before relying on it.</p>
+              }
             </div>
             <div class="ck-field">
               <label class="ck-label">
@@ -396,6 +402,11 @@ export class KnowledgeSourcesComponent implements OnInit {
     } finally {
       this.uploadingDocument = false;
     }
+  }
+
+  // M3.7: these source types are not verified with real accounts yet, so the portal says so.
+  isExperimental(kind: string): boolean {
+    return kind === "api_endpoint" || kind === "youtube" || kind === "notion" || kind === "gemini_file";
   }
 
   kindBadge(kind: string): string {
