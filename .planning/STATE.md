@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-10: Guarda SSRF de entrega de leads en rama `fix/m4-5-safe-lead-delivery` (apilada sobre M4.5): lead sink, webhooks handover y prueba de webhook usan `safeFetch`; solo la `DEFAULT_LEAD_WEBHOOK_URL` exacta del operador puede ser local. Nuevo control `M4.5-tenant-private-lead-sink-refused`. M0 en verde: `evidence/talkaris-m0-660d2921-cfc` (120 pass, 4 defectos conocidos).
+
 2026-12-10: M4.5 leads on branch `feat/m4-5-leads` (stacked on M4.4): lead stored as pending before delivery (10 s timeout), visitor need kept for list/CSV, manual retry endpoint and portal button, saved-vs-delivered copy, widget consent line. Full M0 green in `evidence/talkaris-m0-87a40f84-acb` (119 pass, 4 known defects, browser unchanged). Open: automatic retry, SSRF guard on lead webhook, privacy link.
 
 2026-12-10: M4.4 decided as asynchronous contact (owner's choice, no live chat) on branch `feat/m4-4-async-contact` (stacked on M4.3): widget button asks a person to contact the visitor and opens the lead form for their email; queue shows contactEmail; "Live queue"/"Live Handover"/"human handover" renamed to contact requests in portal and public site; API spec documents the contract. Full M0 green in `evidence/talkaris-m0-76101189-5dc` (118 pass, 4 known defects, browser unchanged).

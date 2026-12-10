@@ -453,6 +453,22 @@ try {
       if(ids.length) await db.query('DELETE FROM handover_events WHERE id = ANY($1)',[ids]);
     }
   });
+  // A tenant lead sink on a private address is stored as failed and never connected to; only the
+  // operator's exact DEFAULT_LEAD_WEBHOOK_URL may be local.
+  await control('M4.5-tenant-private-lead-sink-refused', async () => {
+    const pa=f.projects.a.id, sink=(await db.query('SELECT lead_sink FROM projects WHERE id=$1',[pa])).rows[0].lead_sink;
+    try {
+      await db.query('UPDATE projects SET lead_sink=$2 WHERE id=$1',[pa,JSON.stringify({webhookUrl:'http://127.0.0.1:45124/webhook?tenant'})]);
+      const r=await receiverDelta(()=>request('/v1/widget/leads',null,'POST',{conversationId:f.conversations.a.id,name:'M0 Lead',email:'m45-private@example.test',need:'M0 need text'}));
+      assert.equal(r.status,202,r.text); assert.equal(r.data.deliveryStatus,'failed'); assert.deepEqual(r.receiverRequests,[]);
+      const rows=(await db.query("SELECT delivery_status,delivery_response FROM lead_events WHERE payload->>'email'='m45-private@example.test'")).rows;
+      assert.equal(rows.length,1); assert.equal(rows[0].delivery_status,'failed'); assert.match(rows[0].delivery_response.error,/private or reserved/i);
+    } finally {
+      await db.query('UPDATE projects SET lead_sink=$2 WHERE id=$1',[pa,sink]);
+      await db.query("DELETE FROM analytics_events WHERE event_type='lead_submitted' AND payload->>'leadEventId' IN (SELECT id::text FROM lead_events WHERE payload->>'email'='m45-private@example.test')");
+      await db.query("DELETE FROM lead_events WHERE payload->>'email'='m45-private@example.test'");
+    }
+  });
   // M4.5: leads are stored before delivery, keep the visitor's need, record delivery and can be retried.
   await control('M4.5-lead-stored-delivered-retry', async () => {
     const pa=f.projects.a.id, conv=f.conversations.a.id;
@@ -465,7 +481,7 @@ try {
       assert.equal((await request('/v1/widget/leads',null,'POST',{conversationId:conv,name:'M0 Lead',email:'not-an-email',need:'M0 need text'})).status,400);
       await db.query('UPDATE projects SET lead_sink=$2 WHERE id=$1',[pa,JSON.stringify({webhookUrl:'http://127.0.0.1:45124/fail'})]);
       r=await lead('m45-fail@example.test'); assert.equal(r.status,202,r.text); assert.equal(r.data.deliveryStatus,'failed');
-      rows=await row('m45-fail@example.test'); assert.equal(rows.length,1,'lead lost when the receiver failed'); assert.equal(rows[0].delivery_response.status,503);
+      rows=await row('m45-fail@example.test'); assert.equal(rows.length,1,'lead lost when the receiver failed'); assert.match(rows[0].delivery_response.error,/private or reserved/i);
       const id=rows[0].id, retry=(role,key='a')=>request(tenantPath(key,`leads/${id}/retry`),role,'POST',{});
       assert.equal((await retry('viewer')).status,403);
       assert.equal((await retry('outsider','b')).status,404);
