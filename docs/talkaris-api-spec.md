@@ -216,15 +216,19 @@ Behaviour:
 ```json
 {
   "period": "30d",
-  "resolutionRate": 91,
+  "totalConversations": 100,
+  "answeredConversations": 91,
+  "answeredRate": 91,
   "handoverRate": 7,
   "avgMessagesPerConversation": 4.8,
   "avgConversationDurationMinutes": 6.1,
   "dailySeries": [
-    { "date": "2026-03-01", "messages": 10, "resolved": 7, "handovers": 1 }
+    { "date": "2026-03-01", "messages": 10, "answers": 7, "handovers": 1 }
   ]
 }
 ```
+
+Definitions (M4.8): a conversation counts only once the visitor has sent a message, and test (Playground) conversations are excluded. "Answered" means at least one answer without fallback and no contact request; it is not visitor-confirmed resolution. Duration runs from first to last message and is unknown (left out of the average) for single-message conversations. Rates and averages are `null` when there are no conversations in the period; `fallbackRate` in rag-quality is `null` when there are no messages.
 
 ## Canonical embed contract
 
