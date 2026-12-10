@@ -515,6 +515,33 @@ try {
       await db.query("DELETE FROM lead_events WHERE payload->>'email' LIKE 'm45-%'");
     }
   });
+  // M4.8: analytics against a known set; "answered" (not resolved), zero vs unknown, test and empty chats excluded.
+  await control('M4.8-analytics-known-fixtures', async () => {
+    const key='m0-m48-analytics', q=(path)=>request(tenantPath('a',`analytics/${path}?projectKey=${key}&period=30d`),'viewer');
+    try {
+      assert.equal((await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 analytics',siteKey:'m0-m48-site-key'})).status,201);
+      let t=await q('trends'); assert.equal(t.status,200,t.text);
+      assert.deepEqual([t.data.totalConversations,t.data.answeredRate,t.data.handoverRate,t.data.avgMessagesPerConversation,t.data.avgConversationDurationMinutes],[0,null,null,null,null]);
+      let g=await q('rag-quality'); assert.equal(g.status,200,g.text); assert.deepEqual([g.data.totalMessages,g.data.fallbackRate,g.data.coverageScore],[0,null,null]);
+      const p=(await db.query('SELECT id,site_key FROM projects WHERE project_key=$1',[key])).rows[0];
+      const conv=async(test=false)=>(await db.query("INSERT INTO conversations(project_id,site_key,origin,is_test,created_at) VALUES($1,$2,'http://localhost:45103',$3,NOW()-INTERVAL '2 hours') RETURNING id",[p.id,p.site_key,test])).rows[0].id;
+      const msg=(c,role,min)=>db.query("INSERT INTO messages(conversation_id,project_id,role,body,created_at) VALUES($1,$2,$3,'M0',NOW()-INTERVAL '1 hour'+make_interval(mins=>$4::int))",[c,p.id,role,min]);
+      const ev=(c,type)=>db.query(`INSERT INTO analytics_events(project_id,conversation_id,event_type,payload) VALUES($1,$2,$3,'{"confidence":0.9}')`,[p.id,c,type]);
+      const c1=await conv(); await msg(c1,'user',0); await msg(c1,'assistant',2); await ev(c1,'message_sent'); await ev(c1,'response_served');
+      const c2=await conv(); await msg(c2,'user',0); await msg(c2,'assistant',1); await ev(c2,'message_sent'); await ev(c2,'fallback');
+      const c3=await conv(); await msg(c3,'user',0); await ev(c3,'message_sent'); await ev(c3,'response_served');
+      await db.query('INSERT INTO handover_events(conversation_id,project_id,reason) VALUES($1,$2,$3)',[c3,p.id,'M0 M4.8']);
+      await conv();
+      const c5=await conv(true); await msg(c5,'user',0); await msg(c5,'assistant',30);
+      t=await q('trends'); assert.equal(t.status,200,t.text);
+      assert.deepEqual([t.data.totalConversations,t.data.answeredConversations,t.data.answeredRate,t.data.handoverRate,t.data.avgMessagesPerConversation,t.data.avgConversationDurationMinutes],[3,1,33,33,1.67,1.5]);
+      const totals=t.data.dailySeries.reduce((a,d)=>({messages:a.messages+d.messages,answers:a.answers+d.answers,handovers:a.handovers+d.handovers}),{messages:0,answers:0,handovers:0});
+      assert.deepEqual(totals,{messages:3,answers:2,handovers:1});
+      g=await q('rag-quality'); assert.deepEqual([g.data.totalMessages,g.data.fallbackRate,g.data.coverageScore],[3,33.3,67]);
+    } finally {
+      await db.query('DELETE FROM projects WHERE project_key=$1',[key]);
+    }
+  });
 } finally { await db.end(); }
 await control('mail-delivered-only-to-local-receiver',async()=>{
   assert.equal((await request('/v1/auth/password/request-reset',null,'POST',{email:f.users.admin.email})).status,202);

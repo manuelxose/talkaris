@@ -14,7 +14,7 @@ export function emptyDays(days: number, end = new Date()): DayPoint[] {
   const last = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
   return Array.from({ length: days }, (_, i) => ({
     date: new Date(last - (days - 1 - i) * DAY_MS).toISOString().slice(0, 10),
-    messages: 0, resolved: 0, handovers: 0,
+    messages: 0, answers: 0, handovers: 0,
   }));
 }
 
@@ -66,7 +66,7 @@ export function heatWeeks(series: DayPoint[]): HeatCell[][] {
 }
 
 /** Totals for the last `weeks` seven-day blocks, oldest first. */
-export function weekTotals(series: DayPoint[], key: "messages" | "resolved" | "handovers", weeks = 3): number[] {
+export function weekTotals(series: DayPoint[], key: "messages" | "answers" | "handovers", weeks = 3): number[] {
   if (!series.length) return [];
   const end = new Date(series[series.length - 1].date).getTime();
   const out = Array.from({ length: weeks }, () => 0);

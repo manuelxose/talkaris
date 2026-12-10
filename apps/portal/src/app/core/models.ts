@@ -422,7 +422,7 @@ export interface HandoverQueueItem {
 export interface RagQualityStats {
   period: string;
   totalMessages: number;
-  fallbackRate: number;
+  fallbackRate: number | null;
   avgConfidence: number | null;
   lowConfidenceCount: number;
   coverageScore: number | null;
@@ -431,14 +431,16 @@ export interface RagQualityStats {
 
 export interface AnalyticsTrends {
   period: string;
-  resolutionRate: number | null;
+  totalConversations: number;
+  answeredConversations: number;
+  answeredRate: number | null;
   handoverRate: number | null;
   avgMessagesPerConversation: number | null;
   avgConversationDurationMinutes: number | null;
   dailySeries: Array<{
     date: string;
     messages: number;
-    resolved: number;
+    answers: number;
     handovers: number;
   }>;
 }
