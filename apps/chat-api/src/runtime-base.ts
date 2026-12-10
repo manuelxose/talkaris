@@ -891,9 +891,13 @@ async function retrieveChunks(projectId, userMessage) {
 }
 async function deliverLead(project, payload) {
     const sink = project.leadSink;
+    if (!sink?.webhookUrl) {
+        return { status: "not_configured", response: null };
+    }
     try {
         const response = await fetch(sink.webhookUrl, {
             method: "POST",
+            signal: AbortSignal.timeout(10_000),
             headers: {
                 "content-type": "application/json",
                 [sink.secretHeaderName]: env.LEAD_WEBHOOK_SHARED_SECRET,
@@ -1486,19 +1490,41 @@ app.post("/v1/widget/leads", asyncHandler(async (req, res) => {
         email: parsed.data.email,
         company: parsed.data.company,
         phone: parsed.data.phone,
+        need: parsed.data.need,
         message: parsed.data.need,
         service1: "Chatbot web corporativa",
         service2: `conversation:${parsed.data.conversationId}`,
     };
+    // M4.5: store first, so a slow or failing receiver never loses the lead.
+    const insert = await pool.query(`INSERT INTO lead_events (project_id, conversation_id, payload, delivery_status)
+     VALUES ($1, $2, $3::jsonb, 'pending')
+     RETURNING id`, [project.id, parsed.data.conversationId, JSON.stringify(payload)]);
     const delivery = await deliverLead(project, payload);
-    const insert = await pool.query(`INSERT INTO lead_events (project_id, conversation_id, payload, delivery_status, delivery_response)
-     VALUES ($1, $2, $3::jsonb, $4, $5::jsonb)
-     RETURNING id`, [project.id, parsed.data.conversationId, JSON.stringify(payload), delivery.status, JSON.stringify(delivery.response)]);
+    await pool.query(`UPDATE lead_events SET delivery_status = $2, delivery_response = $3::jsonb WHERE id = $1`, [insert.rows[0].id, delivery.status, JSON.stringify(delivery.response)]);
     await logAnalytics(project.id, parsed.data.conversationId, "lead_submitted", {
         leadEventId: insert.rows[0].id,
         deliveryStatus: delivery.status,
     });
     res.status(202).json({ leadEventId: insert.rows[0].id, deliveryStatus: delivery.status });
+}));
+// M4.5: re-send a stored lead whose delivery failed (or never finished).
+app.post("/v1/portal/tenants/:tenantId/leads/:leadId/retry", requireTenantWrite, asyncHandler(async (req, res) => {
+    const lead = await pool.query(`SELECT le.payload, le.delivery_status,
+       (le.delivery_status = 'pending' AND le.created_at > NOW() - INTERVAL '1 minute') AS in_flight, p.*
+     FROM lead_events le JOIN projects p ON p.id = le.project_id
+     WHERE le.id = $1 AND p.tenant_id = $2`, [req.params.leadId, req.params.tenantId]);
+    if (!lead.rows[0]) {
+        res.status(404).json({ code: "NOT_FOUND" });
+        return;
+    }
+    // A pending lead younger than a minute may still be in its first delivery; avoid sending it twice.
+    if (!["failed", "pending"].includes(lead.rows[0].delivery_status) || lead.rows[0].in_flight) {
+        res.status(409).json({ code: "NOT_RETRYABLE", deliveryStatus: lead.rows[0].delivery_status });
+        return;
+    }
+    const delivery = await deliverLead(normalizeProject(lead.rows[0]), lead.rows[0].payload);
+    await pool.query(`UPDATE lead_events SET delivery_status = $2, delivery_response = $3::jsonb WHERE id = $1`, [req.params.leadId, delivery.status, JSON.stringify(delivery.response)]);
+    res.json({ leadEventId: req.params.leadId, deliveryStatus: delivery.status });
 }));
 app.post("/v1/widget/events", asyncHandler(async (req, res) => {
     const parsed = eventSchema.safeParse(req.body);

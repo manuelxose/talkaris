@@ -485,6 +485,7 @@
             </div>
             <input id="lead-company" type="text" placeholder="Empresa (opcional)" />
             <textarea id="lead-need" placeholder="Que necesitas y en que contexto" rows="3" required></textarea>
+            <p id="lead-consent" class="lead-card__intro">Solo usaremos estos datos para responder a tu solicitud.</p>
             <button type="submit">Enviar</button>
           </form>
         </div>
@@ -1295,7 +1296,9 @@
           setStatus("Lead enviado.");
         } catch (error) {
           setStatus(
-            error instanceof Error
+            error instanceof Error && error.message === "INVALID_INPUT"
+              ? t("Revisa el nombre y el email, y cuéntanos qué necesitas (mínimo 5 caracteres).", "Check your name and email, and tell us what you need (at least 5 characters).")
+              : error instanceof Error
               ? error.message
               : "No he podido enviar los datos. Puedes usar el CTA principal como alternativa."
           );
@@ -1438,6 +1441,10 @@
         ? "Ask about the product, integrations or support."
         : "Pregunta sobre el producto, integraciones o soporte.";
       sendButton.setAttribute("aria-label", t("Enviar", "Send"));
+      document.getElementById("lead-consent").textContent = t(
+        "Solo usaremos estos datos para responder a tu solicitud.",
+        "We only use these details to reply to your request."
+      );
       primaryCta.textContent = t("Solicitar demo", "Request demo");
       primaryCta.href = fallbackContactUrl;
       secondaryCta.classList.add("hidden");

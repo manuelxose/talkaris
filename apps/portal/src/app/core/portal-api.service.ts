@@ -535,6 +535,10 @@ export class PortalApiService {
     return firstValueFrom(this.http.get<{ score: number; comment: string | null } | null>(this.url(`/v1/portal/tenants/${tenantId}/conversations/${conversationId}/rating`), { withCredentials: true }));
   }
 
+  retryLead(tenantId: string, leadId: string): Promise<{ leadEventId: string; deliveryStatus: string }> {
+    return firstValueFrom(this.http.post<{ leadEventId: string; deliveryStatus: string }>(this.url(`/v1/portal/tenants/${tenantId}/leads/${leadId}/retry`), {}, { withCredentials: true }));
+  }
+
   // --- Handover ---
   getHandover(tenantId: string, conversationId: string): Promise<HandoverEvent | null> {
     return firstValueFrom(this.http.get<HandoverEvent | null>(this.url(`/v1/portal/tenants/${tenantId}/conversations/${conversationId}/handover`), { withCredentials: true }));
