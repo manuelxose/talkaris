@@ -17,10 +17,10 @@ import { CkIconComponent } from "../shell/ck-icon.component";
       <div class="ck-page-header">
         <div>
           <h1 class="ck-page-header__title">Leads</h1>
-          <p class="ck-page-header__sub">Contacts captured through bot conversations</p>
+          <p class="ck-page-header__sub">Every lead is saved when the visitor sends it. Delivery shows whether your webhook received it.</p>
         </div>
         <div class="ck-page-header__actions">
-          <span class="ck-badge ck-badge--default">{{ leads.length }} total</span>
+          <span class="ck-badge ck-badge--default">{{ total }} total</span>
         </div>
       </div>
 
@@ -30,6 +30,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
           <option value="delivered">Delivered</option>
           <option value="failed">Failed</option>
           <option value="pending">Pending</option>
+          <option value="not_configured">Saved only (no webhook)</option>
         </select>
       </div>
 
@@ -61,8 +62,14 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                   <td>
                     <span class="ck-badge" [class]="statusBadge(lead.deliveryStatus)">
                       <span class="ck-dot"></span>
-                      {{ lead.deliveryStatus }}
+                      {{ lead.deliveryStatus === 'not_configured' ? 'saved only' : lead.deliveryStatus }}
                     </span>
+                    @if (lead.deliveryStatus === 'failed' || lead.deliveryStatus === 'pending') {
+                      <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="retryDelivery(lead)" [disabled]="retrying[lead.id]">{{ retrying[lead.id] ? 'Sending…' : 'Retry' }}</button>
+                    }
+                    @if (retryError[lead.id]) {
+                      <div class="ck-auto-010" role="alert">{{ retryError[lead.id] }}</div>
+                    }
                   </td>
                   <td>
                     @if (lead.payload) {
@@ -82,6 +89,12 @@ import { CkIconComponent } from "../shell/ck-icon.component";
             </tbody>
           </table>
         </div>
+        @if (leads.length < total) {
+          <div class="ck-auto-160">
+            <span>Showing {{ leads.length }} of {{ total }} leads</span>
+            <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="loadMore()" [disabled]="loadingMore">{{ loadingMore ? 'Loading…' : 'Load more' }}</button>
+          </div>
+        }
       } @else {
         <div class="ck-card">
           <div class="ck-empty">
@@ -100,6 +113,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
 export class LeadsComponent implements OnInit {
   loadError = false;
   leads: LeadItem[] = [];
+  total = 0;
+  loadingMore = false;
+  readonly pageSize = 100;
   loading = true;
   filterStatus = "";
 
@@ -131,11 +147,48 @@ export class LeadsComponent implements OnInit {
     this.loading = true;
     this.loadError = false;
     try {
-      this.leads = await this.api.tenantLeads(tenantId);
+      const page = await this.api.tenantPage<LeadItem>(tenantId, "leads", { limit: this.pageSize });
+      this.leads = page.items;
+      this.total = page.total;
     } catch {
       this.loadError = true;
     } finally {
       this.loading = false;
+    }
+  }
+
+  // M3.5: rows past the first page stay reachable; the server reports the real total.
+  async loadMore(): Promise<void> {
+    const tenantId = this.store.activeTenantId();
+    if (!tenantId || this.loadingMore) return;
+    this.loadingMore = true;
+    try {
+      const page = await this.api.tenantPage<LeadItem>(tenantId, "leads", { limit: this.pageSize, offset: this.leads.length });
+      this.leads = [...this.leads, ...page.items];
+      this.total = page.total;
+    } catch {
+      this.loadError = true;
+    } finally {
+      this.loadingMore = false;
+    }
+  }
+
+  retrying: Record<string, boolean> = {};
+  retryError: Record<string, string> = {};
+
+  async retryDelivery(lead: LeadItem): Promise<void> {
+    const tenantId = this.store.activeTenantId();
+    if (!tenantId) return;
+    this.retrying[lead.id] = true;
+    delete this.retryError[lead.id];
+    try {
+      lead.deliveryStatus = (await this.api.retryLead(tenantId, lead.id)).deliveryStatus;
+      if (lead.deliveryStatus === "failed") this.retryError[lead.id] = "The webhook still rejects it.";
+    } catch (error) {
+      const e = error as { status?: number };
+      this.retryError[lead.id] = e.status === 403 ? "Only editors can retry." : e.status === 409 ? "Already sent or still sending; reload." : "Retry failed.";
+    } finally {
+      this.retrying[lead.id] = false;
     }
   }
 

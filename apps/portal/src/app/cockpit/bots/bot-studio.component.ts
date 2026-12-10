@@ -522,10 +522,10 @@ interface LogoUploadState {
                     </label>
                   </div>
                   <div class="ck-field">
-                    <label class="ck-label">Live Handover</label>
+                    <label class="ck-label">Contact requests</label>
                     <label class="ck-check-row">
                       <input class="ck-checkbox" type="checkbox" [(ngModel)]="form.enableHandover" />
-                      <span>Allow the widget to escalate a conversation to a human operator.</span>
+                      <span>Let visitors ask your team to contact them. The widget asks for their email; your team replies outside the chat (there is no live chat).</span>
                     </label>
                   </div>
                   <div class="ck-form-grid ck-form-grid--three">

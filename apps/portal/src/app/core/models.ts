@@ -22,11 +22,19 @@ export interface RuntimePolicy {
   hideStartersAfterFirstUserMessage: boolean;
 }
 
+export interface DeploymentState {
+  projectKey: string;
+  indexedDocuments: number;
+  verifiedOrigin: string | null;
+  verifiedAt: string | null;
+}
+
 export interface WebsiteIntegrationResult {
   detectedMode: "sitemap" | "html";
   sourceKey: string;
   entryUrl: string;
   allowedDomains: string[];
+  selectedPages?: number | null;
   ingestionJobId: string;
   snippet: string;
 }
@@ -204,10 +212,14 @@ export interface SourceItem {
 export interface IngestionItem {
   id: string;
   status: string;
+  summary?: { discovered?: number; fetched?: number; processed?: number; skipped?: number; failedUrls?: string[]; outcome?: string } | null;
+  errorText?: string | null;
   requestedBy: string;
   sourceKey: string;
   projectKey: string;
   createdAt: string;
+  startedAt?: string | null;
+  finishedAt?: string | null;
 }
 
 export interface DocumentItem {
@@ -401,10 +413,14 @@ export interface HandoverQueueItem {
   reason: string | null;
   createdAt: string;
   claimedBy: string | null;
+  claimedByEmail: string | null;
   claimedAt: string | null;
+  resolvedBy: string | null;
+  resolvedByEmail: string | null;
   resolvedAt: string | null;
   notes: string | null;
-  sessionId: string;
+  conversationId: string;
+  contactEmail: string | null;
   projectKey: string;
   botName: string;
 }

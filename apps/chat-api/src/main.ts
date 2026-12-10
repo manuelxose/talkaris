@@ -246,6 +246,8 @@ const WidgetMessageSchema = z.object({
 
 const WebsiteIntegrationSchema = z.object({
   baseUrl: z.string().url(),
+  // M3.1: pages confirmed in the wizard; when sent, ingestion fetches only these.
+  selectedPages: z.array(z.string().url().max(2048)).min(1).max(500).optional(),
 });
 
 const defaultPromptPolicy: PromptPolicy = {
@@ -736,7 +738,7 @@ app.post(
 
     const actor = (req as PortalRequest).user?.email ?? "portal";
     try {
-      res.json(await provisionWebsiteIntegration(project, parsed.data.baseUrl, actor));
+      res.json(await provisionWebsiteIntegration(project, parsed.data.baseUrl, actor, parsed.data.selectedPages));
     } catch (error) {
       if (!(error instanceof UnsafeUrlError || error instanceof FetchLimitError)) throw error;
       res.status(400).json({ code: "INVALID_INPUT", message: error.message });
@@ -773,6 +775,32 @@ app.post(
     }
   })
 );
+prependLatestRouteLayer();
+
+// M3.2: the new-bot wizard analyzes a site before the bot exists, so this crawl is scoped to the tenant only.
+app.post(
+  "/v1/portal/tenants/:tenantId/crawl",
+  requireTenantWrite,
+  asyncHandler(async (req, res) => {
+    const parsed = CrawlSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
+      return;
+    }
+    try {
+      assertSafeUrl(parsed.data.url);
+    } catch (error) {
+      res.status(400).json({ code: "INVALID_INPUT", message: (error as Error).message });
+      return;
+    }
+    try {
+      res.json(await crawlUseCase.execute({ url: parsed.data.url }));
+    } catch (error) {
+      if (!(error instanceof UnsafeUrlError || error instanceof FetchLimitError)) throw error;
+      res.status(400).json({ code: "INVALID_INPUT", message: error.message });
+    }
+  })
+);
 
 app.get(
   "/v1/portal/tenants/:tenantId/conversations",
@@ -780,7 +808,8 @@ app.get(
   asyncHandler(async (req, res) => {
     const tenantId = getRouteParam(req, "tenantId");
     const projectKey = typeof req.query["projectKey"] === "string" ? req.query["projectKey"].trim() : "";
-    const limit = Math.min(100, Math.max(1, Number(req.query["limit"] ?? 100)));
+    const limit = Math.min(100, Math.max(1, Math.trunc(Number(req.query["limit"] ?? 100)) || 100));
+    const offset = Math.max(0, Math.trunc(Number(req.query["offset"] ?? 0)) || 0);
     const params: unknown[] = [tenantId];
     let projectFilter = "";
     if (projectKey) {
@@ -800,7 +829,8 @@ app.get(
          stats.last_message_at AS "lastMessageAt",
          p.project_key AS "projectKey",
          last_msg.body AS "lastMessagePreview",
-         last_msg.role AS "lastMessageRole"
+         last_msg.role AS "lastMessageRole",
+         COUNT(*) OVER() AS "__total"
        FROM conversations c
        INNER JOIN projects p ON p.id = c.project_id
        LEFT JOIN LATERAL (
@@ -817,15 +847,51 @@ app.get(
        ) last_msg ON TRUE
        WHERE p.tenant_id = $1
          ${projectFilter}
-       ORDER BY COALESCE(stats.last_message_at, c.created_at) DESC
-       LIMIT $${params.length}`,
+       ORDER BY COALESCE(stats.last_message_at, c.created_at) DESC, c.id
+       LIMIT $${params.length} OFFSET ${offset}`,
       params
     );
 
-    res.json(result.rows.map((row) => ({
+    // M3.5: the real total travels in a header so the portal can page instead of losing rows past the limit.
+    res.set("X-Total-Count", String(result.rows[0]?.["__total"] ?? 0));
+    res.json(result.rows.map(({ __total, ...row }) => ({
       ...row,
-      ...detectConversationChannel(row.origin),
+      ...detectConversationChannel(row["origin"]),
     })));
+  })
+);
+prependLatestRouteLayer();
+
+// M3.8: publication states per bot. Content is ready when a document has an indexed version; the
+// installation is verified only by a widget session opened from one of the bot's own allowed domains.
+app.get(
+  "/v1/portal/tenants/:tenantId/deployments",
+  requireTenantRead,
+  asyncHandler(async (req, res) => {
+    const result = await pool.query<DbRow>(
+      `SELECT
+         p.project_key AS "projectKey",
+         (SELECT COUNT(*)::int FROM documents d WHERE d.project_id = p.id AND d.current_version > 0) AS "indexedDocuments",
+         seen.origin AS "verifiedOrigin",
+         seen.created_at AS "verifiedAt"
+       FROM projects p
+       LEFT JOIN LATERAL (
+         SELECT c.origin, c.created_at
+         FROM conversations c
+         WHERE c.project_id = p.id
+           AND EXISTS (
+             SELECT 1 FROM unnest(p.allowed_domains) AS domain
+             WHERE LOWER(substring(c.origin from '^https?://([^/:]+)')) = LOWER(domain)
+                OR LOWER(substring(c.origin from '^https?://([^/:]+)')) LIKE '%.' || LOWER(domain)
+           )
+         ORDER BY c.created_at DESC
+         LIMIT 1
+       ) seen ON TRUE
+       WHERE p.tenant_id = $1
+       ORDER BY p.project_key`,
+      [getRouteParam(req, "tenantId")]
+    );
+    res.json(result.rows);
   })
 );
 prependLatestRouteLayer();
@@ -933,8 +999,8 @@ app.get(
        SELECT
          ROUND(AVG(score)::numeric, 2)::text AS avg,
          COUNT(*)::text AS total,
-         distribution.data AS distribution
-       FROM scoped, distribution`,
+         (SELECT data FROM distribution) AS distribution
+       FROM scoped`,
       params
     );
 
@@ -2863,12 +2929,14 @@ async function getCanonicalEmbedSettings(): Promise<{
 async function provisionWebsiteIntegration(
   project: ProjectRecord,
   baseUrl: string,
-  requestedBy: string
+  requestedBy: string,
+  selectedPages?: string[]
 ): Promise<{
   detectedMode: "sitemap" | "html";
   sourceKey: string;
   entryUrl: string;
   allowedDomains: string[];
+  selectedPages: number | null;
   ingestionJobId: string;
   snippet: string;
 }> {
@@ -2877,6 +2945,20 @@ async function provisionWebsiteIntegration(
   const inferredDomains = inferAllowedDomains(normalizedBaseUrl);
   const nextAllowedDomains = [...new Set([...project.allowedDomains, ...inferredDomains])];
   const sourceKey = canonicalWebsiteSourceKey();
+  // M3.1: keep only pages on the bot's domains, so a selection cannot widen what the crawler may fetch.
+  const pages = selectedPages
+    ? [...new Set(selectedPages.filter((page) => {
+        try {
+          const host = new URL(page).hostname.toLowerCase();
+          return nextAllowedDomains.some((domain) => host === domain || host.endsWith(`.${domain}`));
+        } catch {
+          return false;
+        }
+      }))]
+    : null;
+  if (pages && !pages.length) {
+    throw new UnsafeUrlError("None of the selected pages belong to this website");
+  }
   const nextMetadata = deepMergeRecord(project.metadata, {
     websiteIntegration: {
       sourceKey,
@@ -2938,6 +3020,7 @@ async function provisionWebsiteIntegration(
         normalizedBaseUrl,
         provisioner: "website-integration",
         requestedBy,
+        ...(pages ? { selectedPages: pages } : {}),
       }),
     ]
   );
@@ -2964,6 +3047,7 @@ async function provisionWebsiteIntegration(
     sourceKey,
     entryUrl: discovery.entryUrl,
     allowedDomains: nextAllowedDomains,
+    selectedPages: pages ? pages.length : null,
     ingestionJobId: ingestionJob.rows[0].id,
     snippet,
   };

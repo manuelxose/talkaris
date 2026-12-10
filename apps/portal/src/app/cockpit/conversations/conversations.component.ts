@@ -30,7 +30,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
         <div class="ck-page-header__actions">
           <div class="ck-tabs">
             <a class="ck-tab is-active" routerLink="/app/conversations" aria-current="page">History</a>
-            <a class="ck-tab" routerLink="/app/conversations/live">Live queue</a>
+            <a class="ck-tab" routerLink="/app/conversations/live">Contact requests</a>
           </div>
         </div>
       </div>
@@ -109,6 +109,12 @@ import { CkIconComponent } from "../shell/ck-icon.component";
             </tbody>
           </table>
         </div>
+        @if (conversations.length < total) {
+          <div class="ck-auto-160">
+            <span>Showing {{ conversations.length }} of {{ total }} conversations</span>
+            <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="loadMore()" [disabled]="loadingMore">{{ loadingMore ? 'Loading…' : 'Load more' }}</button>
+          </div>
+        }
       } @else {
         <div class="ck-card">
           <div class="ck-empty">
@@ -126,6 +132,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
 export class ConversationsComponent implements OnInit {
   loadError = false;
   conversations: ConversationItem[] = [];
+  total = 0;
+  loadingMore = false;
+  readonly pageSize = 100;
   loading = true;
   searchQuery = "";
   filterProject = "";
@@ -173,11 +182,29 @@ export class ConversationsComponent implements OnInit {
     this.loading = true;
     this.loadError = false;
     try {
-      this.conversations = await this.api.tenantConversations(tenantId);
+      const page = await this.api.tenantPage<ConversationItem>(tenantId, "conversations", { limit: this.pageSize });
+      this.conversations = page.items;
+      this.total = page.total;
     } catch {
       this.loadError = true;
     } finally {
       this.loading = false;
+    }
+  }
+
+  // M3.5: rows past the first page stay reachable; the server reports the real total.
+  async loadMore(): Promise<void> {
+    const tenantId = this.store.activeTenantId();
+    if (!tenantId || this.loadingMore) return;
+    this.loadingMore = true;
+    try {
+      const page = await this.api.tenantPage<ConversationItem>(tenantId, "conversations", { limit: this.pageSize, offset: this.conversations.length });
+      this.conversations = [...this.conversations, ...page.items];
+      this.total = page.total;
+    } catch {
+      this.loadError = true;
+    } finally {
+      this.loadingMore = false;
     }
   }
 

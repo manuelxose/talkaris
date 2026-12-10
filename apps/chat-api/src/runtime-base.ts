@@ -10,10 +10,11 @@ import nodemailer from "nodemailer";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { buildFallbackAnswer, scoreCommercialIntent, selectTopChunks, } from "@tecnoria-chat/core";
-import { isSafeUrl } from "@tecnoria-chat/infrastructure";
+import { isSafeUrl, safeFetch } from "@tecnoria-chat/infrastructure";
 import { z } from "zod";
 import { verifyGoogleCredential } from "./google-auth.js";
 import { redactSourceRow } from "./connector-redaction.js";
+import { toCsv } from "./csv.js";
 const envSchema = z.object({
     NODE_ENV: z.string().default("development"),
     PORT: z.coerce.number().default(4101),
@@ -63,7 +64,7 @@ const mailTransport = env.SMTP_HOST
     : null;
 app.set("trust proxy", 1);
 app.use(helmet({ crossOriginResourcePolicy: false }));
-app.use(cors({ origin: allowedOrigins, credentials: true }));
+app.use(cors({ origin: allowedOrigins, credentials: true, exposedHeaders: ["X-Total-Count"] }));
 app.use(cookieParser());
 app.use(express.json({ limit: "1mb" }));
 app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev"));
@@ -115,7 +116,8 @@ const looseSearchStopWords = new Set([
 const createProjectSchema = z.object({
     projectKey: z.string().min(2),
     name: z.string().min(2),
-    language: z.string().default("es"),
+    // M3.2: language, languageMode and siteKey are kept on update unless sent, so a save never resets them.
+    language: z.string().optional(),
     allowedDomains: z.array(z.string()).default([]),
     botName: z.string().default("Talkaris Assistant"),
     welcomeMessage: z.string().default("Hola. Soy el asistente de Talkaris y puedo ayudarte con integraciones, soporte, seguridad y contacto."),
@@ -129,7 +131,9 @@ const createProjectSchema = z.object({
     status: z.enum(["active", "draft", "disabled"]).default("active"),
     publicBaseUrl: z.string().url().optional(),
     metadata: z.record(z.any()).default({}),
-    languageMode: z.enum(["fixed", "auto"]).default("fixed"),
+    languageMode: z.enum(["fixed", "auto"]).optional(),
+    // M3.2: create only; an existing key is accepted only when it is the same wizard retrying (same siteKey).
+    mustCreate: z.boolean().optional(),
 });
 const sourceSchema = z.object({
     projectKey: z.string().min(2),
@@ -262,7 +266,19 @@ const platformSettingsSchema = z.object({
 const listQuerySchema = z.object({
     projectKey: z.string().optional(),
     limit: z.coerce.number().int().min(1).max(200).default(50),
+    offset: z.coerce.number().int().min(0).default(0),
+    q: z.string().trim().max(200).optional(),
+    docType: z.string().trim().max(40).optional(),
 });
+// M3.5: list endpoints return one page plus the real total, so the portal never silently loses rows past the limit.
+// shortcut: a page past the end reports total 0 (COUNT OVER needs a row), fine while the portal only steps through existing pages.
+function sendPage(res, rows) {
+    res.set("X-Total-Count", String(rows[0]?.__total ?? 0));
+    res.json(rows.map(({ __total, ...row }) => row));
+}
+function likePattern(text) {
+    return `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
 const blockedPublicEmailDomains = new Set([
     "example.com",
     "example.org",
@@ -873,18 +889,27 @@ async function retrieveChunks(projectId, userMessage) {
     `, [projectId, `%${userMessage}%`]);
     return fallback.rows;
 }
+// Tenant-supplied webhook URLs may not reach loopback/private addresses. Only the operator's own
+// DEFAULT_LEAD_WEBHOOK_URL (exact match, set in env, never by a tenant) may be local.
+async function postWebhook(url, headers, body, timeoutMs) {
+    if (url === env.DEFAULT_LEAD_WEBHOOK_URL) {
+        const response = await fetch(url, { method: "POST", headers, body, signal: AbortSignal.timeout(timeoutMs) });
+        return { ok: response.ok, status: response.status, text: await response.text() };
+    }
+    const response = await safeFetch(url, { method: "POST", headers, body, timeoutMs, maxBytes: 1024 * 1024 });
+    return { ok: response.ok, status: response.status, text: response.text() };
+}
 async function deliverLead(project, payload) {
     const sink = project.leadSink;
+    if (!sink?.webhookUrl) {
+        return { status: "not_configured", response: null };
+    }
     try {
-        const response = await fetch(sink.webhookUrl, {
-            method: "POST",
-            headers: {
-                "content-type": "application/json",
-                [sink.secretHeaderName]: env.LEAD_WEBHOOK_SHARED_SECRET,
-            },
-            body: JSON.stringify(payload),
-        });
-        const text = await response.text();
+        const response = await postWebhook(sink.webhookUrl, {
+            "content-type": "application/json",
+            [sink.secretHeaderName]: env.LEAD_WEBHOOK_SHARED_SECRET,
+        }, JSON.stringify(payload), 10_000);
+        const text = response.text;
         return {
             status: response.ok ? "delivered" : "failed",
             response: {
@@ -950,13 +975,12 @@ async function upsertProjectForTenant(payload, tenantId) {
        metadata,
        language_mode
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb, $13, $14, $15::jsonb, $16)
+     VALUES ($1, $2, $3, $4, COALESCE($5, 'es'), $6, $7, $8, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb, $13, $14, $15::jsonb, COALESCE($16, 'fixed'))
      ON CONFLICT (project_key)
      DO UPDATE SET
-       tenant_id = EXCLUDED.tenant_id,
        name = EXCLUDED.name,
-       site_key = EXCLUDED.site_key,
-       language = EXCLUDED.language,
+       site_key = COALESCE($17, projects.site_key),
+       language = COALESCE($5, projects.language),
        allowed_domains = EXCLUDED.allowed_domains,
        bot_name = EXCLUDED.bot_name,
        welcome_message = EXCLUDED.welcome_message,
@@ -967,14 +991,17 @@ async function upsertProjectForTenant(payload, tenantId) {
        status = EXCLUDED.status,
        public_base_url = EXCLUDED.public_base_url,
        metadata = EXCLUDED.metadata,
-       language_mode = EXCLUDED.language_mode,
+       language_mode = COALESCE($16, projects.language_mode),
        updated_at = NOW()
+     -- M3.2: a key owned by another tenant is never taken over, and a create never overwrites an existing bot.
+     WHERE projects.tenant_id = EXCLUDED.tenant_id
+       AND ($18::boolean IS NOT TRUE OR projects.site_key = EXCLUDED.site_key)
      RETURNING *`, [
         tenantId,
         payload.projectKey,
         payload.name,
         siteKey,
-        payload.language,
+        payload.language ?? null,
         payload.allowedDomains,
         payload.botName,
         payload.welcomeMessage,
@@ -989,9 +1016,14 @@ async function upsertProjectForTenant(payload, tenantId) {
         payload.status,
         payload.publicBaseUrl ?? null,
         JSON.stringify(payload.metadata ?? {}),
-        payload.languageMode ?? "fixed",
-    ]);
-    return normalizeProject(result.rows[0]);
+        payload.languageMode ?? null,
+        payload.siteKey ?? null,
+        payload.mustCreate ?? false,
+    ]).catch((error) => {
+        if (error?.code === "23505") return { rows: [] };
+        throw error;
+    });
+    return result.rows[0] ? normalizeProject(result.rows[0]) : null;
 }
 async function buildAnalyticsSummary(projectId, projectKey) {
     const events = await pool.query(`SELECT event_type AS "eventType", COUNT(*)::int AS total
@@ -1463,19 +1495,41 @@ app.post("/v1/widget/leads", asyncHandler(async (req, res) => {
         email: parsed.data.email,
         company: parsed.data.company,
         phone: parsed.data.phone,
+        need: parsed.data.need,
         message: parsed.data.need,
         service1: "Chatbot web corporativa",
         service2: `conversation:${parsed.data.conversationId}`,
     };
+    // M4.5: store first, so a slow or failing receiver never loses the lead.
+    const insert = await pool.query(`INSERT INTO lead_events (project_id, conversation_id, payload, delivery_status)
+     VALUES ($1, $2, $3::jsonb, 'pending')
+     RETURNING id`, [project.id, parsed.data.conversationId, JSON.stringify(payload)]);
     const delivery = await deliverLead(project, payload);
-    const insert = await pool.query(`INSERT INTO lead_events (project_id, conversation_id, payload, delivery_status, delivery_response)
-     VALUES ($1, $2, $3::jsonb, $4, $5::jsonb)
-     RETURNING id`, [project.id, parsed.data.conversationId, JSON.stringify(payload), delivery.status, JSON.stringify(delivery.response)]);
+    await pool.query(`UPDATE lead_events SET delivery_status = $2, delivery_response = $3::jsonb WHERE id = $1`, [insert.rows[0].id, delivery.status, JSON.stringify(delivery.response)]);
     await logAnalytics(project.id, parsed.data.conversationId, "lead_submitted", {
         leadEventId: insert.rows[0].id,
         deliveryStatus: delivery.status,
     });
     res.status(202).json({ leadEventId: insert.rows[0].id, deliveryStatus: delivery.status });
+}));
+// M4.5: re-send a stored lead whose delivery failed (or never finished).
+app.post("/v1/portal/tenants/:tenantId/leads/:leadId/retry", requireTenantWrite, asyncHandler(async (req, res) => {
+    const lead = await pool.query(`SELECT le.payload, le.delivery_status,
+       (le.delivery_status = 'pending' AND le.created_at > NOW() - INTERVAL '1 minute') AS in_flight, p.*
+     FROM lead_events le JOIN projects p ON p.id = le.project_id
+     WHERE le.id = $1 AND p.tenant_id = $2`, [req.params.leadId, req.params.tenantId]);
+    if (!lead.rows[0]) {
+        res.status(404).json({ code: "NOT_FOUND" });
+        return;
+    }
+    // A pending lead younger than a minute may still be in its first delivery; avoid sending it twice.
+    if (!["failed", "pending"].includes(lead.rows[0].delivery_status) || lead.rows[0].in_flight) {
+        res.status(409).json({ code: "NOT_RETRYABLE", deliveryStatus: lead.rows[0].delivery_status });
+        return;
+    }
+    const delivery = await deliverLead(normalizeProject(lead.rows[0]), lead.rows[0].payload);
+    await pool.query(`UPDATE lead_events SET delivery_status = $2, delivery_response = $3::jsonb WHERE id = $1`, [req.params.leadId, delivery.status, JSON.stringify(delivery.response)]);
+    res.json({ leadEventId: req.params.leadId, deliveryStatus: delivery.status });
 }));
 app.post("/v1/widget/events", asyncHandler(async (req, res) => {
     const parsed = eventSchema.safeParse(req.body);
@@ -1555,6 +1609,10 @@ app.post("/v1/portal/tenants/:tenantId/projects", requireTenantWrite, asyncHandl
     }
     const tenantId = getRouteParam(req, "tenantId");
     const project = await upsertProjectForTenant({ ...parsed.data, tenantId }, tenantId);
+    if (!project) {
+        res.status(409).json({ code: "PROJECT_KEY_TAKEN", message: "That bot key is already in use" });
+        return;
+    }
     res.status(201).json(project);
 }));
 app.get("/v1/portal/tenants/:tenantId/projects/:projectKey/snippet", requireTenantRead, asyncHandler(async (req, res) => {
@@ -1654,15 +1712,16 @@ app.get("/v1/portal/tenants/:tenantId/ingestions", requireTenantRead, asyncHandl
        ij.started_at AS "startedAt",
        ij.finished_at AS "finishedAt",
        s.source_key AS "sourceKey",
-       p.project_key AS "projectKey"
+       p.project_key AS "projectKey",
+       COUNT(*) OVER() AS "__total"
      FROM ingestion_jobs ij
      INNER JOIN sources s ON s.id = ij.source_id
      INNER JOIN projects p ON p.id = ij.project_id
      WHERE p.tenant_id = $1
        ${projectFilter}
-     ORDER BY ij.created_at DESC
-     LIMIT $2`, values);
-    res.json(result.rows);
+     ORDER BY ij.created_at DESC, ij.id
+     LIMIT $2 OFFSET ${parsed.data.offset}`, values);
+    sendPage(res, result.rows);
 }));
 app.post("/v1/portal/tenants/:tenantId/ingestions", requireTenantWrite, asyncHandler(async (req, res) => {
     const parsed = ingestionSchema.safeParse(req.body);
@@ -1693,11 +1752,20 @@ app.get("/v1/portal/tenants/:tenantId/documents", requireTenantRead, asyncHandle
         return;
     }
     const values = [req.params.tenantId, parsed.data.limit];
-    let projectFilter = "";
+    const filters = [];
     if (parsed.data.projectKey) {
         values.push(parsed.data.projectKey);
-        projectFilter = "AND p.project_key = $3";
+        filters.push(`AND p.project_key = $${values.length}`);
     }
+    if (parsed.data.docType) {
+        values.push(parsed.data.docType);
+        filters.push(`AND d.doc_type = $${values.length}`);
+    }
+    if (parsed.data.q) {
+        values.push(likePattern(parsed.data.q));
+        filters.push(`AND (d.title ILIKE $${values.length} OR d.canonical_url ILIKE $${values.length})`);
+    }
+    const projectFilter = filters.join(" ");
     const result = await pool.query(`SELECT
        d.id,
        d.canonical_url AS "canonicalUrl",
@@ -1709,15 +1777,16 @@ app.get("/v1/portal/tenants/:tenantId/documents", requireTenantRead, asyncHandle
        d.current_version AS "currentVersion",
        d.last_ingested_at AS "lastIngestedAt",
        s.source_key AS "sourceKey",
-       p.project_key AS "projectKey"
+       p.project_key AS "projectKey",
+       COUNT(*) OVER() AS "__total"
      FROM documents d
      INNER JOIN sources s ON s.id = d.source_id
      INNER JOIN projects p ON p.id = d.project_id
      WHERE p.tenant_id = $1
        ${projectFilter}
-     ORDER BY d.updated_at DESC
-     LIMIT $2`, values);
-    res.json(result.rows);
+     ORDER BY d.updated_at DESC, d.id
+     LIMIT $2 OFFSET ${parsed.data.offset}`, values);
+    sendPage(res, result.rows);
 }));
 app.get("/v1/portal/tenants/:tenantId/leads", requireTenantRead, asyncHandler(async (req, res) => {
     const parsed = listQuerySchema.safeParse(req.query);
@@ -1738,14 +1807,15 @@ app.get("/v1/portal/tenants/:tenantId/leads", requireTenantRead, asyncHandler(as
        le.delivery_status AS "deliveryStatus",
        le.payload,
        le.created_at AS "createdAt",
-       p.project_key AS "projectKey"
+       p.project_key AS "projectKey",
+       COUNT(*) OVER() AS "__total"
      FROM lead_events le
      INNER JOIN projects p ON p.id = le.project_id
      WHERE p.tenant_id = $1
        ${projectFilter}
-     ORDER BY le.created_at DESC
-     LIMIT $2`, values);
-    res.json(result.rows);
+     ORDER BY le.created_at DESC, le.id
+     LIMIT $2 OFFSET ${parsed.data.offset}`, values);
+    sendPage(res, result.rows);
 }));
 app.get("/v1/portal/tenants/:tenantId/conversations", requireTenantRead, asyncHandler(async (req, res) => {
     const parsed = listQuerySchema.safeParse(req.query);
@@ -2097,6 +2167,10 @@ app.post("/v1/admin/projects", requireOpsOrSuperadmin, asyncHandler(async (req, 
         return;
     }
     const project = await upsertProjectForTenant(parsed.data, tenant.id);
+    if (!project) {
+        res.status(409).json({ code: "PROJECT_KEY_TAKEN", message: "That bot key is already in use" });
+        return;
+    }
     res.status(201).json(project);
 }));
 app.post("/v1/admin/sources", requireOpsOrSuperadmin, asyncHandler(async (req, res) => {
@@ -2338,12 +2412,7 @@ app.post("/v1/portal/tenants/:tenantId/webhooks/:webhookId/test", requireTenantA
         return;
     }
     try {
-        const resp = await fetch(r.rows[0].url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-Talkaris-Event": "webhook.test" },
-            body: JSON.stringify({ event: "webhook.test", timestamp: new Date().toISOString() }),
-            signal: AbortSignal.timeout(5000),
-        });
+        const resp = await postWebhook(r.rows[0].url, { "Content-Type": "application/json", "X-Talkaris-Event": "webhook.test" }, JSON.stringify({ event: "webhook.test", timestamp: new Date().toISOString() }), 5000);
         res.json({ ok: resp.ok, statusCode: resp.status });
     }
     catch {
@@ -2473,12 +2542,7 @@ app.post("/v1/widget/conversations/:conversationId/handover", asyncHandler(async
         const payload = JSON.stringify({ event: "handover.requested", conversationId, reason, timestamp: new Date().toISOString() });
         for (const wh of webhooks.rows) {
             const sig = createHash("sha256").update(`${wh.secret_hash}.${payload}`).digest("hex");
-            fetch(wh.url, {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "X-Talkaris-Signature": sig, "X-Talkaris-Event": "handover.requested" },
-                body: payload,
-                signal: AbortSignal.timeout(5000),
-            }).catch(() => { });
+            postWebhook(wh.url, { "Content-Type": "application/json", "X-Talkaris-Signature": sig, "X-Talkaris-Event": "handover.requested" }, payload, 5000).catch(() => { });
         }
     }
     res.json({ ok: true, message: "An agent will be with you shortly." });
@@ -2494,24 +2558,32 @@ app.get("/v1/portal/tenants/:tenantId/conversations/:conversationId/handover", r
 }));
 app.put("/v1/portal/tenants/:tenantId/conversations/:conversationId/handover", requireTenantWrite, asyncHandler(async (req, res) => {
     const { tenantId, conversationId } = req.params;
-    const { status } = z.object({ status: z.enum(["pending", "assigned", "closed"]) }).parse(req.body);
-    const r = await pool.query(`UPDATE handover_events he SET status = $1
-     FROM projects p
-     WHERE he.conversation_id = $2 AND he.project_id = p.id AND p.tenant_id = $3
-     RETURNING he.id, he.status, he.reason, he.created_at AS "createdAt"`, [status, conversationId, tenantId]);
-    if (!r.rows[0]) {
+    const parsed = z.object({ status: z.enum(["assigned", "closed"]) }).safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
+        return;
+    }
+    // Acts on the conversation's latest handover only; same transition rules as the queue.
+    const latest = await pool.query(`SELECT he.id FROM handover_events he JOIN projects p ON p.id = he.project_id
+     WHERE he.conversation_id = $1 AND p.tenant_id = $2 ORDER BY he.created_at DESC LIMIT 1`, [conversationId, tenantId]);
+    if (!latest.rows[0]) {
         res.status(404).json({ code: "NOT_FOUND" });
         return;
     }
-    res.json(r.rows[0]);
+    await transitionHandover(res, parsed.data.status, latest.rows[0].id, tenantId, req.user.id);
 }));
 // CSAT — Widget
 app.post("/v1/widget/conversations/:conversationId/rating", asyncHandler(async (req, res) => {
     const { conversationId } = req.params;
-    const { score, comment } = z.object({
+    const parsed = z.object({
         score: z.number().int().min(1).max(5),
         comment: z.string().max(1000).optional(),
-    }).parse(req.body);
+    }).safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
+        return;
+    }
+    const { score, comment } = parsed.data;
     const conv = await pool.query(`SELECT project_id FROM conversations WHERE id = $1`, [conversationId]);
     if (!conv.rows[0]) {
         res.status(404).json({ code: "NOT_FOUND" });
@@ -2519,7 +2591,7 @@ app.post("/v1/widget/conversations/:conversationId/rating", asyncHandler(async (
     }
     await pool.query(`INSERT INTO conversation_ratings (conversation_id, project_id, score, comment)
      VALUES ($1, $2, $3, $4)
-     ON CONFLICT ON CONSTRAINT idx_conversation_ratings_unique DO UPDATE SET score = $3, comment = $4`, [conversationId, conv.rows[0].project_id, score, comment ?? null]);
+     ON CONFLICT (conversation_id) DO UPDATE SET score = $3, comment = $4, created_at = NOW()`, [conversationId, conv.rows[0].project_id, score, comment ?? null]);
     res.json({ ok: true });
 }));
 // CSAT — Single conversation rating (portal)
@@ -2591,39 +2663,61 @@ app.post("/v1/portal/tenants/:tenantId/projects/:projectKey/test-chat", requireT
     });
 }));
 // Exports
+// M4.1: exports read the current schema, take projectKey/from/to filters and write escaped CSV.
+const exportQuerySchema = z.object({
+    projectKey: z.string().trim().min(1).max(120).optional(),
+    from: z.coerce.date().optional(),
+    to: z.coerce.date().optional(),
+});
+function exportFilter(req, res, alias) {
+    const parsed = exportQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_QUERY", issues: parsed.error.flatten() });
+        return null;
+    }
+    const params = [req.params.tenantId];
+    let sql = "";
+    if (parsed.data.projectKey) { params.push(parsed.data.projectKey); sql += ` AND p.project_key = $${params.length}`; }
+    if (parsed.data.from) { params.push(parsed.data.from); sql += ` AND ${alias}.created_at >= $${params.length}`; }
+    if (parsed.data.to) { params.push(parsed.data.to); sql += ` AND ${alias}.created_at <= $${params.length}`; }
+    return { params, sql };
+}
+function sendCsv(res, name, header, rows) {
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${name}.csv"`);
+    res.send(toCsv(header, rows));
+}
 app.get("/v1/portal/tenants/:tenantId/export/conversations", requireTenantRead, asyncHandler(async (req, res) => {
-    const { tenantId } = req.params;
-    const r = await pool.query(`SELECT c.id, c.session_id, p.project_key, c.started_at, c.ended_at,
-            (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id) AS message_count
+    const filter = exportFilter(req, res, "c");
+    if (!filter) return;
+    const r = await pool.query(`SELECT c.id, p.project_key, c.created_at, c.origin, c.detected_language,
+            stats.message_count, stats.last_message_at
      FROM conversations c JOIN projects p ON c.project_id = p.id
-     WHERE p.tenant_id = $1 ORDER BY c.started_at DESC`, [tenantId]);
-    res.setHeader("Content-Type", "text/csv");
-    res.setHeader("Content-Disposition", `attachment; filename="conversations.csv"`);
-    const header = "id,session_id,project_key,started_at,ended_at,message_count\n";
-    const rows = r.rows.map((row) => `${row.id},${row.session_id},${row.project_key},${row.started_at},${row.ended_at ?? ""},${row.message_count}`).join("\n");
-    res.send(header + rows);
+     LEFT JOIN LATERAL (SELECT COUNT(*)::int AS message_count, MAX(m.created_at) AS last_message_at FROM messages m WHERE m.conversation_id = c.id) stats ON TRUE
+     WHERE p.tenant_id = $1${filter.sql} ORDER BY c.created_at DESC, c.id`, filter.params);
+    sendCsv(res, "conversations", ["id", "project_key", "created_at", "origin", "detected_language", "message_count", "last_message_at"],
+        r.rows.map((row) => [row.id, row.project_key, row.created_at, row.origin, row.detected_language, row.message_count, row.last_message_at]));
 }));
 app.get("/v1/portal/tenants/:tenantId/export/leads", requireTenantRead, asyncHandler(async (req, res) => {
-    const { tenantId } = req.params;
-    const r = await pool.query(`SELECT le.id, le.name, le.email, le.phone, le.company, p.project_key, le.created_at
+    const filter = exportFilter(req, res, "le");
+    if (!filter) return;
+    const r = await pool.query(`SELECT le.id, p.project_key, le.created_at, le.payload, le.delivery_status, le.conversation_id
      FROM lead_events le JOIN projects p ON le.project_id = p.id
-     WHERE p.tenant_id = $1 ORDER BY le.created_at DESC`, [tenantId]);
-    res.setHeader("Content-Type", "text/csv");
-    res.setHeader("Content-Disposition", `attachment; filename="leads.csv"`);
-    const header = "id,name,email,phone,company,project_key,created_at\n";
-    const rows = r.rows.map((row) => `${row.id},"${row.name ?? ""}","${row.email ?? ""}","${row.phone ?? ""}","${row.company ?? ""}",${row.project_key},${row.created_at}`).join("\n");
-    res.send(header + rows);
+     WHERE p.tenant_id = $1${filter.sql} ORDER BY le.created_at DESC, le.id`, filter.params);
+    sendCsv(res, "leads", ["id", "project_key", "created_at", "name", "email", "phone", "company", "need", "delivery_status", "conversation_id"],
+        r.rows.map((row) => {
+            const p = row.payload ?? {};
+            return [row.id, row.project_key, row.created_at, p.name, p.email, p.phone, p.company, p.need, row.delivery_status, row.conversation_id];
+        }));
 }));
 app.get("/v1/portal/tenants/:tenantId/export/analytics", requireTenantRead, asyncHandler(async (req, res) => {
-    const { tenantId } = req.params;
-    const r = await pool.query(`SELECT ae.id, ae.event_type, ae.session_id, p.project_key, ae.meta, ae.created_at
+    const filter = exportFilter(req, res, "ae");
+    if (!filter) return;
+    const r = await pool.query(`SELECT ae.id, p.project_key, ae.created_at, ae.event_type, ae.conversation_id, ae.payload
      FROM analytics_events ae JOIN projects p ON ae.project_id = p.id
-     WHERE p.tenant_id = $1 ORDER BY ae.created_at DESC LIMIT 50000`, [tenantId]);
-    res.setHeader("Content-Type", "text/csv");
-    res.setHeader("Content-Disposition", `attachment; filename="analytics.csv"`);
-    const header = "id,event_type,session_id,project_key,meta,created_at\n";
-    const rows = r.rows.map((row) => `${row.id},${row.event_type},${row.session_id},${row.project_key},"${JSON.stringify(row.meta ?? {}).replace(/"/g, '""')}",${row.created_at}`).join("\n");
-    res.send(header + rows);
+     WHERE p.tenant_id = $1${filter.sql} ORDER BY ae.created_at DESC, ae.id LIMIT 50000`, filter.params);
+    sendCsv(res, "analytics", ["id", "project_key", "created_at", "event_type", "conversation_id", "payload"],
+        r.rows.map((row) => [row.id, row.project_key, row.created_at, row.event_type, row.conversation_id, row.payload]));
 }));
 // ─── END V1.5 ENDPOINTS ───────────────────────────────────────────────────────
 // ─── V2 ENDPOINTS ─────────────────────────────────────────────────────────────
@@ -2669,45 +2763,66 @@ app.put("/v1/portal/tenants/:tenantId/projects/:projectKey/features", requireTen
 app.get("/v1/portal/tenants/:tenantId/handovers", requireTenantRead, asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
     const status = req.query["status"] ?? "pending";
-    const r = await pool.query(`SELECT he.id, he.status, he.reason, he.created_at AS "createdAt",
-            he.claimed_by AS "claimedBy", he.claimed_at AS "claimedAt",
-            he.resolved_at AS "resolvedAt", he.notes,
-            c.session_id AS "sessionId", p.project_key AS "projectKey", p.bot_name AS "botName"
+    if (!["pending", "assigned", "closed"].includes(status)) {
+        res.status(400).json({ code: "INVALID_INPUT" });
+        return;
+    }
+    const r = await pool.query(`SELECT ${HANDOVER_COLUMNS},
+            he.conversation_id AS "conversationId", p.project_key AS "projectKey", p.bot_name AS "botName",
+            (SELECT le.payload->>'email' FROM lead_events le WHERE le.conversation_id = he.conversation_id
+             ORDER BY le.created_at DESC LIMIT 1) AS "contactEmail"
      FROM handover_events he
-     JOIN conversations c ON c.id = he.conversation_id
      JOIN projects p ON p.id = he.project_id
+     LEFT JOIN users cu ON cu.id = he.claimed_by
+     LEFT JOIN users ru ON ru.id = he.resolved_by
      WHERE p.tenant_id = $1 AND he.status = $2
      ORDER BY he.created_at DESC
      LIMIT 100`, [tenantId, status]);
     res.json(r.rows);
 }));
-app.put("/v1/portal/tenants/:tenantId/handovers/:handoverId/claim", requireTenantWrite, asyncHandler(async (req, res) => {
-    const { tenantId, handoverId } = req.params;
-    const r = await pool.query(`UPDATE handover_events he
-     SET status = 'assigned', claimed_by = $1, claimed_at = NOW()
-     FROM projects p
-     WHERE he.id = $2 AND he.project_id = p.id AND p.tenant_id = $3
-     RETURNING he.id, he.status, he.reason, he.claimed_by AS "claimedBy",
-               he.claimed_at AS "claimedAt", he.created_at AS "createdAt"`, [req.user.id, handoverId, tenantId]);
-    if (!r.rows[0]) {
+const HANDOVER_COLUMNS = `he.id, he.status, he.reason, he.created_at AS "createdAt",
+            he.claimed_by AS "claimedBy", cu.email AS "claimedByEmail", he.claimed_at AS "claimedAt",
+            he.resolved_by AS "resolvedBy", ru.email AS "resolvedByEmail", he.resolved_at AS "resolvedAt", he.notes`;
+// Allowed: pending -> assigned (claim), pending|assigned -> closed (resolve). The status check in the
+// UPDATE makes two concurrent claims end with one 200 and one 409.
+async function transitionHandover(res, to, handoverId, tenantId, userId, notes) {
+    const r = await pool.query(`WITH changed AS (
+       UPDATE handover_events he SET status = $1,
+         claimed_by = CASE WHEN $1 = 'assigned' THEN $4::uuid ELSE he.claimed_by END,
+         claimed_at = CASE WHEN $1 = 'assigned' THEN NOW() ELSE he.claimed_at END,
+         resolved_by = CASE WHEN $1 = 'closed' THEN $4::uuid ELSE he.resolved_by END,
+         resolved_at = CASE WHEN $1 = 'closed' THEN NOW() ELSE he.resolved_at END,
+         notes = COALESCE($5, he.notes)
+       FROM projects p
+       WHERE he.id = $2 AND he.project_id = p.id AND p.tenant_id = $3
+         AND he.status = ANY(CASE WHEN $1 = 'assigned' THEN ARRAY['pending'] ELSE ARRAY['pending', 'assigned'] END)
+       RETURNING he.*)
+     SELECT ${HANDOVER_COLUMNS} FROM changed he
+     LEFT JOIN users cu ON cu.id = he.claimed_by LEFT JOIN users ru ON ru.id = he.resolved_by`, [to, handoverId, tenantId, userId, notes ?? null]);
+    if (r.rows[0]) {
+        res.json(r.rows[0]);
+        return;
+    }
+    const current = await pool.query(`SELECT he.status FROM handover_events he JOIN projects p ON p.id = he.project_id
+     WHERE he.id = $1 AND p.tenant_id = $2`, [handoverId, tenantId]);
+    if (!current.rows[0]) {
         res.status(404).json({ code: "NOT_FOUND" });
         return;
     }
-    res.json(r.rows[0]);
+    res.status(409).json({ code: "INVALID_TRANSITION", message: `Handover is already ${current.rows[0].status}`, status: current.rows[0].status });
+}
+app.put("/v1/portal/tenants/:tenantId/handovers/:handoverId/claim", requireTenantWrite, asyncHandler(async (req, res) => {
+    const { tenantId, handoverId } = req.params;
+    await transitionHandover(res, "assigned", handoverId, tenantId, req.user.id);
 }));
 app.put("/v1/portal/tenants/:tenantId/handovers/:handoverId/resolve", requireTenantWrite, asyncHandler(async (req, res) => {
     const { tenantId, handoverId } = req.params;
-    const { notes } = z.object({ notes: z.string().max(1000).optional() }).parse(req.body);
-    const r = await pool.query(`UPDATE handover_events he
-     SET status = 'closed', resolved_at = NOW(), notes = COALESCE($1, he.notes)
-     FROM projects p
-     WHERE he.id = $2 AND he.project_id = p.id AND p.tenant_id = $3
-     RETURNING he.id, he.status, he.resolved_at AS "resolvedAt", he.notes, he.created_at AS "createdAt"`, [notes ?? null, handoverId, tenantId]);
-    if (!r.rows[0]) {
-        res.status(404).json({ code: "NOT_FOUND" });
+    const parsed = z.object({ notes: z.string().max(1000).optional() }).safeParse(req.body ?? {});
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
         return;
     }
-    res.json(r.rows[0]);
+    await transitionHandover(res, "closed", handoverId, tenantId, req.user.id, parsed.data.notes);
 }));
 // V2-D: RAG quality analytics
 app.get("/v1/portal/tenants/:tenantId/analytics/rag-quality", requireTenantRead, asyncHandler(async (req, res) => {

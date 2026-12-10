@@ -9,6 +9,9 @@ import { YoutubeTranscript } from "youtube-transcript";
 import { Client as NotionClient } from "@notionhq/client";
 import { PDFParse } from "pdf-parse";
 import { safeFetch } from "@tecnoria-chat/infrastructure";
+import { jobOutcome } from "./job-outcome.js";
+import { selectedPageEntries } from "./selected-pages.js";
+import { urlsToRemove } from "./source-sync.js";
 const envSchema = z.object({
     DATABASE_URL: z.string().min(1),
     FETCH_TIMEOUT_MS: z.coerce.number().default(15000),
@@ -168,7 +171,7 @@ async function fetchText(url, job) {
             // M1.5: tenant-supplied URLs go through the shared outbound policy.
             const response = await safeFetch(url, { headers: { "user-agent": env.CRAWLER_USER_AGENT }, timeoutMs: env.FETCH_TIMEOUT_MS, maxBytes: env.FETCH_MAX_BYTES });
             if (!response.ok) {
-                throw new Error(`Fetch failed for ${url}: ${response.status}`);
+                throw Object.assign(new Error(`Fetch failed for ${url}: ${response.status}`), { status: response.status });
             }
             return {
                 body: response.text(),
@@ -227,11 +230,16 @@ function parseSitemap(xml) {
     return urls.filter((item) => Boolean(item));
 }
 async function discoverUrls(job) {
+    const allowedDomains = [...new Set([...(job.source_domains ?? []), ...(job.project_domains ?? [])])];
+    // M3.1: pages confirmed in the wizard are the crawl, not metadata: only those are fetched.
+    const selected = job.source_config?.selectedPages;
+    if (Array.isArray(selected) && selected.length) {
+        return selectedPageEntries(selected, allowedDomains, env.CRAWL_MAX_PAGES);
+    }
     if (job.kind !== "sitemap") {
         return [{ url: job.entry_url }];
     }
     const { body } = await fetchText(job.entry_url);
-    const allowedDomains = [...new Set([...(job.source_domains ?? []), ...(job.project_domains ?? [])])];
     return parseSitemap(body).filter((entry) => {
         return urlAllowed(entry.url, allowedDomains) && shouldInclude(entry.url, job.include_patterns ?? [], job.exclude_patterns ?? []);
     }).slice(0, env.CRAWL_MAX_PAGES);
@@ -292,22 +300,39 @@ async function claimNextJob() {
       `);
         if (!result.rowCount) {
             await client.query("ROLLBACK");
+            client.release();
             return null;
         }
         const job = result.rows[0];
         await client.query(`UPDATE ingestion_jobs
        SET status = 'running', started_at = NOW(), error_text = NULL
        WHERE id = $1`, [job.id]);
+        // M3.4: the session lock lives as long as this worker's connection, so a crashed worker releases it.
+        await client.query("SELECT pg_advisory_lock(hashtext($1))", [jobLockKey(job.id)]);
         await client.query("COMMIT");
-        return job;
+        return { job, lockClient: client };
     }
     catch (error) {
-        await client.query("ROLLBACK");
+        await client.query("ROLLBACK").catch(() => { });
+        client.release();
         throw error;
     }
-    finally {
-        client.release();
+}
+function jobLockKey(jobId) {
+    return `ingestion_job:${jobId}`;
+}
+// M3.4: a running job whose lock nobody holds was left behind by a worker that stopped; end it with the cause.
+async function recoverAbandonedJobs() {
+    const running = await pool.query("SELECT id FROM ingestion_jobs WHERE status = 'running'");
+    const recovered = [];
+    for (const { id } of running.rows) {
+        const result = await pool.query(`UPDATE ingestion_jobs
+       SET status = 'failed', finished_at = NOW(),
+           error_text = 'The worker stopped before finishing this job; queue it again'
+       WHERE id = $1 AND status = 'running' AND pg_try_advisory_xact_lock(hashtext($2))`, [id, jobLockKey(id)]);
+        if (result.rowCount) recovered.push(id);
     }
+    return recovered;
 }
 async function upsertDocument(client, job, document) {
     const normalizedText = normalizeDocumentText(document.text);
@@ -403,6 +428,14 @@ async function upsertDocument(client, job, document) {
         JSON.stringify(document.metadata),
     ]);
     return "processed";
+}
+async function finishWithOutcome(jobId, summary) {
+    summary.outcome = jobOutcome(summary);
+    if (summary.outcome === "failed") {
+        await finishJob(jobId, "failed", summary, `All ${summary.failedUrls.length} URLs failed to fetch or index`);
+        return;
+    }
+    await finishJob(jobId, "done", summary);
 }
 async function finishJob(jobId, status, summary, errorText) {
     await pool.query(`UPDATE ingestion_jobs
@@ -732,7 +765,7 @@ async function processJob(job) {
             finally {
                 client.release();
             }
-            await finishJob(job.id, "done", summary);
+            await finishWithOutcome(job.id, summary);
             return;
         }
         // youtube: fetch transcripts and index as documents
@@ -750,7 +783,7 @@ async function processJob(job) {
             finally {
                 client.release();
             }
-            await finishJob(job.id, "done", summary);
+            await finishWithOutcome(job.id, summary);
             return;
         }
         // gemini_file: send media file to Gemini for multimodal extraction
@@ -768,7 +801,7 @@ async function processJob(job) {
             finally {
                 client.release();
             }
-            await finishJob(job.id, "done", summary);
+            await finishWithOutcome(job.id, summary);
             return;
         }
         // api_endpoint: fetch once and index the response as a single document
@@ -786,17 +819,19 @@ async function processJob(job) {
             finally {
                 client.release();
             }
-            await finishJob(job.id, "done", summary);
+            await finishWithOutcome(job.id, summary);
             return;
         }
         const urls = await discoverUrls(job);
         summary.discovered = urls.length;
+        const seen = [], gone = [];
         const client = await pool.connect();
         try {
             for (const entry of urls) {
                 try {
                     const fetched = await fetchText(entry.url, job);
                     summary.fetched += 1;
+                    seen.push(entry.url);
                     if (!fetched.contentType?.includes("text/html") && job.kind === "sitemap") {
                         summary.skipped += 1;
                         continue;
@@ -818,35 +853,57 @@ async function processJob(job) {
                     else {
                         document = extractDocument(entry.url, fetched.body, job.default_category, headers);
                     }
+                    seen.push(document.canonicalUrl);
                     const result = await upsertDocument(client, job, document);
                     summary[result] += 1;
                 }
-                catch {
-                    summary.failedUrls.push(entry.url);
+                catch (error) {
+                    // M3.6: a public page that answers 404/410 was deleted on the site, not a failed fetch.
+                    if (!job.source_config?.upload && (error?.status === 404 || error?.status === 410)) gone.push(entry.url);
+                    else summary.failedUrls.push(entry.url);
                 }
             }
+            // M3.6: a sitemap or confirmed page list is the source's whole page set unless the crawl cap cut it.
+            // An empty list is never complete, so a broken sitemap cannot empty the source.
+            const complete = (job.kind === "sitemap" || Boolean(job.source_config?.selectedPages?.length)) && urls.length > 0 && urls.length < env.CRAWL_MAX_PAGES;
+            const indexed = (await client.query(`SELECT canonical_url FROM documents WHERE project_id = $1 AND source_id = $2`, [job.project_id, job.source_id])).rows.map((row) => row.canonical_url);
+            const removed = urlsToRemove(indexed, { seen, gone, failed: summary.failedUrls.length, complete });
+            if (removed.length) {
+                await client.query(`DELETE FROM documents WHERE project_id = $1 AND source_id = $2 AND canonical_url = ANY($3)`, [job.project_id, job.source_id, removed]);
+            }
+            summary.removed = removed.length;
         }
         finally {
             client.release();
         }
-        await finishJob(job.id, "done", summary);
+        await finishWithOutcome(job.id, summary);
     }
     catch (error) {
         await finishJob(job.id, "failed", summary, error instanceof Error ? error.message : "Unknown ingestion error");
     }
 }
 async function runOnce() {
-    const job = await claimNextJob();
-    if (!job) {
+    const recovered = await recoverAbandonedJobs();
+    if (recovered.length) console.log(`Marked ${recovered.length} abandoned ingestion job(s) as failed.`);
+    const claimed = await claimNextJob();
+    if (!claimed) {
         console.log("No queued ingestion jobs.");
         return;
     }
+    const { job, lockClient } = claimed;
     console.log(`Processing ingestion job ${job.id} for source ${job.source_key}`);
-    await processJob(job);
+    try {
+        await processJob(job);
+    }
+    finally {
+        await lockClient.query("SELECT pg_advisory_unlock(hashtext($1))", [jobLockKey(job.id)]).catch(() => { });
+        lockClient.release();
+    }
 }
 async function runLoop() {
     while (true) {
-        await runOnce();
+        // M3.4: a database blip must not end the watcher.
+        await runOnce().catch((error) => console.error("[ingest-worker] run failed", error));
         await delay(15000);
     }
 }

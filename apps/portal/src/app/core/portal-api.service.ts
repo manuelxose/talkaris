@@ -37,6 +37,7 @@ import {
   WebhookCreated,
   WebsiteIntegrationResult,
   WorkspaceMember,
+  DeploymentState,
 } from "./models";
 
 @Injectable({ providedIn: "root" })
@@ -155,6 +156,12 @@ export class PortalApiService {
     );
   }
 
+  tenantDeployments(tenantId: string): Promise<DeploymentState[]> {
+    return firstValueFrom(
+      this.http.get<DeploymentState[]>(this.url(`/v1/portal/tenants/${tenantId}/deployments`), { withCredentials: true })
+    );
+  }
+
   tenantProject(tenantId: string, projectKey: string): Promise<ProjectDetail> {
     return firstValueFrom(
       this.http.get<ProjectDetail>(this.url(`/v1/portal/tenants/${tenantId}/projects/${projectKey}`), {
@@ -196,12 +203,13 @@ export class PortalApiService {
   provisionWebsiteIntegration(
     tenantId: string,
     projectKey: string,
-    baseUrl: string
+    baseUrl: string,
+    selectedPages?: string[]
   ): Promise<WebsiteIntegrationResult> {
     return firstValueFrom(
       this.http.post<WebsiteIntegrationResult>(
         this.url(`/v1/portal/tenants/${tenantId}/projects/${projectKey}/website-integration`),
-        { baseUrl },
+        { baseUrl, ...(selectedPages ? { selectedPages } : {}) },
         { withCredentials: true }
       )
     );
@@ -299,6 +307,28 @@ export class PortalApiService {
         withCredentials: true,
       })
     );
+  }
+
+  // M3.5: one page of a tenant list plus the server's real total (X-Total-Count).
+  async tenantPage<T>(
+    tenantId: string,
+    resource: "documents" | "leads" | "conversations" | "ingestions",
+    params: Record<string, string | number | undefined> = {}
+  ): Promise<{ items: T[]; total: number }> {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== "") query.set(key, String(value));
+    }
+    const suffix = query.size ? `?${query.toString()}` : "";
+    const response = await firstValueFrom(
+      this.http.get<T[]>(this.url(`/v1/portal/tenants/${tenantId}/${resource}${suffix}`), {
+        withCredentials: true,
+        observe: "response",
+      })
+    );
+    const items = response.body ?? [];
+    const total = Number(response.headers.get("X-Total-Count"));
+    return { items, total: Number.isFinite(total) && response.headers.has("X-Total-Count") ? total : items.length };
   }
 
   tenantConversations(tenantId: string, projectKey?: string): Promise<ConversationItem[]> {
@@ -496,16 +526,8 @@ export class PortalApiService {
   }
 
   // --- Exports ---
-  exportConversations(tenantId: string): Promise<Blob> {
-    return firstValueFrom(this.http.get(this.url(`/v1/portal/tenants/${tenantId}/export/conversations`), { withCredentials: true, responseType: "blob" }));
-  }
-
-  exportLeads(tenantId: string): Promise<Blob> {
-    return firstValueFrom(this.http.get(this.url(`/v1/portal/tenants/${tenantId}/export/leads`), { withCredentials: true, responseType: "blob" }));
-  }
-
-  exportAnalytics(tenantId: string): Promise<Blob> {
-    return firstValueFrom(this.http.get(this.url(`/v1/portal/tenants/${tenantId}/export/analytics`), { withCredentials: true, responseType: "blob" }));
+  exportCsv(tenantId: string, kind: "conversations" | "leads" | "analytics", params: Record<string, string>): Promise<Blob> {
+    return firstValueFrom(this.http.get(this.url(`/v1/portal/tenants/${tenantId}/export/${kind}`), { withCredentials: true, responseType: "blob", params }));
   }
 
   // --- Conversation CSAT ---
@@ -513,12 +535,16 @@ export class PortalApiService {
     return firstValueFrom(this.http.get<{ score: number; comment: string | null } | null>(this.url(`/v1/portal/tenants/${tenantId}/conversations/${conversationId}/rating`), { withCredentials: true }));
   }
 
+  retryLead(tenantId: string, leadId: string): Promise<{ leadEventId: string; deliveryStatus: string }> {
+    return firstValueFrom(this.http.post<{ leadEventId: string; deliveryStatus: string }>(this.url(`/v1/portal/tenants/${tenantId}/leads/${leadId}/retry`), {}, { withCredentials: true }));
+  }
+
   // --- Handover ---
   getHandover(tenantId: string, conversationId: string): Promise<HandoverEvent | null> {
     return firstValueFrom(this.http.get<HandoverEvent | null>(this.url(`/v1/portal/tenants/${tenantId}/conversations/${conversationId}/handover`), { withCredentials: true }));
   }
 
-  updateHandover(tenantId: string, conversationId: string, status: "pending" | "assigned" | "closed"): Promise<HandoverEvent> {
+  updateHandover(tenantId: string, conversationId: string, status: "assigned" | "closed"): Promise<HandoverEvent> {
     return firstValueFrom(this.http.put<HandoverEvent>(this.url(`/v1/portal/tenants/${tenantId}/conversations/${conversationId}/handover`), { status }, { withCredentials: true }));
   }
 
@@ -600,10 +626,10 @@ export class PortalApiService {
   }
 
   // --- V4: Crawl ---
-  crawl(tenantId: string, projectKey: string, url: string): Promise<CrawlResult> {
+  crawl(tenantId: string, url: string): Promise<CrawlResult> {
     return firstValueFrom(
       this.http.post<CrawlResult>(
-        this.url(`/v1/portal/tenants/${tenantId}/projects/${projectKey}/crawl`),
+        this.url(`/v1/portal/tenants/${tenantId}/crawl`),
         { url },
         { withCredentials: true }
       )

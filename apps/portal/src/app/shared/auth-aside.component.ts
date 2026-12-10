@@ -24,7 +24,7 @@ import { MkSceneComponent } from "./mk-scene.component";
 
         <div class="auth-float auth-float--notify">
           <span class="auth-float__icon"><ck-icon name="inbox" /></span>
-          <span><strong>Handover aceptado</strong><small>Ana, de soporte, toma la conversación</small></span>
+          <span><strong>Solicitud de contacto</strong><small>Ana, de soporte, responde por email</small></span>
         </div>
 
         <div class="auth-float auth-float--chat">

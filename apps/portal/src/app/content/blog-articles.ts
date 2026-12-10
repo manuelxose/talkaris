@@ -157,7 +157,7 @@ const ARTICLES: Article[] = [
 <li><strong>Casos sensibles.</strong> Incidencias de facturación, quejas o datos personales.</li>
 </ul>
 <h2>Que nadie repita nada</h2>
-<p>El handover funciona cuando tu equipo recibe la conversación completa: qué preguntó el cliente, qué se le respondió y con qué fuentes. En Talkaris el cliente puede pedir hablar con una persona desde el propio widget y la conversación llega a la bandeja de handover con todo el contexto.</p>
+<p>El handover funciona cuando tu equipo recibe la conversación completa: qué preguntó el cliente, qué se le respondió y con qué fuentes. En Talkaris el cliente puede pedir que una persona le contacte desde el propio widget: deja su email y la solicitud llega a tu equipo con toda la conversación. No es un chat en directo; tu equipo responde por email.</p>
 <h2>Leads, no solo tickets</h2>
 <p>Muchas conversaciones que acaban en una persona son oportunidades. Captar nombre, email y necesidad dentro del chat permite que ventas continúe desde donde lo dejó el asistente.</p>
 <h2>Mide el equilibrio</h2>
@@ -172,7 +172,7 @@ const ARTICLES: Article[] = [
 <li><strong>Sensitive cases.</strong> Billing issues, complaints or personal data.</li>
 </ul>
 <h2>Nobody repeats anything</h2>
-<p>Handover works when your team gets the full conversation: what the customer asked, what was answered and from which sources. In Talkaris the customer can ask for a person from the widget itself, and the conversation lands in the handover queue with all the context.</p>
+<p>Handover works when your team gets the full conversation: what the customer asked, what was answered and from which sources. In Talkaris the customer can ask a person to contact them from the widget itself: they leave their email and the request reaches your team with the whole conversation. It is not a live chat; your team replies by email.</p>
 <h2>Leads, not just tickets</h2>
 <p>Many conversations that end with a person are opportunities. Capturing name, email and need inside the chat lets sales pick up where the assistant left off.</p>
 <h2>Measure the balance</h2>

@@ -151,17 +151,26 @@ for(const [role,path,method,body] of [
 ]) await control(`M1.2-${role}-${method}-${path.split('/').pop()}-denied`,async()=>assert.equal((await request(tenantPath('a',path),role,method,body)).status,403));
 await defect('F07-invitation-index', () => request(tenantPath('a','invitations'),'admin','POST',{email:'new-invite@example.test',role:'editor'}),
   r => r.status === 200, r => r.status === 500 && /constraint "idx_invitations_tenant_email".*does not exist/.test(r.data.message), 'Invitation persists and is delivered to local mail receiver', 'M5');
-await defect('F08-rating-index', () => request(`/v1/widget/conversations/${f.conversations.a.id}/rating`,null,'POST',{score:5,comment:'M0 updated rating'}),
-  r => r.status === 200, r => r.status === 500 && /constraint "idx_conversation_ratings_unique".*does not exist/.test(r.data.message), 'Rating upsert persists requested score', 'M4');
-await defect('F09-canonical-satisfaction', () => request(tenantPath('a','analytics/satisfaction'),'admin'),
-  r => r.status === 200 && r.data.total === 1 && Number(r.data.avg) === 4,
-  r => r.status === 500 && /distribution.data.*GROUP BY/.test(r.text), 'CSAT matches the one seeded rating; exercise canonical override', 'M4');
-await defect('F10-handover-queue', () => request(tenantPath('a','handovers'),'admin'), r => r.status === 200 && r.text.includes(f.handover.a.id),
-  r => r.status === 500 && /column c.session_id does not exist/.test(r.text), 'Populated handover queue returns seeded item', 'M4');
-for(const status of ['assigned','closed']) await defect(`F10-original-${status}-queue`,()=>request(tenantPath('a',`handovers?status=${status}`),'admin'),r=>r.status===200&&Array.isArray(r.data),r=>r.status===500&&r.data.message==='column c.session_id does not exist','Each handover status queries the current schema','M4');
-for (const [kind, column] of [['conversations','c.session_id'],['leads','le.name'],['analytics','ae.session_id']]) {
-  await defect(`F11-export-${kind}`, () => request(tenantPath('a',`export/${kind}`),'admin'), r => r.status === 200 && r.text.includes('\n'),
-    r => r.status === 500 && r.text.includes(`column ${column} does not exist`), 'CSV export succeeds against current populated schema', 'M4');
+// M4.3: the queue reads the current schema for every status.
+await control('F10-handover-queue', async () => {
+  const r=await request(tenantPath('a','handovers'),'admin'); assert.equal(r.status,200,r.text);
+  const item=r.data.find(i=>i.id===f.handover.a.id); assert.ok(item,r.text); assert.equal(item.conversationId,f.conversations.a.id);
+  // M4.4: async contact — the queue shows the email from the conversation's lead (both seeded leads share created_at).
+  assert.ok(['lead@example.test','unicode@example.test'].includes(item.contactEmail),item.contactEmail);
+  assert.ok(!r.text.includes('M0 private handover b'));
+});
+for(const status of ['assigned','closed']) await control(`F10-original-${status}-queue`,async()=>{const r=await request(tenantPath('a',`handovers?status=${status}`),'viewer');assert.equal(r.status,200,r.text);assert.ok(Array.isArray(r.data));});
+await control('M4.3-handover-queue-bad-status',async()=>assert.equal((await request(tenantPath('a','handovers?status=bogus'),'admin')).status,400));
+// M4.1: F11 fixed; exports read the current schema, stay in the tenant and honour the filters.
+for (const kind of ['conversations','leads','analytics']) {
+  await control(`F11-export-${kind}`, async () => {
+    const r = await request(tenantPath('a',`export/${kind}`),'viewer'); assert.equal(r.status,200,r.text);
+    const lines = r.text.replace(/^﻿/,'').trim().split('\r\n'); assert.ok(lines.length >= 2, r.text);
+    assert.ok(!r.text.includes(f.projects.b.projectKey),'other tenant row in export');
+    assert.equal((await request(tenantPath('a',`export/${kind}`),'outsider')).status,403);
+    const future = await request(tenantPath('a',`export/${kind}?from=2999-01-01`),'viewer'); assert.equal(future.text.replace(/^﻿/,'').trim().split('\r\n').length,1,future.text);
+    assert.equal((await request(tenantPath('a',`export/${kind}?from=not-a-date`),'viewer')).status,400);
+  });
 }
 await defect('F12-api-key-consumption', () => request(tenantPath('a','conversations'),null,'GET',null,{Authorization:'Bearer m0-key-a'}),
   r => r.status === 200 && r.text.includes(f.conversations.a.id), r => r.status === 401 && r.data.code === 'UNAUTHENTICATED', 'A valid stored scoped key authenticates the advertised API', 'M5');
@@ -244,14 +253,249 @@ try {
   await control('foreign-write-persistence-proof', async () => assert.equal((await db.query('SELECT status FROM handover_events WHERE id=$1',[f.handover.b.id])).rows[0].status,'pending'));
   // Only one queued job, pointing at a controlled local 503 receiver.
   const job = (await db.query(`INSERT INTO ingestion_jobs(project_id,source_id,status,requested_by) VALUES($1,$2,'queued','m0-regression') RETURNING id`,[f.projects.a.id,f.sources.a.id])).rows[0];
-  await defect('F18-all-fetches-fail-worker-status', async () => {
+  // M3.3: every URL failing must end the job as failed, with the outcome recorded.
+  await control('F18-all-fetches-fail-worker-status', async () => {
     const worker = spawn(process.execPath,['--import','tsx','apps/ingest-worker/src/main.ts'],{env:process.env,stdio:['ignore','pipe','pipe']});
     let log = ''; worker.stdout.on('data',c=>log+=c); worker.stderr.on('data',c=>log+=c);
     const timeout = setTimeout(()=>worker.kill('SIGKILL'),30000);
     const [code] = await once(worker,'exit'); clearTimeout(timeout); assert.equal(code,0,log);
-    return (await db.query('SELECT status,summary,error_text FROM ingestion_jobs WHERE id=$1',[job.id])).rows[0];
-  }, r => r.status === 'failed', r => r.status === 'done' && r.summary.failedUrls?.includes('http://127.0.0.1:45124/fail') && r.summary.fetched === 0 && r.summary.processed === 0,
-    'All URLs failed must not report successful completion', 'M3');
+    const r = (await db.query('SELECT status,summary,error_text FROM ingestion_jobs WHERE id=$1',[job.id])).rows[0];
+    assert.equal(r.status,'failed',JSON.stringify(r)); assert.equal(r.summary.outcome,'failed');
+    assert.ok(r.summary.failedUrls?.includes('http://127.0.0.1:45124/fail')); assert.match(r.error_text,/All 1 URLs failed/);
+  });
+  // M3.5: documents are paged, searched and counted on the server, without crossing tenants.
+  await control('M3.5-documents-paged-searched-counted', async () => {
+    const ids = (await db.query(`INSERT INTO documents(project_id,source_id,canonical_url,title,doc_type,visibility)
+      SELECT $1,$2,'http://127.0.0.1:45124/m35-'||n,'M3.5 paging '||n,'markdown','public' FROM generate_series(1,3) n RETURNING id`,[f.projects.a.id,f.sources.a.id])).rows.map(r=>r.id);
+    const page = async (key, query) => {
+      const response = await fetch(api+tenantPath(key,`documents?${query}`),{headers:{Cookie:cookies.admin},signal:AbortSignal.timeout(10000)});
+      assert.equal(response.status,200,query); return { items: await response.json(), total: Number(response.headers.get('x-total-count')) };
+    };
+    try {
+      const all = await page('a','limit=1');
+      assert.equal(all.items.length,1); assert.ok(all.total>=4,`total ${all.total}`);
+      const searched = await page('a','limit=2&q=m3.5%20PAGING');
+      assert.equal(searched.total,3); assert.equal(searched.items.length,2);
+      const next = await page('a','limit=2&offset=2&q=m3.5%20paging');
+      assert.equal(next.items.length,1); assert.ok(!searched.items.some(d=>d.id===next.items[0].id),'pages overlap');
+      assert.equal((await page('a','q=%25')).total,0,'% is matched literally');
+      assert.equal((await page('a','q=M3.5%20paging&docType=pdf')).total,0);
+      assert.equal((await page('a','limit=1&offset=-1').catch(()=>null)),null,'negative offset rejected');
+    } finally {
+      await db.query('DELETE FROM documents WHERE id = ANY($1)',[ids]);
+    }
+  });
+  // M3.2: saving a bot never takes over another tenant's key, never resets the site key or language,
+  // and a retried wizard create updates the same bot instead of failing or duplicating it.
+  await control('M3.2-project-save-safe', async () => {
+    const before = (await db.query('SELECT tenant_id,site_key FROM projects WHERE id=$1',[f.projects.b.id])).rows[0];
+    const takeover = await request(tenantPath('a','projects'),'editor','POST',{projectKey:f.projects.b.projectKey,name:'M0 takeover attempt'});
+    assert.equal(takeover.status,409,takeover.text); assert.equal(takeover.data.code,'PROJECT_KEY_TAKEN');
+    assert.deepEqual((await db.query('SELECT tenant_id,site_key FROM projects WHERE id=$1',[f.projects.b.id])).rows[0],before,'foreign project unchanged');
+    const key='m0-m32-wizard', siteKey='m0-m32-site-key-1';
+    try {
+      const created = await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 wizard bot',siteKey,mustCreate:true,language:'en',languageMode:'auto'});
+      assert.equal(created.status,201,created.text);
+      const retried = await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 wizard bot retry',siteKey,mustCreate:true});
+      assert.equal(retried.status,201,retried.text); assert.equal(retried.data.id,created.data.id);
+      const duplicate = await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 other wizard',siteKey:'m0-m32-site-key-2',mustCreate:true});
+      assert.equal(duplicate.status,409,duplicate.text);
+      const edited = await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 wizard bot edited'});
+      assert.equal(edited.status,201,edited.text);
+      const row=(await db.query('SELECT site_key,language,language_mode,name,tenant_id FROM projects WHERE project_key=$1',[key])).rows[0];
+      assert.deepEqual([row.site_key,row.language,row.language_mode,row.name,row.tenant_id],[siteKey,'en','auto','M0 wizard bot edited',f.tenants.a.id]);
+    } finally {
+      await db.query('DELETE FROM projects WHERE project_key=$1',[key]);
+    }
+  });
+  // M3.1: a source with confirmed pages crawls exactly those (on allowed domains), not its entry URL or sitemap.
+  await control('M3.1-selected-pages-restrict-ingestion', async () => {
+    const pages=['http://127.0.0.1:45124/m31-a','http://127.0.0.1:45124/m31-b','http://127.0.0.1:45124/m31-a#dup','http://m0-outside.example/m31-c'];
+    const source=(await db.query(`INSERT INTO sources(project_id,source_key,kind,entry_url,allowed_domains,source_config) VALUES($1,'m0-m31-selected','sitemap','http://127.0.0.1:45124/m31-sitemap.xml',$2,$3) RETURNING id`,
+      [f.projects.a.id,['127.0.0.1'],JSON.stringify({selectedPages:pages})])).rows[0];
+    const job=(await db.query(`INSERT INTO ingestion_jobs(project_id,source_id,status,requested_by) VALUES($1,$2,'queued','m0-regression') RETURNING id`,[f.projects.a.id,source.id])).rows[0];
+    try {
+      const worker = spawn(process.execPath,['--import','tsx','apps/ingest-worker/src/main.ts'],{env:process.env,stdio:['ignore','pipe','pipe']});
+      let log = ''; worker.stdout.on('data',c=>log+=c); worker.stderr.on('data',c=>log+=c);
+      const timeout = setTimeout(()=>worker.kill('SIGKILL'),30000);
+      const [code] = await once(worker,'exit'); clearTimeout(timeout); assert.equal(code,0,log);
+      const r=(await db.query('SELECT status,summary FROM ingestion_jobs WHERE id=$1',[job.id])).rows[0];
+      assert.notEqual(r.status,'queued',log); assert.equal(r.summary.discovered,2,JSON.stringify(r.summary));
+      assert.deepEqual([...r.summary.failedUrls].sort(),['http://127.0.0.1:45124/m31-a','http://127.0.0.1:45124/m31-b']);
+    } finally {
+      await db.query('DELETE FROM ingestion_jobs WHERE id=$1',[job.id]); await db.query('DELETE FROM sources WHERE id=$1',[source.id]);
+    }
+  });
+  // M3.6: a crawl whose pages fail to fetch must not delete what the source already indexed.
+  await control('M3.6-failed-crawl-keeps-indexed-pages', async () => {
+    const source=(await db.query(`INSERT INTO sources(project_id,source_key,kind,entry_url,allowed_domains,source_config) VALUES($1,'m0-m36-keep','sitemap','http://127.0.0.1:45124/m36-sitemap.xml',$2,$3) RETURNING id`,
+      [f.projects.a.id,['127.0.0.1'],JSON.stringify({selectedPages:['http://127.0.0.1:45124/m36-a']})])).rows[0];
+    await db.query(`INSERT INTO documents(project_id,source_id,canonical_url,title,doc_type) VALUES($1,$2,'http://127.0.0.1:45124/m36-unselected','M3.6 kept','html')`,[f.projects.a.id,source.id]);
+    const job=(await db.query(`INSERT INTO ingestion_jobs(project_id,source_id,status,requested_by) VALUES($1,$2,'queued','m0-regression') RETURNING id`,[f.projects.a.id,source.id])).rows[0];
+    try {
+      const worker = spawn(process.execPath,['--import','tsx','apps/ingest-worker/src/main.ts'],{env:process.env,stdio:['ignore','pipe','pipe']});
+      let log = ''; worker.stdout.on('data',c=>log+=c); worker.stderr.on('data',c=>log+=c);
+      const timeout = setTimeout(()=>worker.kill('SIGKILL'),30000);
+      const [code] = await once(worker,'exit'); clearTimeout(timeout); assert.equal(code,0,log);
+      const r=(await db.query('SELECT summary FROM ingestion_jobs WHERE id=$1',[job.id])).rows[0];
+      assert.equal(r.summary.failedUrls.length,1,JSON.stringify(r.summary)); assert.equal(r.summary.removed,0,JSON.stringify(r.summary));
+      assert.equal((await db.query('SELECT 1 FROM documents WHERE source_id=$1',[source.id])).rowCount,1,log);
+    } finally {
+      await db.query('DELETE FROM ingestion_jobs WHERE id=$1',[job.id]); await db.query('DELETE FROM sources WHERE id=$1',[source.id]);
+    }
+  });
+  // M4.1: CSV cells survive quotes, line breaks and accents, and formulas are neutralized.
+  await control('M4.1-export-csv-escaped', async () => {
+    const lead=(await db.query(`INSERT INTO lead_events(project_id,payload) VALUES($1,$2) RETURNING id`,
+      [f.projects.a.id,JSON.stringify({name:'=HYPERLINK("http://m0.example")',email:'ñandú@example.test',company:'Acme, "Quoted"',need:'line 1\nline 2'})])).rows[0];
+    try {
+      const r=await request(tenantPath('a',`export/leads?projectKey=${f.projects.a.projectKey}`),'admin'); assert.equal(r.status,200,r.text);
+      assert.ok(r.text.includes(`"'=HYPERLINK(""http://m0.example"")"`),r.text);
+      assert.ok(r.text.includes('"ñandú@example.test"'),r.text);
+      assert.ok(r.text.includes('"Acme, ""Quoted"""'),r.text);
+      assert.ok(r.text.includes('"line 1\nline 2"'),r.text);
+    } finally { await db.query('DELETE FROM lead_events WHERE id=$1',[lead.id]); }
+  });
+  // M3.8: installation counts as verified only from a widget session on one of the bot's own domains.
+  await control('M3.8-installation-verified-by-allowed-origin', async () => {
+    assert.equal((await request(tenantPath('a','deployments'),'outsider')).status,403);
+    const stateOf = async () => { const r=await request(tenantPath('a','deployments'),'viewer'); assert.equal(r.status,200,r.text); return r.data.find(s=>s.projectKey===f.projects.a.projectKey); };
+    assert.equal((await stateOf()).verifiedOrigin,'http://localhost:45103');
+    await db.query(`UPDATE projects SET allowed_domains=ARRAY['m0-shop.example'] WHERE id=$1`,[f.projects.a.id]);
+    let conv;
+    try {
+      assert.equal((await stateOf()).verifiedOrigin,null);
+      conv=(await db.query(`INSERT INTO conversations(project_id,site_key,origin) VALUES($1,$2,'https://www.m0-shop.example') RETURNING id`,[f.projects.a.id,f.projects.a.siteKey])).rows[0];
+      const s=await stateOf(); assert.equal(s.verifiedOrigin,'https://www.m0-shop.example'); assert.equal(typeof s.indexedDocuments,'number');
+    } finally {
+      if (conv) await db.query('DELETE FROM conversations WHERE id=$1',[conv.id]);
+      await db.query(`UPDATE projects SET allowed_domains=ARRAY['localhost'] WHERE id=$1`,[f.projects.a.id]);
+    }
+  });
+  await control('M3.2-tenant-crawl-guarded', async () => {
+    assert.equal((await request(tenantPath('a','crawl'),'viewer','POST',{url:'https://m0-public.example/'})).status,403);
+    assert.equal((await request(tenantPath('b','crawl'),'editor','POST',{url:'https://m0-public.example/'})).status,403);
+    assert.equal((await request(tenantPath('a','crawl'),'editor','POST',{url:'ftp://127.0.0.1:45124/internal'})).status,400);
+    assert.equal((await request(tenantPath('a','crawl'),'editor','POST',{url:'http://127.0.0.1:45124/internal'})).status,400);
+  });
+  // M3.4: a running job left by a stopped worker is ended with its cause; one a live worker holds is left alone.
+  await control('M3.4-abandoned-running-job-recovered', async () => {
+    const insertRunning = async () => (await db.query(`INSERT INTO ingestion_jobs(project_id,source_id,status,requested_by,started_at) VALUES($1,$2,'running','m0-regression',NOW()) RETURNING id`,[f.projects.a.id,f.sources.a.id])).rows[0].id;
+    const abandoned = await insertRunning(), live = await insertRunning();
+    const holder = new Client({connectionString:databaseUrl}); await holder.connect();
+    try {
+      await holder.query('SELECT pg_advisory_lock(hashtext($1))',[`ingestion_job:${live}`]);
+      const worker = spawn(process.execPath,['--import','tsx','apps/ingest-worker/src/main.ts'],{env:process.env,stdio:['ignore','pipe','pipe']});
+      let log = ''; worker.stdout.on('data',c=>log+=c); worker.stderr.on('data',c=>log+=c);
+      const timeout = setTimeout(()=>worker.kill('SIGKILL'),30000);
+      const [code] = await once(worker,'exit'); clearTimeout(timeout); assert.equal(code,0,log);
+      const rows = Object.fromEntries((await db.query('SELECT id,status,error_text,finished_at FROM ingestion_jobs WHERE id = ANY($1)',[[abandoned,live]])).rows.map(r=>[r.id,r]));
+      assert.equal(rows[abandoned].status,'failed',JSON.stringify(rows[abandoned])); assert.match(rows[abandoned].error_text,/worker stopped/i); assert.ok(rows[abandoned].finished_at);
+      assert.equal(rows[live].status,'running',JSON.stringify(rows[live]));
+    } finally {
+      await holder.end();
+      await db.query('DELETE FROM ingestion_jobs WHERE id = ANY($1)',[[abandoned,live]]);
+    }
+  });
+  // M4.2: rating first/update/several scores and CSAT aggregates against a known set; restores the seeded rating.
+  await control('M4.2-csat-ratings-aggregate', async () => {
+    const pa=f.projects.a, key='m0-m42-empty', csat=(q='')=>request(tenantPath('a',`analytics/satisfaction${q}`),'viewer');
+    const rate=(id,score,comment)=>request(`/v1/widget/conversations/${id}/rating`,null,'POST',{score,comment});
+    const zero={1:0,2:0,3:0,4:0,5:0}, extra=[];
+    try {
+      let r=await csat(); assert.equal(r.status,200,r.text);
+      assert.deepEqual([r.data.total,r.data.avg,r.data.distribution],[1,4,{...zero,4:1}]);
+      assert.equal((await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 CSAT empty',siteKey:'m0-m42-site-key'})).status,201);
+      r=await csat(`?projectKey=${key}`); assert.equal(r.status,200,r.text);
+      assert.deepEqual([r.data.total,r.data.avg,r.data.distribution,r.data.recentComments],[0,0,zero,[]]);
+      for(let i=0;i<2;i++) extra.push((await db.query('INSERT INTO conversations(project_id,site_key,origin) VALUES($1,$2,$3) RETURNING id',[pa.id,pa.siteKey,'http://localhost:45103'])).rows[0].id);
+      assert.equal((await rate(extra[0],2)).status,200);
+      assert.equal((await rate(extra[1],5,'M0 great')).status,200);
+      r=await rate(f.conversations.a.id,1,'M0 updated rating'); assert.equal(r.status,200,r.text);
+      assert.equal((await db.query('SELECT COUNT(*)::int n FROM conversation_ratings WHERE conversation_id=$1',[f.conversations.a.id])).rows[0].n,1);
+      assert.equal((await rate(f.conversations.a.id,6)).status,400);
+      r=await csat(); assert.equal(r.status,200,r.text);
+      assert.deepEqual([r.data.total,r.data.avg,r.data.distribution],[3,2.67,{1:1,2:1,3:0,4:0,5:1}]);
+      assert.equal(r.data.recentComments[0].comment,'M0 updated rating'); assert.ok(!r.text.includes(f.ratings.b.comment));
+      r=await request(tenantPath('b','analytics/satisfaction'),'outsider'); assert.deepEqual([r.data.total,r.data.avg],[1,2]);
+    } finally {
+      if(extra.length) await db.query('DELETE FROM conversations WHERE id = ANY($1)',[extra]);
+      await db.query('UPDATE conversation_ratings SET score=$2,comment=$3 WHERE conversation_id=$1',[f.conversations.a.id,f.ratings.a.score,f.ratings.a.comment]);
+      await db.query('DELETE FROM projects WHERE project_key=$1',[key]);
+    }
+  });
+  // M4.3: pending -> assigned -> closed with actor and dates; no second claim, no reopen, no viewer writes.
+  await control('M4.3-handover-transitions', async () => {
+    const conv=f.conversations.a.id, pa=f.projects.a.id, ids=[];
+    const add=async()=>{const id=(await db.query('INSERT INTO handover_events(conversation_id,project_id,reason) VALUES($1,$2,$3) RETURNING id',[conv,pa,'M0 M4.3'])).rows[0].id;ids.push(id);return id;};
+    const put=(id,action,role,body={})=>request(tenantPath('a',`handovers/${id}/${action}`),role,'PUT',body);
+    try {
+      const h=await add();
+      let r=await put(h,'claim','editor'); assert.equal(r.status,200,r.text);
+      assert.deepEqual([r.data.status,r.data.claimedBy,r.data.claimedByEmail],['assigned',f.users.editor.id,f.users.editor.email]); assert.ok(r.data.claimedAt);
+      r=await put(h,'claim','admin'); assert.equal(r.status,409,r.text); assert.equal(r.data.status,'assigned');
+      assert.equal((await put(h,'resolve','viewer')).status,403);
+      r=await put(h,'resolve','admin',{notes:'M0 solved'}); assert.equal(r.status,200,r.text);
+      assert.deepEqual([r.data.status,r.data.resolvedBy,r.data.resolvedByEmail,r.data.claimedBy,r.data.notes],['closed',f.users.admin.id,f.users.admin.email,f.users.editor.id,'M0 solved']); assert.ok(r.data.resolvedAt);
+      assert.equal((await put(h,'resolve','admin')).status,409);
+      assert.equal((await put(h,'claim','admin')).status,409);
+      r=await request(tenantPath('a','handovers?status=closed'),'viewer'); const row=r.data.find(i=>i.id===h);
+      assert.deepEqual([row?.claimedByEmail,row?.resolvedByEmail],[f.users.editor.email,f.users.admin.email]);
+      const h2=await add();
+      const both=await Promise.all([put(h2,'claim','editor'),put(h2,'claim','admin')]);
+      assert.deepEqual(both.map(x=>x.status).sort(),[200,409]);
+      const convPut=(status,role='editor')=>request(tenantPath('a',`conversations/${conv}/handover`),role,'PUT',{status});
+      assert.equal((await convPut('assigned')).status,409);
+      assert.equal((await convPut('pending')).status,400);
+      r=await convPut('closed'); assert.equal(r.status,200,r.text); assert.deepEqual([r.data.id,r.data.status,r.data.resolvedBy],[h2,'closed',f.users.editor.id]);
+      assert.equal((await db.query('SELECT status FROM handover_events WHERE id=$1',[f.handover.a.id])).rows[0].status,'pending');
+    } finally {
+      if(ids.length) await db.query('DELETE FROM handover_events WHERE id = ANY($1)',[ids]);
+    }
+  });
+  // A tenant lead sink on a private address is stored as failed and never connected to; only the
+  // operator's exact DEFAULT_LEAD_WEBHOOK_URL may be local.
+  await control('M4.5-tenant-private-lead-sink-refused', async () => {
+    const pa=f.projects.a.id, sink=(await db.query('SELECT lead_sink FROM projects WHERE id=$1',[pa])).rows[0].lead_sink;
+    try {
+      await db.query('UPDATE projects SET lead_sink=$2 WHERE id=$1',[pa,JSON.stringify({webhookUrl:'http://127.0.0.1:45124/webhook?tenant'})]);
+      const r=await receiverDelta(()=>request('/v1/widget/leads',null,'POST',{conversationId:f.conversations.a.id,name:'M0 Lead',email:'m45-private@example.test',need:'M0 need text'}));
+      assert.equal(r.status,202,r.text); assert.equal(r.data.deliveryStatus,'failed'); assert.deepEqual(r.receiverRequests,[]);
+      const rows=(await db.query("SELECT delivery_status,delivery_response FROM lead_events WHERE payload->>'email'='m45-private@example.test'")).rows;
+      assert.equal(rows.length,1); assert.equal(rows[0].delivery_status,'failed'); assert.match(rows[0].delivery_response.error,/private or reserved/i);
+    } finally {
+      await db.query('UPDATE projects SET lead_sink=$2 WHERE id=$1',[pa,sink]);
+      await db.query("DELETE FROM analytics_events WHERE event_type='lead_submitted' AND payload->>'leadEventId' IN (SELECT id::text FROM lead_events WHERE payload->>'email'='m45-private@example.test')");
+      await db.query("DELETE FROM lead_events WHERE payload->>'email'='m45-private@example.test'");
+    }
+  });
+  // M4.5: leads are stored before delivery, keep the visitor's need, record delivery and can be retried.
+  await control('M4.5-lead-stored-delivered-retry', async () => {
+    const pa=f.projects.a.id, conv=f.conversations.a.id;
+    const lead=(email)=>request('/v1/widget/leads',null,'POST',{conversationId:conv,name:'M0 Lead',email,need:'M0 need text'});
+    const row=async(email)=>(await db.query("SELECT id,payload,delivery_status,delivery_response FROM lead_events WHERE payload->>'email'=$1",[email])).rows;
+    const sink=(await db.query('SELECT lead_sink FROM projects WHERE id=$1',[pa])).rows[0].lead_sink;
+    try {
+      let r=await lead('m45-ok@example.test'); assert.equal(r.status,202,r.text); assert.equal(r.data.deliveryStatus,'delivered');
+      let rows=await row('m45-ok@example.test'); assert.equal(rows.length,1); assert.equal(rows[0].payload.need,'M0 need text'); assert.equal(rows[0].delivery_status,'delivered');
+      assert.equal((await request('/v1/widget/leads',null,'POST',{conversationId:conv,name:'M0 Lead',email:'not-an-email',need:'M0 need text'})).status,400);
+      await db.query('UPDATE projects SET lead_sink=$2 WHERE id=$1',[pa,JSON.stringify({webhookUrl:'http://127.0.0.1:45124/fail'})]);
+      r=await lead('m45-fail@example.test'); assert.equal(r.status,202,r.text); assert.equal(r.data.deliveryStatus,'failed');
+      rows=await row('m45-fail@example.test'); assert.equal(rows.length,1,'lead lost when the receiver failed'); assert.match(rows[0].delivery_response.error,/private or reserved/i);
+      const id=rows[0].id, retry=(role,key='a')=>request(tenantPath(key,`leads/${id}/retry`),role,'POST',{});
+      assert.equal((await retry('viewer')).status,403);
+      assert.equal((await retry('outsider','b')).status,404);
+      assert.equal((await retry('editor')).data.deliveryStatus,'failed');
+      await db.query('UPDATE projects SET lead_sink=$2 WHERE id=$1',[pa,sink]);
+      r=await retry('editor'); assert.equal(r.status,200,r.text); assert.equal(r.data.deliveryStatus,'delivered');
+      assert.equal((await row('m45-fail@example.test'))[0].delivery_status,'delivered');
+      assert.equal((await retry('editor')).status,409);
+    } finally {
+      await db.query('UPDATE projects SET lead_sink=$2 WHERE id=$1',[pa,sink]);
+      await db.query("DELETE FROM analytics_events WHERE event_type='lead_submitted' AND payload->>'leadEventId' IN (SELECT id::text FROM lead_events WHERE payload->>'email' LIKE 'm45-%')");
+      await db.query("DELETE FROM lead_events WHERE payload->>'email' LIKE 'm45-%'");
+    }
+  });
 } finally { await db.end(); }
 await control('mail-delivered-only-to-local-receiver',async()=>{
   assert.equal((await request('/v1/auth/password/request-reset',null,'POST',{email:f.users.admin.email})).status,202);

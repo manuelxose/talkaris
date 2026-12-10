@@ -54,7 +54,7 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                     <th>Bot / Source</th>
                     <th>Status</th>
                     <th>Requested by</th>
-                    <th>Started</th>
+                    <th>Last change</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -66,24 +66,37 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                         <div class="ck-auto-009">{{ job.sourceKey }}</div>
                       </td>
                       <td>
-                        <span class="ck-badge" [class]="statusBadge(job.status)">
+                        <span class="ck-badge" [class]="statusBadge(statusLabel(job))">
                           @if (job.status === 'running') {
                             <ck-icon class="ck-auto-161" name="refresh" />
                           } @else {
                             <span class="ck-dot"></span>
                           }
-                          {{ job.status }}
+                          {{ statusLabel(job) }}
                         </span>
+                        @if (job.summary) {
+                          <div class="ck-auto-009">{{ countsLabel(job) }}</div>
+                        }
+                        @if (job.errorText) {
+                          <div class="ck-text-xs ck-text-danger">{{ job.errorText }}</div>
+                        }
                       </td>
                       <td class="ck-auto-010">{{ job.requestedBy }}</td>
                       <td class="ck-auto-010">
-                        {{ job.createdAt | date: 'MMM d, HH:mm' }}
+                        <div>{{ lastChangeLabel(job) }}</div>
+                        <div class="ck-auto-009">{{ (job.finishedAt ?? job.startedAt ?? job.createdAt) | date: 'MMM d, HH:mm' }}</div>
                       </td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
+            @if (jobs.length < total) {
+              <div class="ck-auto-160">
+                <span>Showing {{ jobs.length }} of {{ total }} jobs</span>
+                <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="loadMore()" [disabled]="loadingMore">{{ loadingMore ? 'Loading…' : 'Load more' }}</button>
+              </div>
+            }
           } @else {
             <div class="ck-card">
               <div class="ck-empty">
@@ -148,6 +161,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
 export class KnowledgeIngestionComponent implements OnInit {
   loadError = false;
   jobs: IngestionItem[] = [];
+  total = 0;
+  loadingMore = false;
+  readonly pageSize = 100;
   projects: Project[] = [];
   loading = true;
   queuing = false;
@@ -192,9 +208,12 @@ export class KnowledgeIngestionComponent implements OnInit {
     this.loadError = false;
     try {
       [this.jobs, this.projects] = await Promise.all([
-        this.api.tenantIngestions(tenantId),
+        this.api.tenantPage<IngestionItem>(tenantId, "ingestions", { limit: this.pageSize }),
         this.api.tenantProjects(tenantId),
-      ]);
+      ]).then(([page, projects]) => {
+        this.total = page.total;
+        return [page.items, projects] as const;
+      });
       if (this.projects.length && !this.queueForm.projectKey) {
         this.queueForm.projectKey = this.projects[0].projectKey;
       }
@@ -219,13 +238,50 @@ export class KnowledgeIngestionComponent implements OnInit {
     }
   }
 
+  // M3.5: rows past the first page stay reachable; the server reports the real total.
+  async loadMore(): Promise<void> {
+    const tenantId = this.store.activeTenantId();
+    if (!tenantId || this.loadingMore) return;
+    this.loadingMore = true;
+    try {
+      const page = await this.api.tenantPage<IngestionItem>(tenantId, "ingestions", { limit: this.pageSize, offset: this.jobs.length });
+      this.jobs = [...this.jobs, ...page.items];
+      this.total = page.total;
+    } catch {
+      this.loadError = true;
+    } finally {
+      this.loadingMore = false;
+    }
+  }
+
   async refresh(): Promise<void> {
     const id = this.store.activeTenantId();
     if (id) await this.load(id);
   }
 
+  // M3.3: "done" covers success, partial and no-change runs; the worker records which one in summary.outcome.
+  statusLabel(job: IngestionItem): string {
+    if (job.status !== "done") return job.status;
+    const outcome = job.summary?.outcome;
+    return outcome === "partial" ? "partial" : outcome === "unchanged" ? "no changes" : "done";
+  }
+
+  // M3.4: name which moment the date is, so a stuck "running" job shows how long ago it started.
+  lastChangeLabel(job: IngestionItem): string {
+    if (job.finishedAt) return "Finished";
+    if (job.startedAt) return "Started";
+    return "Queued";
+  }
+
+  countsLabel(job: IngestionItem): string {
+    const s = job.summary ?? {};
+    const failed = s.failedUrls?.length ?? 0;
+    return `${s.discovered ?? 0} discovered · ${s.fetched ?? 0} fetched · ${s.processed ?? 0} indexed${failed ? ` · ${failed} failed` : ""}`;
+  }
+
   statusBadge(status: string): string {
     switch (status) {
+      case "partial": return "ck-badge ck-badge--warning";
       case "done": return "ck-badge ck-badge--success";
       case "running": return "ck-badge ck-badge--info";
       case "queued": return "ck-badge ck-badge--warning";

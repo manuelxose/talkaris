@@ -13,7 +13,7 @@ import { HandoverQueueItem } from "../../core/models";
     <div class="ck-content">
       <div class="ck-page-header">
         <div>
-          <h1 class="ck-page-header__title">Live queue</h1>
+          <h1 class="ck-page-header__title">Contact requests</h1>
           <p class="ck-page-header__sub">
             {{ items.length }} {{ filterStatus }} request{{ items.length !== 1 ? 's' : '' }}
           </p>
@@ -33,7 +33,7 @@ import { HandoverQueueItem } from "../../core/models";
         <table class="ck-table">
           <thead>
             <tr>
-              <th>Session</th>
+              <th>Conversation</th>
               <th>Bot</th>
               <th>Reason</th>
               <th>Status</th>
@@ -45,9 +45,9 @@ import { HandoverQueueItem } from "../../core/models";
             @for (item of items; track item.id) {
               <tr>
                 <td>
-                  <a [routerLink]="['/app/conversations', item.sessionId]"
+                  <a [routerLink]="['/app/conversations', item.conversationId]"
                      class="ck-table__cell--mono ck-auto-134">
-                    {{ item.sessionId.slice(0, 8) }}…
+                    {{ item.conversationId.slice(0, 8) }}…
                   </a>
                 </td>
                 <td class="ck-auto-062">
@@ -56,12 +56,23 @@ import { HandoverQueueItem } from "../../core/models";
                 </td>
                 <td class="ck-auto-136">
                   {{ item.reason ?? '—' }}
+                  @if (item.contactEmail) {
+                    <div><a [href]="'mailto:' + item.contactEmail">{{ item.contactEmail }}</a></div>
+                  } @else {
+                    <div class="ck-auto-077">No contact email left yet</div>
+                  }
                 </td>
                 <td>
                   <span class="ck-badge" [class]="statusBadge(item.status)">
                     <span class="ck-dot"></span>
                     {{ item.status }}
                   </span>
+                  @if (item.claimedAt) {
+                    <div class="ck-auto-077">Claimed by {{ item.claimedByEmail ?? 'removed user' }} · {{ fmtDate(item.claimedAt) }}</div>
+                  }
+                  @if (item.resolvedAt) {
+                    <div class="ck-auto-077">Closed by {{ item.resolvedByEmail ?? 'removed user' }} · {{ fmtDate(item.resolvedAt) }}</div>
+                  }
                 </td>
                 <td class="ck-auto-077">{{ fmtDate(item.createdAt) }}</td>
                 <td>
@@ -76,14 +87,14 @@ import { HandoverQueueItem } from "../../core/models";
                         Resolve
                       </button>
                     }
-                    <a [routerLink]="['/app/conversations', item.sessionId]" class="ck-btn ck-btn--ghost ck-btn--sm">View</a>
+                    <a [routerLink]="['/app/conversations', item.conversationId]" class="ck-btn ck-btn--ghost ck-btn--sm">View</a>
                   </div>
                 </td>
               </tr>
             } @empty { @if (!loadError) {
               <tr>
                 <td colspan="6" class="ck-auto-137">
-                  No {{ filterStatus }} handover requests
+                  No {{ filterStatus }} contact requests
                 </td>
               </tr> }
             }
@@ -137,6 +148,9 @@ export class HandoverQueueComponent implements OnInit {
       const idx = this.items.findIndex((i) => i.id === item.id);
       if (idx >= 0) this.items[idx] = { ...this.items[idx], ...updated };
       if (this.filterStatus === "pending") this.items = this.items.filter((i) => i.id !== item.id);
+    } catch {
+      // 409: someone else changed it first; show the current queue.
+      await this.load();
     } finally {
       this.busy[item.id] = false;
     }
@@ -151,6 +165,9 @@ export class HandoverQueueComponent implements OnInit {
       const idx = this.items.findIndex((i) => i.id === item.id);
       if (idx >= 0) this.items[idx] = { ...this.items[idx], ...updated };
       if (this.filterStatus === "assigned") this.items = this.items.filter((i) => i.id !== item.id);
+    } catch {
+      // 409: someone else changed it first; show the current queue.
+      await this.load();
     } finally {
       this.busy[item.id] = false;
     }

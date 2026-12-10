@@ -25,7 +25,7 @@ const TOPNAV: (NavLink & { section: string })[] = [
 const SIDENAV: Record<string, NavGroup[]> = {
   dashboard: [{ label: "Overview", links: [
     { label: "Dashboard", link: "/app/dashboard", icon: "dashboard" },
-    { label: "Live queue", link: "/app/conversations/live", icon: "live" },
+    { label: "Contact requests", link: "/app/conversations/live", icon: "live" },
     { label: "Leads", link: "/app/leads", icon: "leads" },
   ] }],
   bots: [{ label: "Bots", links: [
@@ -35,7 +35,7 @@ const SIDENAV: Record<string, NavGroup[]> = {
   ] }],
   conversations: [{ label: "Conversations", links: [
     { label: "History", link: "/app/conversations", icon: "history", exact: true },
-    { label: "Live queue", link: "/app/conversations/live", icon: "live" },
+    { label: "Contact requests", link: "/app/conversations/live", icon: "live" },
   ] }],
   knowledge: [{ label: "Knowledge base", links: [
     { label: "Sources", link: "/app/knowledge", icon: "sources", exact: true },

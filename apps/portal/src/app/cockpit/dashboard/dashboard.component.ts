@@ -184,7 +184,7 @@ const DONUT_GAP = 1.4;
                 }
               </span>
             </div>
-            <a class="ck-dtile__more" routerLink="/app/conversations/live">See live queue</a>
+            <a class="ck-dtile__more" routerLink="/app/conversations/live">See contact requests</a>
           </article>
         </section>
 

@@ -1,5 +1,33 @@
 # Talkaris workflow state
 
+2026-12-10: Guarda SSRF de entrega de leads en rama `fix/m4-5-safe-lead-delivery` (apilada sobre M4.5): lead sink, webhooks handover y prueba de webhook usan `safeFetch`; solo la `DEFAULT_LEAD_WEBHOOK_URL` exacta del operador puede ser local. Nuevo control `M4.5-tenant-private-lead-sink-refused`. M0 en verde: `evidence/talkaris-m0-660d2921-cfc` (120 pass, 4 defectos conocidos).
+
+2026-12-10: M4.5 leads on branch `feat/m4-5-leads` (stacked on M4.4): lead stored as pending before delivery (10 s timeout), visitor need kept for list/CSV, manual retry endpoint and portal button, saved-vs-delivered copy, widget consent line. Full M0 green in `evidence/talkaris-m0-87a40f84-acb` (119 pass, 4 known defects, browser unchanged). Open: automatic retry, SSRF guard on lead webhook, privacy link.
+
+2026-12-10: M4.4 decided as asynchronous contact (owner's choice, no live chat) on branch `feat/m4-4-async-contact` (stacked on M4.3): widget button asks a person to contact the visitor and opens the lead form for their email; queue shows contactEmail; "Live queue"/"Live Handover"/"human handover" renamed to contact requests in portal and public site; API spec documents the contract. Full M0 green in `evidence/talkaris-m0-76101189-5dc` (118 pass, 4 known defects, browser unchanged).
+
+2026-12-10: M4.3 handover on branch `feat/m4-3-handover` (stacked on M4.2): F10 fixed; queue reads the current schema and shows who claimed/closed and when; claim only from pending, close from pending/assigned, anything else 409 (concurrent claims: one wins); new migration 015 adds handover_events.resolved_by. Full M0 regressions green in `evidence/talkaris-m0-dc2340bb-3ee` (118 pass, 4 known defects); browser changed only by the removed live-queue 500s, baseline updated.
+
+2026-12-09: M4.2 CSAT on branch `feat/m4-2-csat` (stacked on M4.1): F08 fixed (rating upsert on conversation_id, 400 on bad score) and F09 fixed (canonical satisfaction aggregate works with zero, one and several ratings). New control `M4.2-csat-ratings-aggregate`. Full M0 regressions green in `evidence/talkaris-m0-328ea7ba-35b` (113 pass, 7 known defects); browser changed only by the removed dashboard satisfaction 500s, baseline updated.
+
+2026-12-09: M4 started with M4.1 exports on branch `feat/m4-1-exports` (stacked on M3.8): F11 fixed; conversation, lead and analytics CSV exports read the current schema, take projectKey/from/to and escape cells (quotes, line breaks, BOM, formula neutralization). Analytics export dialog gets bot and date filters. Full M0 green in `evidence/talkaris-m0-2db1ba10-b00` (112 pass, 9 known defects).
+
+2026-12-09: M3.8 first step on branch `feat/m3-8-publication-states` (stacked on M3.7): new tenant deployments endpoint; Deployments page shows snippet generated, content ready (indexed docs) and installation verified (widget session from an allowed domain) as separate states, plus not-served for draft/disabled. Full M0 green in `evidence/talkaris-m0-0bc4c269-f3b` (108 pass, 12 known defects). Real-site snippet, config change, cache and load checks still open.
+
+2026-12-09: M3.7 on branch `feat/m3-7-experimental-sources` (stacked on M3.6): API Endpoint, YouTube, Notion and Gemini sources are not validated (no test accounts), so the portal labels them Experimental in the type picker, with a notice when chosen, and in the source list. Full M0 green in `evidence/talkaris-m0-18d37ccd-a3b` (107 pass, 12 known defects). Public site still advertises them as full features.
+
+2026-12-09: M3.6 first step on branch `feat/m3-6-stable-sources` (stacked on M3.1): the worker removes a source's documents whose pages answer 404/410, and those a complete clean crawl (sitemap or confirmed pages, not capped, not empty, no other failures) no longer finds, including pages unselected in the wizard. Full M0 green in `evidence/talkaris-m0-8d7ea430-a29` (107 pass, 12 known defects). The deleting path has no M0 control; file-type and controlled-site checks still open.
+
+2026-12-09: M3.1 honest wizard on branch `feat/m3-1-honest-wizard` (stacked on M3.2): detected language confirmed and saved with languageMode; selected pages sent as selectedPages, stored in source_config and crawled exactly by the worker. Full M0 green in `evidence/talkaris-m0-d0754954-37d` (106 pass, 12 known defects). Unselected pages already indexed are not removed (M3.6).
+
+2026-12-09: M3.2 analysis and save on branch `feat/m3-2-analysis-save` (stacked on M3.5). Security fix: project upsert could move another tenant's bot by key; now 409. Saves keep site key and language. New tenant-level crawl so the new-bot wizard can analyze. Wizard: cancel, timers cleared on error, server error messages, idempotent first create. Full M0 green in `evidence/talkaris-m0-c838454f-5e0` (105 pass, 12 known defects).
+
+2026-12-09: M3.5 complete listings on branch `feat/m3-5-complete-listings` (stacked on M3.4): list endpoints take offset and return the real total in X-Total-Count; documents search/filter/page on the server; leads, conversations and jobs show the total and Load more. Full M0 green in `evidence/talkaris-m0-018e6fc5-49d` (103 pass, 12 known defects). Client-side filters and status counts on those three pages still cover loaded rows only.
+
+2026-12-07: M3.4 recoverable queue on branch `feat/m3-4-recoverable-queue` (stacked on M3.3): per-job advisory lock; running jobs whose lock nobody holds are ended as failed with the cause; watch loop survives errors; ingestions page shows last change. Full M0 green in `evidence/talkaris-m0-029d04c1-1f0` (102 pass, 12 known defects). Hung-but-alive workers are not recovered.
+
+2026-12-07: M3 started with M3.3: ingestion outcome (success/partial/failed/unchanged) recorded by the worker; all-failed jobs end failed; F18 is now a control. Branch `feat/m3-3-ingestion-status` (stacked on M2.7). Full M0 green in `evidence/talkaris-m0-d7c3665b-45b` (101 pass, 12 known defects).
+
 2026-12-07: M2.7 navigation aligned (Live queue tab instead of "Soon", consistent Live queue/Playground titles, Playground link in bots list) on branch `feat/m2-7-navigation` (stacked on M2.6). Full M0 green in `evidence/talkaris-m0-99254580-694`. M2 implementation items done; manual keyboard/modal review (M2.6) and G2 sign-off pending.
 
 2026-12-07: M2.6 control names (aria-label from visible labels) on branch `feat/m2-6-a11y` (stacked on M2.5). M0 run `evidence/talkaris-m0-dd14b5c2-f9a`: regressions green; browser changed only by the 84 removed critical axe events, baseline updated. Manual keyboard/modal focus review still pending.

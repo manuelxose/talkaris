@@ -342,7 +342,7 @@ const HOME_ES: PublicPageDefinition = {
         {
           eyebrow: "Growth",
           title: "Desde 399€/mes",
-          body: "5 proyectos, todas las fuentes, handover humano, analytics avanzado, API.",
+          body: "5 proyectos, todas las fuentes, solicitudes de contacto a tu equipo, analytics avanzado, API.",
         },
         {
           eyebrow: "Enterprise",
@@ -1337,7 +1337,7 @@ const HOME_EN: PublicPageDefinition = {
         {
           eyebrow: "Growth",
           title: "From €399/month",
-          body: "5 projects, all sources, human handover, advanced analytics, API.",
+          body: "5 projects, all sources, contact requests to your team, advanced analytics, API.",
         },
         {
           eyebrow: "Enterprise",
@@ -2034,7 +2034,7 @@ const PRICING_ES: PublicPageDefinition = {
   heroBadges: ["Sin permanencia", "Sin costes ocultos", "Escalable"],
   heroStats: [
     { value: "149€", label: "Plan Starter desde", detail: "1 proyecto, widget, fuentes básicas y 1k conversaciones al mes." },
-    { value: "399€", label: "Plan Growth desde", detail: "Hasta 5 proyectos, todas las fuentes, handover humano y API." },
+    { value: "399€", label: "Plan Growth desde", detail: "Hasta 5 proyectos, todas las fuentes, solicitudes de contacto y API." },
     { value: "A medida", label: "Plan Enterprise", detail: "Multi-tenant completo, whitelabeling, SLA y onboarding dedicado." },
   ],
   heroImage: "/assets/talkaris-hero-campaign.webp",
@@ -2069,7 +2069,7 @@ const PRICING_ES: PublicPageDefinition = {
           eyebrow: "Growth",
           title: "Desde 399€/mes",
           body: "Para equipos que operan varios productos o superficies y necesitan el stack completo.",
-          bullets: ["Hasta 5 proyectos activos", "Todas las fuentes: YouTube, Notion, Gemini File", "10.000 conversaciones/mes", "Hasta 20 usuarios", "Handover humano", "Analytics avanzado + Webhooks + API keys"],
+          bullets: ["Hasta 5 proyectos activos", "Todas las fuentes: YouTube, Notion, Gemini File", "10.000 conversaciones/mes", "Hasta 20 usuarios", "Solicitudes de contacto a tu equipo", "Analytics avanzado + Webhooks + API keys"],
           metric: "Más popular",
         },
         {
@@ -2134,7 +2134,7 @@ const PRICING_EN: PublicPageDefinition = {
   heroBadges: ["No lock-in", "No hidden costs", "Scalable"],
   heroStats: [
     { value: "€149", label: "Starter plan from", detail: "1 project, widget, basic sources and 1k conversations per month." },
-    { value: "€399", label: "Growth plan from", detail: "Up to 5 projects, all sources, human handover and API." },
+    { value: "€399", label: "Growth plan from", detail: "Up to 5 projects, all sources, contact requests and API." },
     { value: "Custom", label: "Enterprise plan", detail: "Full multi-tenant, whitelabeling, SLA and dedicated onboarding." },
   ],
   heroImageAlt: "Talkaris transparent pricing visual",
@@ -2163,7 +2163,7 @@ const PRICING_EN: PublicPageDefinition = {
           eyebrow: "Growth",
           title: "From €399/month",
           body: "For teams operating multiple products or surfaces that need the full stack.",
-          bullets: ["Up to 5 active projects", "All sources: YouTube, Notion, Gemini File", "10,000 conversations/month", "Up to 20 users", "Human handover", "Advanced analytics + Webhooks + API keys"],
+          bullets: ["Up to 5 active projects", "All sources: YouTube, Notion, Gemini File", "10,000 conversations/month", "Up to 20 users", "Contact requests to your team", "Advanced analytics + Webhooks + API keys"],
           metric: "Most popular",
         },
         {

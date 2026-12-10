@@ -3,7 +3,7 @@ import { RouterModule } from "@angular/router";
 import { CockpitStore } from "../cockpit-store.service";
 import { CkLoadErrorComponent } from "../shell/ck-load-error.component";
 import { PortalApiService } from "../../core/portal-api.service";
-import { Project } from "../../core/models";
+import { DeploymentState, Project } from "../../core/models";
 import { CkIconComponent } from "../shell/ck-icon.component";
 
 @Component({
@@ -73,6 +73,25 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                     &nbsp;·&nbsp;
                     {{ bot.language }}
                   </div>
+                  <!-- M3.8: three separate publication states, never merged into one "live" claim. -->
+                  <div class="ck-auto-077">
+                    <span class="ck-badge" [class.ck-badge--success]="!!bot.siteKey">Snippet {{ bot.siteKey ? 'generated' : 'missing' }}</span>
+                    &nbsp;
+                    @if (state(bot.projectKey); as s) {
+                      <span class="ck-badge" [class.ck-badge--success]="s.indexedDocuments > 0" [class.ck-badge--warning]="s.indexedDocuments === 0">
+                        {{ s.indexedDocuments > 0 ? 'Content ready (' + s.indexedDocuments + ' docs)' : 'No content indexed' }}
+                      </span>
+                      &nbsp;
+                      @if (s.verifiedOrigin) {
+                        <span class="ck-badge ck-badge--success" [title]="'Last widget session ' + s.verifiedAt">Installation verified on {{ s.verifiedOrigin }}</span>
+                      } @else {
+                        <span class="ck-badge">Installation not verified</span>
+                      }
+                    }
+                    @if ((bot.status ?? 'active') !== 'active') {
+                      &nbsp;<span class="ck-badge ck-badge--default">Widget not served while {{ bot.status }}</span>
+                    }
+                  </div>
                 </div>
                 <div class="ck-auto-079">
                   <a class="ck-btn ck-btn--ghost ck-btn--sm" [routerLink]="['/app/bots', bot.projectKey]">
@@ -102,7 +121,10 @@ import { CkIconComponent } from "../shell/ck-icon.component";
 export class BotDeploymentsComponent implements OnInit {
   loadError = false;
   bots: Project[] = [];
+  states = new Map<string, DeploymentState>();
   loading = true;
+
+  state(projectKey: string): DeploymentState | undefined { return this.states.get(projectKey); }
 
   get activeCount(): number { return this.bots.filter(b => (b.status ?? 'active') === 'active').length; }
   get draftCount(): number { return this.bots.filter(b => b.status === 'draft').length; }
@@ -132,7 +154,9 @@ export class BotDeploymentsComponent implements OnInit {
     this.loading = true;
     this.loadError = false;
     try {
-      this.bots = await this.api.tenantProjects(tenantId);
+      const [bots, states] = await Promise.all([this.api.tenantProjects(tenantId), this.api.tenantDeployments(tenantId)]);
+      this.bots = bots;
+      this.states = new Map(states.map((s) => [s.projectKey, s]));
     } catch {
       this.loadError = true;
     } finally {
