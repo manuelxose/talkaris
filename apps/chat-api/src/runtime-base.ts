@@ -636,8 +636,10 @@ const requireTenantWrite = authorizeTenant(["admin", "editor"]);
 // Team and credential management; superadmin passes every tenant guard (F06).
 const requireTenantAdmin = authorizeTenant(["admin"]);
 async function logAnalytics(projectId, conversationId, eventType, payload) {
+    // M4.6: Playground (test) conversations record no analytics, so every event-based metric ignores them.
     await pool.query(`INSERT INTO analytics_events (project_id, conversation_id, event_type, payload)
-     VALUES ($1, $2, $3, $4::jsonb)`, [projectId, conversationId, eventType, JSON.stringify(payload)]);
+     SELECT $1::uuid, $2::uuid, $3::text, $4::jsonb
+     WHERE NOT EXISTS (SELECT 1 FROM conversations WHERE id = $2::uuid AND is_test)`, [projectId, conversationId, eventType, JSON.stringify(payload)]);
 }
 function summarizeText(body) {
     const cleaned = body.replace(/\s+/g, " ").trim();
@@ -1579,8 +1581,8 @@ app.get("/v1/portal/tenants/:tenantId/overview", requireTenantRead, asyncHandler
        (SELECT COUNT(*)::int FROM sources s INNER JOIN projects p ON p.id = s.project_id WHERE p.tenant_id = $1) AS sources,
        (SELECT COUNT(*)::int FROM ingestion_jobs ij INNER JOIN projects p ON p.id = ij.project_id WHERE p.tenant_id = $1 AND ij.status IN ('queued', 'running')) AS active_ingestions,
        (SELECT COUNT(*)::int FROM documents d INNER JOIN projects p ON p.id = d.project_id WHERE p.tenant_id = $1) AS documents,
-       (SELECT COUNT(*)::int FROM lead_events le INNER JOIN projects p ON p.id = le.project_id WHERE p.tenant_id = $1) AS leads,
-       (SELECT COUNT(*)::int FROM conversations c INNER JOIN projects p ON p.id = c.project_id WHERE p.tenant_id = $1) AS conversations,
+       (SELECT COUNT(*)::int FROM lead_events le INNER JOIN projects p ON p.id = le.project_id WHERE p.tenant_id = $1 AND NOT EXISTS (SELECT 1 FROM conversations tc WHERE tc.id = le.conversation_id AND tc.is_test)) AS leads,
+       (SELECT COUNT(*)::int FROM conversations c INNER JOIN projects p ON p.id = c.project_id WHERE p.tenant_id = $1 AND NOT c.is_test) AS conversations,
        (SELECT COUNT(*)::int FROM analytics_events ae INNER JOIN projects p ON p.id = ae.project_id WHERE p.tenant_id = $1 AND ae.event_type = 'no_answer') AS unanswered`, [tenantId]);
     const recentJobs = await pool.query(`SELECT ij.id, ij.status, ij.created_at AS "createdAt", s.source_key AS "sourceKey", p.project_key AS "projectKey"
      FROM ingestion_jobs ij
@@ -2643,25 +2645,7 @@ app.get("/v1/portal/tenants/:tenantId/analytics/satisfaction", requireTenantRead
         recentComments: comments.rows,
     });
 }));
-// Bot Test Chat
-app.post("/v1/portal/tenants/:tenantId/projects/:projectKey/test-chat", requireTenantWrite, asyncHandler(async (req, res) => {
-    const { tenantId, projectKey } = req.params;
-    const { message } = z.object({ message: z.string().min(1).max(2000) }).parse(req.body);
-    const pRow = await pool.query(`SELECT p.* FROM projects p WHERE p.project_key = $1 AND p.tenant_id = $2`, [projectKey, tenantId]);
-    if (!pRow.rows[0]) {
-        res.status(404).json({ code: "NOT_FOUND" });
-        return;
-    }
-    const project = pRow.rows[0];
-    const chunks = await retrieveChunks(project.id, message);
-    const answer = composeAnswer(project, message, chunks);
-    res.json({
-        message: answer.message,
-        citations: answer.citations ?? [],
-        confidence: answer.confidence ?? 0,
-        usedFallback: answer.usedFallback ?? false,
-    });
-}));
+// M4.6: the portal test-chat endpoint was retired; the Playground uses the widget runtime (POST /v1/widget/messages).
 // Exports
 // M4.1: exports read the current schema, take projectKey/from/to filters and write escaped CSV.
 const exportQuerySchema = z.object({

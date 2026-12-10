@@ -237,6 +237,7 @@ const WidgetSessionSchema = z.object({
   siteKey: z.string().min(6),
   origin: z.string().optional(),
   detectedLanguage: z.string().max(10).optional(),
+  test: z.literal(true).optional(),
 });
 
 const WidgetMessageSchema = z.object({
@@ -475,14 +476,27 @@ app.post(
     }
 
     const project = await getProjectBySiteKey(parsed.data.siteKey);
-    if (!project || project.status !== "active" || !isOriginAllowed(project, parsed.data.origin)) {
+    if (!project || project.status !== "active") {
+      res.status(403).json({ code: "FORBIDDEN", message: "Origin not allowed" });
+      return;
+    }
+    // M4.6: the Playground opens test conversations. Only a member of the bot's workspace may, and they
+    // skip the domain check because the Playground runs on the platform's own origin.
+    if (parsed.data.test) {
+      const user = await authenticateCookieUser(req as PortalRequest, res);
+      if (!user) return;
+      if (user.platformRole !== "superadmin" && !user.memberships.some((m) => m.tenantId === project.tenantId)) {
+        res.status(403).json({ code: "FORBIDDEN", message: "Test sessions need access to this workspace" });
+        return;
+      }
+    } else if (!isOriginAllowed(project, parsed.data.origin)) {
       res.status(403).json({ code: "FORBIDDEN", message: "Origin not allowed" });
       return;
     }
 
     const created = await pool.query<{ id: string }>(
-      `INSERT INTO conversations (project_id, site_key, origin, user_agent, detected_language)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO conversations (project_id, site_key, origin, user_agent, detected_language, is_test)
+       VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING id`,
       [
         project.id,
@@ -490,6 +504,7 @@ app.post(
         parsed.data.origin ?? null,
         req.headers["user-agent"] ?? null,
         parsed.data.detectedLanguage ?? null,
+        parsed.data.test ?? false,
       ]
     );
 
@@ -825,6 +840,7 @@ app.get(
          c.origin,
          c.user_agent AS "userAgent",
          c.created_at AS "createdAt",
+         c.is_test AS "isTest",
          COALESCE(stats.message_count, 0)::int AS "messageCount",
          stats.last_message_at AS "lastMessageAt",
          p.project_key AS "projectKey",
@@ -879,6 +895,7 @@ app.get(
          SELECT c.origin, c.created_at
          FROM conversations c
          WHERE c.project_id = p.id
+           AND NOT c.is_test
            AND EXISTS (
              SELECT 1 FROM unnest(p.allowed_domains) AS domain
              WHERE LOWER(substring(c.origin from '^https?://([^/:]+)')) = LOWER(domain)
@@ -935,8 +952,9 @@ app.get(
       ),
       pool.query<{ deliveryStatus: string; total: number }>(
         `SELECT delivery_status AS "deliveryStatus", COUNT(*)::int AS total
-         FROM lead_events
-         WHERE project_id = $1
+         FROM lead_events le
+         WHERE le.project_id = $1
+           AND NOT EXISTS (SELECT 1 FROM conversations tc WHERE tc.id = le.conversation_id AND tc.is_test)
          GROUP BY delivery_status
          ORDER BY total DESC`,
         [project.id]
@@ -983,6 +1001,7 @@ app.get(
          INNER JOIN projects p ON p.id = cr.project_id
          WHERE p.tenant_id = $1
            ${projectFilter}
+           AND NOT EXISTS (SELECT 1 FROM conversations tc WHERE tc.id = cr.conversation_id AND tc.is_test)
        ),
        distribution AS (
          SELECT jsonb_object_agg(score_key, score_total) AS data
@@ -1014,6 +1033,7 @@ app.get(
        WHERE p.tenant_id = $1
          ${projectFilter}
          AND cr.comment IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM conversations tc WHERE tc.id = cr.conversation_id AND tc.is_test)
        ORDER BY cr.created_at DESC
        LIMIT 10`,
       params
@@ -1138,6 +1158,7 @@ app.get(
          FROM conversations c
          INNER JOIN projects p ON p.id = c.project_id
          WHERE p.tenant_id = $1
+           AND NOT c.is_test
            AND c.created_at >= NOW() - ($2 || ' days')::interval
            ${projectFilter}
        ),
@@ -1199,6 +1220,7 @@ app.get(
          INNER JOIN projects p ON p.id = he.project_id
          WHERE p.tenant_id = $1
            AND he.created_at >= NOW() - ($2 || ' days')::interval
+           AND NOT EXISTS (SELECT 1 FROM conversations tc WHERE tc.id = he.conversation_id AND tc.is_test)
            ${projectFilter}
          GROUP BY DATE(he.created_at)
        )
@@ -2052,9 +2074,11 @@ async function logAnalytics(
   eventType: string,
   payload: Record<string, unknown>
 ): Promise<void> {
+  // M4.6: Playground (test) conversations record no analytics, so every event-based metric ignores them.
   await pool.query(
     `INSERT INTO analytics_events (project_id, conversation_id, event_type, payload)
-     VALUES ($1, $2, $3, $4::jsonb)`,
+     SELECT $1::uuid, $2::uuid, $3::text, $4::jsonb
+     WHERE NOT EXISTS (SELECT 1 FROM conversations WHERE id = $2::uuid AND is_test)`,
     [projectId, conversationId, eventType, JSON.stringify(payload)]
   );
 }

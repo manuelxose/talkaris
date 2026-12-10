@@ -259,6 +259,7 @@ export interface ConversationItem {
   lastMessageRole?: string | null;
   channelKind?: "widget" | "telegram" | "whatsapp" | "other";
   contactLabel?: string | null;
+  isTest?: boolean;
 }
 
 export interface MessageItem {
@@ -383,13 +384,6 @@ export interface SatisfactionStats {
   total: number;
   distribution: Record<string, number>;
   recentComments: Array<{ score: number; comment: string | null; date: string }>;
-}
-
-export interface TestChatResponse {
-  message: string;
-  citations: Array<{ title: string; url: string; snippet: string }>;
-  confidence: number;
-  usedFallback: boolean;
 }
 
 export interface HandoverEvent {
