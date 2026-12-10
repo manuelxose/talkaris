@@ -14,6 +14,7 @@ jobs:
       - run: pwsh -NoProfile -File infra/release-privileged-tests.ps1
   migration-upgrades:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     strategy:
       matrix:
         postgres:

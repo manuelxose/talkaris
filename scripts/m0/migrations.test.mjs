@@ -39,11 +39,13 @@ function migrate(schema, baseline, maintenance = false) {
 
 test('migration upgrade matrix and failure paths', async () => {
   const schemas = [];
+  const clients = [];
   async function setup(version) {
     const schema = `migration_test_${process.pid}_${schemas.length}`;
     schemas.push(schema);
     await admin.query(`CREATE SCHEMA ${schema}`);
     const client = new Client({ connectionString: databaseUrl, options: `-c search_path=${schema},public` });
+    clients.push(client);
     await client.connect();
     for (let i = 0; i < version; i++) await client.query(sql[i]);
     if (version >= 1) {
@@ -188,6 +190,8 @@ test('migration upgrade matrix and failure paths', async () => {
     assert.equal((await concurrent.client.query('SELECT count(*)::int AS n FROM talkaris_schema_migrations')).rows[0].n, 15);
     await concurrent.client.end();
   } finally {
+    // A failed assertion leaves its client open, which would keep this process alive forever.
+    for (const client of clients) await client.end();
     for (const schema of schemas) await admin.query(`DROP SCHEMA ${schema} CASCADE`);
     await admin.end();
   }
