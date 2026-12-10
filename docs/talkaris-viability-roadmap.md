@@ -3,7 +3,9 @@
 Actualización 2026-10-27: existe un candidato de recuperación protegido con restore aislado de la base; la consistencia con archivos, compatibilidad de la aplicación y rollback integral siguen sin verificar. M0 sigue parcial. Evidencia: `evidence/m0-windows-20261027/recovery-continuation-20261027.md`.
 
 Fecha de referencia: 22 de octubre de 2026.
-Estado: **M0 parcial para el árbol local actual; G0 histórico; M1-M8 pendientes**.
+**Estado a 2026-12-11:** M0–M4 implementados salvo M4.7. En `main`: M1.1–M1.7, M2.1–M2.7, M3.1–M3.8 y M4.1–M4.6 (PRs #17–#43; #32 cerrado, sustituido por #31). Abierto: M4.8 en PR #44 (rama `feat/m4-8-analytics`). Producción: release `80bb4b6` (M3.3–M4.5) desplegada el 2026-12-10; el Playground de M4.6 se comprobó después en producción. M0 completo más reciente: `evidence/talkaris-m0-9b7f3d01-36e` (122 pass, 3 defectos conocidos: F07 y F12 ×2, de M5). Las casillas siguen sin marcar porque cada línea conserva pendientes de aceptación manual (revisión en navegador, piloto); el detalle está en cada línea. Siguiente: M4.7 (necesita bots piloto y preguntas reales), después M5 (F07 invitaciones, F12 API keys).
+
+Estado histórico (2026-10-22): **M0 parcial para el árbol local actual; G0 histórico; M1-M8 pendientes**.
 El head final del PR #2 `3201fc6741ffae894543468ec5a2ca0246fb80b1` pasó CI M0 y development checks; el PR sigue en borrador y sin fusionar. El release sigue bloqueado por checkout de producción sucio, SHA de artefacto y migraciones desconocidos, y backup/restore y rollback sin verificar. M1 no se ha iniciado.
 El primer flujo completo con el nuevo lanzador aislado pasó en el snapshot `a6526dea0a7260cc40774228e16cae417bcbcf61c6e13df17a42af7b4ff0e0ea`; comprobar por separado la ejecución del árbol final y CI real tras los ajustes de revisión. Véase `docs/m0/report.md`.
 Revisión anterior 2026-10-27: la prueba negativa de la entrada pasó y el comando normal se detenía antes de las etapas; en ese momento seguían pendientes el lanzador aislado, su integración en CI y la ejecución completa del árbol final. El estado posterior del PR se indica arriba.
@@ -270,6 +272,8 @@ El registro mínimo de actor y cambios sensibles de M1/M4/M7 sí forma parte de 
 ## 15. Seguimiento y decisiones pendientes
 
 Antes de ejecutar M0, el responsable puede adoptar este alcance propuesto o ajustar cuatro decisiones de producto: público objetivo, atención humana asíncrona frente a respuesta dentro del widget, fuentes/canales que se venderán como estables y modelo de cobro manual del piloto. Estas decisiones no bloquean iniciar las correcciones de seguridad y tablas.
+
+Decisiones tomadas por el propietario: **M4.4** (2026-12-10) atención humana como solicitud asíncrona de contacto, sin chat en directo; **M4.8** (2026-12-11) la métrica «resolución» pasa a «Answered by the bot» hasta que el visitante pueda confirmarla.
 
 Formato de cierre por tarea: **ID, estado, cambio, prueba ejecutada, evidencia, versión desplegada y riesgo pendiente**. Estados: pendiente, en curso, bloqueada por dependencia, en validación y completada. Una capacidad deshabilitada para el MVP se registra como aplazada, no como implementada.
 
