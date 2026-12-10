@@ -79,6 +79,10 @@ Response:
 }
 ```
 
+Test sessions (M4.6). The portal Playground loads the same widget runtime with `?playground=1`, and the widget then sends `"test": true`. The API accepts it only with a portal session cookie of a member of the bot's workspace (or a superadmin): 401 without a session, 403 for anyone else. A test session skips the `allowedDomains` check, because the Playground runs on the platform's own origin. Its conversation is stored with `is_test = true`: it records no analytics events, and the overview, trends, satisfaction, lead counts and "installation verified" ignore it. The conversation list returns `isTest` and the portal labels it Test. Leads left in a test conversation are still stored and delivered, so lead delivery can be tested.
+
+The former `POST /v1/portal/tenants/:tenantId/projects/:projectKey/test-chat` was retired in M4.6: it answered with a second engine that differed from the widget. There is a single answer path, `POST /v1/widget/messages`.
+
 ### `POST /v1/widget/messages`
 
 Request:

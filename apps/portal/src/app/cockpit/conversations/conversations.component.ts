@@ -86,6 +86,9 @@ import { CkIconComponent } from "../shell/ck-icon.component";
                     <span class="ck-badge" [class]="channelBadge(conv.channelKind)">
                       {{ conv.channelKind || "widget" }}
                     </span>
+                    @if (conv.isTest) {
+                      <span class="ck-badge ck-badge--default" title="Opened from the Playground; not counted in analytics">Test</span>
+                    }
                   </td>
                   <td>{{ conv.messageCount }}</td>
                   <td class="ck-table__cell--wrap">

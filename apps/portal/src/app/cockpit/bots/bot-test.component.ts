@@ -145,6 +145,7 @@ export class BotTestComponent {
     url.searchParams.set("siteKey", this.siteKey);
     url.searchParams.set("apiBase", `${origin}/api`);
     url.searchParams.set("origin", origin);
+    url.searchParams.set("playground", "1");
     if (force) {
       url.searchParams.set("t", String(Date.now()));
     }

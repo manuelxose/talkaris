@@ -65,12 +65,12 @@ test('migration upgrade matrix and failure paths', async () => {
     return { schema, client, settings };
   }
   try {
-    for (let version = 0; version <= 15; version++) {
+    for (let version = 0; version <= 16; version++) {
       const { schema, client, settings } = await setup(version);
       const result = await migrate(schema, version);
       assert.equal(result.code, 0, `v${version}: ${result.output}`);
       for (let i = 0; i < version; i++) assert.doesNotMatch(result.output, new RegExp(`Applied migration ${names[i]}`));
-      assert.equal((await client.query('SELECT count(*)::int AS n FROM talkaris_schema_migrations')).rows[0].n, 15);
+      assert.equal((await client.query('SELECT count(*)::int AS n FROM talkaris_schema_migrations')).rows[0].n, 16);
       assert.equal((await client.query("SELECT count(*)::int AS n FROM pg_indexes WHERE schemaname=current_schema() AND indexname='idx_tenant_memberships_user'")).rows[0].n, 1);
       assert.match((await client.query("SELECT column_default FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='platform_settings' AND column_name='brand_name'")).rows[0].column_default, /Talkaris/);
       if (version >= 1) assert.equal((await client.query("SELECT name FROM projects WHERE project_key='fixture'")).rows[0].name, 'Fixture');
@@ -187,7 +187,7 @@ test('migration upgrade matrix and failure paths', async () => {
     const concurrent = await setup(0);
     const runs = await Promise.all([migrate(concurrent.schema), migrate(concurrent.schema)]);
     for (const run of runs) assert.equal(run.code, 0, run.output);
-    assert.equal((await concurrent.client.query('SELECT count(*)::int AS n FROM talkaris_schema_migrations')).rows[0].n, 15);
+    assert.equal((await concurrent.client.query('SELECT count(*)::int AS n FROM talkaris_schema_migrations')).rows[0].n, 16);
     await concurrent.client.end();
   } finally {
     // A failed assertion leaves its client open, which would keep this process alive forever.

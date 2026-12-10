@@ -31,7 +31,6 @@ import {
   SatisfactionStats,
   SourceItem,
   Tenant,
-  TestChatResponse,
   UploadedAsset,
   Webhook,
   WebhookCreated,
@@ -518,11 +517,6 @@ export class PortalApiService {
   satisfactionStats(tenantId: string, projectKey?: string): Promise<SatisfactionStats> {
     const q = projectKey ? `?projectKey=${projectKey}` : "";
     return firstValueFrom(this.http.get<SatisfactionStats>(this.url(`/v1/portal/tenants/${tenantId}/analytics/satisfaction${q}`), { withCredentials: true }));
-  }
-
-  // --- Bot Test Chat ---
-  testChat(tenantId: string, projectKey: string, message: string): Promise<TestChatResponse> {
-    return firstValueFrom(this.http.post<TestChatResponse>(this.url(`/v1/portal/tenants/${tenantId}/projects/${projectKey}/test-chat`), { message }, { withCredentials: true }));
   }
 
   // --- Exports ---

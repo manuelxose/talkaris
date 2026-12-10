@@ -145,7 +145,6 @@ for(const [role,path,method,body] of [
   ['editor','invitations','POST',{email:'editor-invite@example.test',role:'admin'}],
   ['viewer','invitations','POST',{email:'viewer-invite@example.test',role:'admin'}],
   ['viewer','ingestion-schedules','POST',{name:'M0 viewer schedule',sourceIds:[],cronExpr:'0 3 * * *'}],
-  ['viewer',`projects/${f.projectKey}/test-chat`,'POST',{message:'hello'}],
   ['viewer',`projects/${f.projectKey}/crawl`,'POST',{url:'http://127.0.0.1:45124/internal'}],
   ['outsider','api-keys','GET',undefined],
 ]) await control(`M1.2-${role}-${method}-${path.split('/').pop()}-denied`,async()=>assert.equal((await request(tenantPath('a',path),role,method,body)).status,403));
@@ -179,8 +178,8 @@ await defect('F12-original-created-analytics-key',async()=>{
   assert.equal(created.status,201);assert.ok(created.data.key.startsWith('tlk_'));
   return request(tenantPath('a','analytics/summary'),null,'GET',null,{Authorization:`Bearer ${created.data.key}`});
 },r=>r.status===200,r=>r.status===401&&r.data.code==='UNAUTHENTICATED','Created analytics:read key authenticates tenant analytics endpoint','M5');
-await defect('F16-test-chat-contract', () => request(tenantPath('a',`projects/${f.projects.a.projectKey}/test-chat`),'admin','POST',{message:'M0 synthetic knowledge'}),
-  r => r.status === 200 && typeof r.data.message === 'string', r => r.status === 500 && r.data.message === "Cannot read properties of undefined (reading 'salesKeywords')", 'Test chat returns deterministic fallback or cited response without provider access', 'M4');
+// M4.6: the test-chat endpoint was retired in favour of the widget runtime.
+await control('F16-test-chat-retired', async () => assert.equal((await request(tenantPath('a',`projects/${f.projects.a.projectKey}/test-chat`),'admin','POST',{message:'M0 synthetic knowledge'})).status,404));
 
 // M1.7 negative matrix: wrong tenant, foreign ids, malformed ids, viewer writes and unauthorized widget origins.
 const tenantB = (suffix) => `/v1/portal/tenants/${f.tenants.b.id}/${suffix}`;
@@ -239,6 +238,26 @@ for (const [name,origin,status] of [['unauthorized','https://evil.example',403],
   });
 }
 await control('M1.7-widget-unknown-site-key',async()=>assert.equal((await request('/v1/widget/sessions',null,'POST',{siteKey:'m0-no-such-site',origin:'http://localhost:45103'})).status,403));
+// M4.6: Playground test sessions are for workspace members, skip the domain check and stay out of metrics.
+await control('M4.6-playground-test-session', async () => {
+  const body={siteKey:f.projects.a.siteKey,origin:'https://evil.example',test:true};
+  assert.equal((await request('/v1/widget/sessions',null,'POST',body)).status,401);
+  assert.equal((await request('/v1/widget/sessions','outsider','POST',body)).status,403);
+  const before=(await request(tenantPath('a','overview'),'admin')).data.stats;
+  const s=await request('/v1/widget/sessions','viewer','POST',body); assert.equal(s.status,201,s.text);
+  const id=s.data.conversationId;
+  const db=new Client({connectionString:databaseUrl}); await db.connect();
+  try {
+    assert.equal((await request('/v1/widget/messages',null,'POST',{conversationId:id,message:'M0 playground probe'})).status,200);
+    assert.equal((await db.query('SELECT is_test FROM conversations WHERE id=$1',[id])).rows[0].is_test,true);
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM messages WHERE conversation_id=$1',[id])).rows[0].n,2);
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM analytics_events WHERE conversation_id=$1',[id])).rows[0].n,0);
+    const after=(await request(tenantPath('a','overview'),'admin')).data.stats;
+    assert.equal(after.conversations,before.conversations); assert.equal(after.unanswered,before.unanswered);
+    const list=await request(tenantPath('a',`conversations?projectKey=${f.projectKey}`),'admin');
+    assert.equal(list.data.find(c=>c.id===id)?.isTest,true);
+  } finally { await db.query('DELETE FROM conversations WHERE id=$1',[id]); await db.end(); }
+});
 
 const db = new Client({connectionString:databaseUrl}); await db.connect();
 try {

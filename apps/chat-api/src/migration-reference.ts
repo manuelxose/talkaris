@@ -15,8 +15,10 @@ export const historical = [
   ['fd93d871c2e8250984fc64b6e7a0851c651d7a3504753c1a5fb98f0dd9925128','c3f904c6555f10aa48e1e80244b8bd7b5471c004fca4bfc44cef5bc3d27810cc'],
   ['5d3ed0318a44cca3665f1c0560d832cff87318eb9ce4b3c745bca6336f939a4a','409d904cdaee1a78c9ed176b61ff6ffc2cdcc541cff18c3ef3707245dbc1ccc9'],
   ['5c9e2bfa4d97374fa3b1c9f28dc2e9953302dd47a317235bae384566b3dcf3a4','eaaa8722ee325b8bf4879c55d2e5886725d7e6a364093e5be2c96a19b6a50561'],
+  ['b5ebf6b775412662ab9eed2ba437e611db126a5de4b56ea29da0663d1a1f349a','47fe89e03fce1019db8dc520a043178076c22376c4dee2e30e6035df066444ec'],
 ];
 export const historicalNames = ['001_init.sql', '002_portal_auth.sql', '003_talkaris_launch.sql', '004_blog_module.sql',
   '005_v1_5_features.sql', '006_handover_events.sql', '007_ai_config.sql', '008_handover_queue.sql',
   '009_project_features.sql', '010_api_endpoint_source.sql', '011_more_source_kinds.sql', '012_language_mode.sql',
-  '013_channels.sql', '014_gemini_source.sql', '015_handover_resolved_by.sql'];
+  '013_channels.sql', '014_gemini_source.sql', '015_handover_resolved_by.sql',
+  '016_conversation_is_test.sql'];

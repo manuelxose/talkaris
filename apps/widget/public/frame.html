@@ -508,6 +508,8 @@
       const parentOrigin = params.get("origin") || "*";
       const entryContext = params.get("entryContext") || "";
       const previewMode = params.get("previewMode") || "";
+      // M4.6: the portal Playground opens test conversations (checked by the API against the portal session).
+      const isPlayground = params.get("playground") === "1";
       const brandLabel = params.get("brandLabel") || "la plataforma";
       const sourceSite = params.get("sourceSite") || parentOrigin;
       const contactUrl = params.get("contactUrl");
@@ -1139,6 +1141,7 @@
           siteKey,
           origin: parentOrigin,
           detectedLanguage: (navigator.language || "").slice(0, 2) || null,
+          ...(isPlayground ? { test: true } : {}),
         });
         const data = text ? JSON.parse(text) : null;
         conversationId = data?.conversationId || null;

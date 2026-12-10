@@ -1,5 +1,7 @@
 # Talkaris workflow state
 
+2026-12-10: M4.6 en la rama `feat/m4-6-playground` (desde main). `test-chat` retirado (F16): el widget es el único runtime. Migración 016 `conversations.is_test`. El Playground abre sesiones de prueba solo para miembros del workspace; esas sesiones no pasan por el control de dominios (antes daban 403 en bots con dominios permitidos) y quedan fuera de la analítica, las métricas y la «instalación verificada». La lista muestra la etiqueta Test. M0 en verde: `evidence/talkaris-m0-7ba3604b-1f8` (121 pass, 3 defectos conocidos).
+
 2026-12-10: Guarda SSRF de entrega de leads en rama `fix/m4-5-safe-lead-delivery` (apilada sobre M4.5): lead sink, webhooks handover y prueba de webhook usan `safeFetch`; solo la `DEFAULT_LEAD_WEBHOOK_URL` exacta del operador puede ser local. Nuevo control `M4.5-tenant-private-lead-sink-refused`. M0 en verde: `evidence/talkaris-m0-660d2921-cfc` (120 pass, 4 defectos conocidos).
 
 2026-12-10: M4.5 leads on branch `feat/m4-5-leads` (stacked on M4.4): lead stored as pending before delivery (10 s timeout), visitor need kept for list/CSV, manual retry endpoint and portal button, saved-vs-delivered copy, widget consent line. Full M0 green in `evidence/talkaris-m0-87a40f84-acb` (119 pass, 4 known defects, browser unchanged). Open: automatic retry, SSRF guard on lead webhook, privacy link.
