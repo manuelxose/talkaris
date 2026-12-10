@@ -10,7 +10,7 @@ import nodemailer from "nodemailer";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { buildFallbackAnswer, scoreCommercialIntent, selectTopChunks, } from "@tecnoria-chat/core";
-import { isSafeUrl } from "@tecnoria-chat/infrastructure";
+import { isSafeUrl, safeFetch } from "@tecnoria-chat/infrastructure";
 import { z } from "zod";
 import { verifyGoogleCredential } from "./google-auth.js";
 import { redactSourceRow } from "./connector-redaction.js";
@@ -889,22 +889,27 @@ async function retrieveChunks(projectId, userMessage) {
     `, [projectId, `%${userMessage}%`]);
     return fallback.rows;
 }
+// Tenant-supplied webhook URLs may not reach loopback/private addresses. Only the operator's own
+// DEFAULT_LEAD_WEBHOOK_URL (exact match, set in env, never by a tenant) may be local.
+async function postWebhook(url, headers, body, timeoutMs) {
+    if (url === env.DEFAULT_LEAD_WEBHOOK_URL) {
+        const response = await fetch(url, { method: "POST", headers, body, signal: AbortSignal.timeout(timeoutMs) });
+        return { ok: response.ok, status: response.status, text: await response.text() };
+    }
+    const response = await safeFetch(url, { method: "POST", headers, body, timeoutMs, maxBytes: 1024 * 1024 });
+    return { ok: response.ok, status: response.status, text: response.text() };
+}
 async function deliverLead(project, payload) {
     const sink = project.leadSink;
     if (!sink?.webhookUrl) {
         return { status: "not_configured", response: null };
     }
     try {
-        const response = await fetch(sink.webhookUrl, {
-            method: "POST",
-            signal: AbortSignal.timeout(10_000),
-            headers: {
-                "content-type": "application/json",
-                [sink.secretHeaderName]: env.LEAD_WEBHOOK_SHARED_SECRET,
-            },
-            body: JSON.stringify(payload),
-        });
-        const text = await response.text();
+        const response = await postWebhook(sink.webhookUrl, {
+            "content-type": "application/json",
+            [sink.secretHeaderName]: env.LEAD_WEBHOOK_SHARED_SECRET,
+        }, JSON.stringify(payload), 10_000);
+        const text = response.text;
         return {
             status: response.ok ? "delivered" : "failed",
             response: {
@@ -2407,12 +2412,7 @@ app.post("/v1/portal/tenants/:tenantId/webhooks/:webhookId/test", requireTenantA
         return;
     }
     try {
-        const resp = await fetch(r.rows[0].url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-Talkaris-Event": "webhook.test" },
-            body: JSON.stringify({ event: "webhook.test", timestamp: new Date().toISOString() }),
-            signal: AbortSignal.timeout(5000),
-        });
+        const resp = await postWebhook(r.rows[0].url, { "Content-Type": "application/json", "X-Talkaris-Event": "webhook.test" }, JSON.stringify({ event: "webhook.test", timestamp: new Date().toISOString() }), 5000);
         res.json({ ok: resp.ok, statusCode: resp.status });
     }
     catch {
@@ -2542,12 +2542,7 @@ app.post("/v1/widget/conversations/:conversationId/handover", asyncHandler(async
         const payload = JSON.stringify({ event: "handover.requested", conversationId, reason, timestamp: new Date().toISOString() });
         for (const wh of webhooks.rows) {
             const sig = createHash("sha256").update(`${wh.secret_hash}.${payload}`).digest("hex");
-            fetch(wh.url, {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "X-Talkaris-Signature": sig, "X-Talkaris-Event": "handover.requested" },
-                body: payload,
-                signal: AbortSignal.timeout(5000),
-            }).catch(() => { });
+            postWebhook(wh.url, { "Content-Type": "application/json", "X-Talkaris-Signature": sig, "X-Talkaris-Event": "handover.requested" }, payload, 5000).catch(() => { });
         }
     }
     res.json({ ok: true, message: "An agent will be with you shortly." });
