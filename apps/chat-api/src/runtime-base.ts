@@ -635,6 +635,39 @@ const requireTenantRead = authorizeTenant(["admin", "editor", "viewer"]);
 const requireTenantWrite = authorizeTenant(["admin", "editor"]);
 // Team and credential management; superadmin passes every tenant guard (F06).
 const requireTenantAdmin = authorizeTenant(["admin"]);
+// M5.4: public API scopes; each one opens only the read endpoints listed in docs/talkaris-api-spec.md.
+const API_KEY_SCOPES = ["conversations:read", "leads:read", "analytics:read"] as const;
+// M5.5: a Bearer header means API-key auth only (never falls back to the session cookie); without it the session guard applies.
+function tenantReadOrApiKey(scope) {
+    return asyncHandler(async (req, res, next) => {
+        const header = req.headers.authorization;
+        if (header === undefined) {
+            requireTenantRead(req, res, next);
+            return;
+        }
+        const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+        const r = token ? await pool.query(`SELECT id, tenant_id AS "tenantId", scopes FROM api_keys
+         WHERE key_hash = $1 AND (expires_at IS NULL OR expires_at > NOW())`, [hashOpaqueToken(token)]) : { rows: [] };
+        const key = r.rows[0];
+        if (!key) {
+            res.status(401).json({ code: "INVALID_API_KEY", message: "Invalid, expired or revoked API key" });
+            return;
+        }
+        const tenantId = getRouteParam(req, "tenantId");
+        if (key.tenantId !== tenantId) {
+            res.status(403).json({ code: "FORBIDDEN", message: "API key belongs to another workspace" });
+            return;
+        }
+        if (!key.scopes.includes(scope)) {
+            res.status(403).json({ code: "INSUFFICIENT_SCOPE", message: `API key lacks ${scope}` });
+            return;
+        }
+        await pool.query(`UPDATE api_keys SET last_used_at = NOW() WHERE id = $1`, [key.id]);
+        req.tenant = await getTenantById(tenantId);
+        req.apiKeyId = key.id;
+        next();
+    });
+}
 async function logAnalytics(projectId, conversationId, eventType, payload) {
     // M4.6: Playground (test) conversations record no analytics, so every event-based metric ignores them.
     await pool.query(`INSERT INTO analytics_events (project_id, conversation_id, event_type, payload)
@@ -1791,7 +1824,7 @@ app.get("/v1/portal/tenants/:tenantId/documents", requireTenantRead, asyncHandle
      LIMIT $2 OFFSET ${parsed.data.offset}`, values);
     sendPage(res, result.rows);
 }));
-app.get("/v1/portal/tenants/:tenantId/leads", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/leads", tenantReadOrApiKey("leads:read"), asyncHandler(async (req, res) => {
     const parsed = listQuerySchema.safeParse(req.query);
     if (!parsed.success) {
         res.status(400).json({ code: "INVALID_QUERY", issues: parsed.error.flatten() });
@@ -1820,7 +1853,7 @@ app.get("/v1/portal/tenants/:tenantId/leads", requireTenantRead, asyncHandler(as
      LIMIT $2 OFFSET ${parsed.data.offset}`, values);
     sendPage(res, result.rows);
 }));
-app.get("/v1/portal/tenants/:tenantId/conversations", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/conversations", tenantReadOrApiKey("conversations:read"), asyncHandler(async (req, res) => {
     const parsed = listQuerySchema.safeParse(req.query);
     if (!parsed.success) {
         res.status(400).json({ code: "INVALID_QUERY", issues: parsed.error.flatten() });
@@ -1851,7 +1884,7 @@ app.get("/v1/portal/tenants/:tenantId/conversations", requireTenantRead, asyncHa
      LIMIT $2`, values);
     res.json(result.rows);
 }));
-app.get("/v1/portal/tenants/:tenantId/conversations/:conversationId/messages", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/conversations/:conversationId/messages", tenantReadOrApiKey("conversations:read"), asyncHandler(async (req, res) => {
     const ownership = await pool.query(`SELECT c.id
      FROM conversations c
      INNER JOIN projects p ON p.id = c.project_id
@@ -1867,7 +1900,7 @@ app.get("/v1/portal/tenants/:tenantId/conversations/:conversationId/messages", r
      ORDER BY created_at ASC`, [req.params.conversationId]);
     res.json(messages.rows);
 }));
-app.get("/v1/portal/tenants/:tenantId/analytics/summary", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/analytics/summary", tenantReadOrApiKey("analytics:read"), asyncHandler(async (req, res) => {
     const projectKey = String(req.query.projectKey ?? "");
     if (!projectKey) {
         res.status(400).json({ code: "INVALID_QUERY", message: "projectKey is required" });
@@ -2492,13 +2525,19 @@ app.get("/v1/portal/tenants/:tenantId/api-keys", requireTenantRead, asyncHandler
 }));
 app.post("/v1/portal/tenants/:tenantId/api-keys", requireTenantAdmin, asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
-    const { name, scopes, expiresAt } = z.object({
-        name: z.string().min(1).max(80),
-        scopes: z.array(z.string()).default([]),
-        expiresAt: z.string().datetime().optional(),
-    }).parse(req.body);
+    const parsed = z.object({
+        name: z.string().trim().min(1).max(80),
+        scopes: z.array(z.enum(API_KEY_SCOPES)).min(1),
+        expiresAt: z.string().datetime().refine((v) => Date.parse(v) > Date.now(), "must be in the future").optional(),
+    }).safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
+        return;
+    }
+    const { name, expiresAt } = parsed.data;
+    const scopes = [...new Set(parsed.data.scopes)];
     const rawKey = `tlk_${randomBytes(24).toString("hex")}`;
-    const keyHash = createHash("sha256").update(rawKey).digest("hex");
+    const keyHash = hashOpaqueToken(rawKey);
     const keyPrefix = rawKey.slice(0, 12);
     const r = await pool.query(`INSERT INTO api_keys (tenant_id, name, key_hash, key_prefix, scopes, expires_at)
      VALUES ($1, $2, $3, $4, $5, $6)
@@ -2768,7 +2807,7 @@ app.get("/v1/portal/tenants/:tenantId/conversations/:conversationId/rating", req
     res.json(r.rows[0] ?? null);
 }));
 // CSAT — Analytics
-app.get("/v1/portal/tenants/:tenantId/analytics/satisfaction", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/analytics/satisfaction", tenantReadOrApiKey("analytics:read"), asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
     const projectKey = req.query["projectKey"];
     let projectFilter = "";
@@ -2834,7 +2873,7 @@ function sendCsv(res, name, header, rows) {
     res.setHeader("Content-Disposition", `attachment; filename="${name}.csv"`);
     res.send(toCsv(header, rows));
 }
-app.get("/v1/portal/tenants/:tenantId/export/conversations", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/export/conversations", tenantReadOrApiKey("conversations:read"), asyncHandler(async (req, res) => {
     const filter = exportFilter(req, res, "c");
     if (!filter) return;
     const r = await pool.query(`SELECT c.id, p.project_key, c.created_at, c.origin, c.detected_language,
@@ -2845,7 +2884,7 @@ app.get("/v1/portal/tenants/:tenantId/export/conversations", requireTenantRead, 
     sendCsv(res, "conversations", ["id", "project_key", "created_at", "origin", "detected_language", "message_count", "last_message_at"],
         r.rows.map((row) => [row.id, row.project_key, row.created_at, row.origin, row.detected_language, row.message_count, row.last_message_at]));
 }));
-app.get("/v1/portal/tenants/:tenantId/export/leads", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/export/leads", tenantReadOrApiKey("leads:read"), asyncHandler(async (req, res) => {
     const filter = exportFilter(req, res, "le");
     if (!filter) return;
     const r = await pool.query(`SELECT le.id, p.project_key, le.created_at, le.payload, le.delivery_status, le.conversation_id
@@ -2857,7 +2896,7 @@ app.get("/v1/portal/tenants/:tenantId/export/leads", requireTenantRead, asyncHan
             return [row.id, row.project_key, row.created_at, p.name, p.email, p.phone, p.company, p.need, row.delivery_status, row.conversation_id];
         }));
 }));
-app.get("/v1/portal/tenants/:tenantId/export/analytics", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/export/analytics", tenantReadOrApiKey("analytics:read"), asyncHandler(async (req, res) => {
     const filter = exportFilter(req, res, "ae");
     if (!filter) return;
     const r = await pool.query(`SELECT ae.id, p.project_key, ae.created_at, ae.event_type, ae.conversation_id, ae.payload
@@ -2972,7 +3011,7 @@ app.put("/v1/portal/tenants/:tenantId/handovers/:handoverId/resolve", requireTen
     await transitionHandover(res, "closed", handoverId, tenantId, req.user.id, parsed.data.notes);
 }));
 // V2-D: RAG quality analytics
-app.get("/v1/portal/tenants/:tenantId/analytics/rag-quality", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/analytics/rag-quality", tenantReadOrApiKey("analytics:read"), asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
     const { projectKey, period = "30d" } = req.query;
     const days = period === "7d" ? 7 : period === "90d" ? 90 : 30;
@@ -3019,7 +3058,7 @@ app.get("/v1/portal/tenants/:tenantId/analytics/rag-quality", requireTenantRead,
     });
 }));
 // V3-C: Analytics trends (resolution rate, handover rate, daily series)
-app.get("/v1/portal/tenants/:tenantId/analytics/trends", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/analytics/trends", tenantReadOrApiKey("analytics:read"), asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
     const { projectKey, period = "30d" } = req.query;
     const days = period === "7d" ? 7 : period === "90d" ? 90 : 30;
@@ -3201,4 +3240,4 @@ if (process.env["CHAT_API_DISABLE_LISTEN"] !== "true") {
         console.log(`chat-api listening on http://localhost:${env.PORT}`);
     });
 }
-export { app, env, pool, requireTenantRead, requireTenantWrite, requireTenantAdmin, errorHandler };
+export { app, env, pool, requireTenantRead, requireTenantWrite, requireTenantAdmin, tenantReadOrApiKey, errorHandler };

@@ -6,7 +6,7 @@ import { CheerioCrawler, assertSafeUrl, FetchLimitError, UnsafeUrlError } from "
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { app, env, pool, errorHandler, requireTenantRead, requireTenantWrite } from "./runtime-base.js";
+import { app, env, pool, errorHandler, requireTenantRead, requireTenantWrite, tenantReadOrApiKey } from "./runtime-base.js";
 import { sanitizePathSegment } from "./migrate-private-assets.js";
 import {
   buildCanonicalWidgetSnippet,
@@ -819,7 +819,7 @@ app.post(
 
 app.get(
   "/v1/portal/tenants/:tenantId/conversations",
-  requireTenantRead,
+  tenantReadOrApiKey("conversations:read"),
   asyncHandler(async (req, res) => {
     const tenantId = getRouteParam(req, "tenantId");
     const projectKey = typeof req.query["projectKey"] === "string" ? req.query["projectKey"].trim() : "";
@@ -915,7 +915,7 @@ prependLatestRouteLayer();
 
 app.get(
   "/v1/portal/tenants/:tenantId/analytics/summary",
-  requireTenantRead,
+  tenantReadOrApiKey("analytics:read"),
   asyncHandler(async (req, res) => {
     const tenantId = getRouteParam(req, "tenantId");
     const projectKey = typeof req.query["projectKey"] === "string" ? req.query["projectKey"].trim() : "";
@@ -973,7 +973,7 @@ prependLatestRouteLayer();
 
 app.get(
   "/v1/portal/tenants/:tenantId/analytics/satisfaction",
-  requireTenantRead,
+  tenantReadOrApiKey("analytics:read"),
   asyncHandler(async (req, res) => {
     const tenantId = getRouteParam(req, "tenantId");
     const projectKey = typeof req.query["projectKey"] === "string" ? req.query["projectKey"].trim() : "";
@@ -1051,7 +1051,7 @@ prependLatestRouteLayer();
 
 app.get(
   "/v1/portal/tenants/:tenantId/analytics/rag-quality",
-  requireTenantRead,
+  tenantReadOrApiKey("analytics:read"),
   asyncHandler(async (req, res) => {
     const tenantId = getRouteParam(req, "tenantId");
     const projectKey = typeof req.query["projectKey"] === "string" ? req.query["projectKey"].trim() : "";
@@ -1128,7 +1128,7 @@ prependLatestRouteLayer();
 
 app.get(
   "/v1/portal/tenants/:tenantId/analytics/trends",
-  requireTenantRead,
+  tenantReadOrApiKey("analytics:read"),
   asyncHandler(async (req, res) => {
     const tenantId = getRouteParam(req, "tenantId");
     const projectKey = typeof req.query["projectKey"] === "string" ? req.query["projectKey"].trim() : "";

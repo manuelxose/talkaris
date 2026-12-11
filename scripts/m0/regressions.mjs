@@ -167,13 +167,40 @@ for (const kind of ['conversations','leads','analytics']) {
     assert.equal((await request(tenantPath('a',`export/${kind}?from=not-a-date`),'viewer')).status,400);
   });
 }
-await defect('F12-api-key-consumption', () => request(tenantPath('a','conversations'),null,'GET',null,{Authorization:'Bearer m0-key-a'}),
-  r => r.status === 200 && r.text.includes(f.conversations.a.id), r => r.status === 401 && r.data.code === 'UNAUTHENTICATED', 'A valid stored scoped key authenticates the advertised API', 'M5');
-await defect('F12-original-created-analytics-key',async()=>{
-  const created=await request(tenantPath('a','api-keys'),'admin','POST',{name:'M0 original analytics key',scopes:['analytics:read']});
-  assert.equal(created.status,201);assert.ok(created.data.key.startsWith('tlk_'));
-  return request(tenantPath('a','analytics/summary'),null,'GET',null,{Authorization:`Bearer ${created.data.key}`});
-},r=>r.status===200,r=>r.status===401&&r.data.code==='UNAUTHENTICATED','Created analytics:read key authenticates tenant analytics endpoint','M5');
+// M5.5: F12 fixed; a stored key opens only its workspace and scopes, and a Bearer header never falls back to the session.
+await control('F12-api-key-consumption', async () => {
+  const key={Authorization:'Bearer m0-key-a'};
+  const r=await request(tenantPath('a','conversations'),null,'GET',null,key); assert.equal(r.status,200,r.text);
+  assert.ok(r.text.includes(f.conversations.a.id),r.text); assert.ok(!r.text.includes(f.conversations.b.id));
+  for (const path of [`conversations/${f.conversations.a.id}/messages`,'export/conversations']) assert.equal((await request(tenantPath('a',path),null,'GET',null,key)).status,200,path);
+  const other=await request(tenantPath('b','conversations'),null,'GET',null,key); assert.equal(other.status,403); assert.ok(!other.text.includes(f.conversations.b.id));
+  const scope=await request(tenantPath('a','leads'),null,'GET',null,key); assert.equal(scope.status,403); assert.equal(scope.data.code,'INSUFFICIENT_SCOPE');
+  assert.equal((await request(tenantPath('a','projects'),null,'GET',null,key)).status,401,'keys only open the documented endpoints');
+  for (const header of ['Bearer tlk_m0_wrong','Bearer ','Basic bTA6bTA=']) {
+    const bad=await request(tenantPath('a','conversations'),'admin','GET',null,{Authorization:header}); assert.equal(bad.status,401,header); assert.equal(bad.data.code,'INVALID_API_KEY');
+  }
+  assert.equal((await request(tenantPath('a','conversations'),'admin')).status,200,'session alone still works');
+});
+await control('F12-original-created-analytics-key',async()=>{
+  const created=await request(tenantPath('a','api-keys'),'admin','POST',{name:'M0 original analytics key',scopes:['analytics:read','analytics:read']});
+  assert.equal(created.status,201,created.text); assert.ok(created.data.key.startsWith('tlk_')); assert.deepEqual(created.data.scopes,['analytics:read']);
+  const key={Authorization:`Bearer ${created.data.key}`};
+  try {
+    for (const path of [`analytics/summary?projectKey=${f.projects.a.projectKey}`,'analytics/trends','analytics/satisfaction','analytics/rag-quality','export/analytics']) {
+      const r=await request(tenantPath('a',path),null,'GET',null,key); assert.equal(r.status,200,`${path}: ${r.text}`);
+    }
+    assert.equal((await request(tenantPath('a','conversations'),null,'GET',null,key)).data.code,'INSUFFICIENT_SCOPE');
+    const list=await request(tenantPath('a','api-keys'),'admin'); assert.ok(list.data.find(k=>k.id===created.data.id)?.lastUsedAt,list.text);
+    assert.ok(!list.text.includes(created.data.key),'secret shown only once');
+  } finally { assert.equal((await request(tenantPath('a',`api-keys/${created.data.id}`),'admin','DELETE')).status,204); }
+  const revoked=await request(tenantPath('a',`analytics/summary?projectKey=${f.projects.a.projectKey}`),null,'GET',null,key);
+  assert.equal(revoked.status,401); assert.equal(revoked.data.code,'INVALID_API_KEY');
+});
+await control('M5.4-api-key-create-validation',async()=>{
+  for (const body of [{name:'M0 bad key',scopes:[]},{name:'M0 bad key'},{name:'M0 bad key',scopes:['knowledge:write']},{name:'M0 bad key',scopes:['widget:read']},{name:'  ',scopes:['leads:read']},{name:'M0 bad key',scopes:['leads:read'],expiresAt:'2000-01-01T00:00:00Z'}]) {
+    const r=await request(tenantPath('a','api-keys'),'admin','POST',body); assert.equal(r.status,400,JSON.stringify(body)); assert.equal(r.data.code,'INVALID_INPUT');
+  }
+});
 // M4.6: the test-chat endpoint was retired in favour of the widget runtime.
 await control('F16-test-chat-retired', async () => assert.equal((await request(tenantPath('a',`projects/${f.projects.a.projectKey}/test-chat`),'admin','POST',{message:'M0 synthetic knowledge'})).status,404));
 
@@ -592,6 +619,18 @@ try {
       await db.query('DELETE FROM users WHERE email=ANY($1)',[emails]);
       await db.query('DELETE FROM invitations WHERE email=ANY($1)',[[...emails,f.users.outsider.email,'super-invite@example.test']]);
     }
+  });
+  // M5.5: an expired key stops working without being deleted.
+  await control('M5.5-api-key-expired', async () => {
+    const created=await request(tenantPath('a','api-keys'),'admin','POST',{name:'M0 expiring key',scopes:['leads:read'],expiresAt:new Date(Date.now()+3600e3).toISOString()});
+    assert.equal(created.status,201,created.text);
+    try {
+      const key={Authorization:`Bearer ${created.data.key}`};
+      assert.equal((await request(tenantPath('a','leads'),null,'GET',null,key)).status,200);
+      assert.equal((await request(tenantPath('a','export/leads'),null,'GET',null,key)).status,200);
+      await db.query("UPDATE api_keys SET expires_at=NOW()-INTERVAL '1 minute' WHERE id=$1",[created.data.id]);
+      const r=await request(tenantPath('a','leads'),null,'GET',null,key); assert.equal(r.status,401); assert.equal(r.data.code,'INVALID_API_KEY');
+    } finally { await db.query('DELETE FROM api_keys WHERE id=$1',[created.data.id]); }
   });
 } finally { await db.end(); }
 await control('mail-delivered-only-to-local-receiver',async()=>{

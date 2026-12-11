@@ -244,6 +244,20 @@ The email links to `/accept-invitation?token=...` on the portal. Public endpoint
 
 Expired, revoked, already used or unknown tokens give `400 INVALID_INVITATION` with `state` = `expired` | `revoked` | `used` | `unknown`. A token gives access once, even under concurrent use.
 
+### API keys (M5.4–M5.5)
+
+Management (portal session): `GET /v1/portal/tenants/:tenantId/api-keys` (any member) lists `{ id, name, prefix, scopes, lastUsedAt, expiresAt, createdAt }`, never the secret. `POST` (admin) `{ name, scopes, expiresAt? }` needs at least one scope from the list below and a future `expiresAt`, else `400 INVALID_INPUT`; it returns `201` with `key` (`tlk_...`), the only time the secret is shown. `DELETE .../api-keys/:keyId` (admin) revokes at once, `204`.
+
+Use: send `Authorization: Bearer tlk_...`. A key works only on its own workspace and only on these read endpoints:
+
+| Scope | Endpoints (`/v1/portal/tenants/:tenantId/...`) |
+|---|---|
+| `conversations:read` | `GET conversations`, `GET conversations/:conversationId/messages`, `GET export/conversations` |
+| `leads:read` | `GET leads`, `GET export/leads` |
+| `analytics:read` | `GET analytics/summary`, `analytics/satisfaction`, `analytics/rag-quality`, `analytics/trends`, `GET export/analytics` |
+
+Responses are the same as for a signed-in member. Errors: unknown, revoked or expired key, or a non-Bearer `Authorization` header → `401 INVALID_API_KEY`; key of another workspace → `403 FORBIDDEN`; scope missing → `403 INSUFFICIENT_SCOPE`. When an `Authorization` header is present the session cookie is ignored, so a bad key is never rescued by a session. Any other endpoint ignores the header and still needs a session (`401 UNAUTHENTICATED`). Knowledge operations are not exposed through keys yet.
+
 ## Canonical embed contract
 
 ```html
