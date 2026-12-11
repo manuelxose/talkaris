@@ -1114,7 +1114,7 @@ app.get(
     res.json({
       period: period.label,
       totalMessages,
-      fallbackRate: totalMessages > 0 ? Number(((fallbackCount / totalMessages) * 100).toFixed(1)) : 0,
+      fallbackRate: totalMessages > 0 ? Number(((fallbackCount / totalMessages) * 100).toFixed(1)) : null,
       avgConfidence: aggregate.rows[0]?.avgConfidence == null ? null : Number(aggregate.rows[0].avgConfidence),
       lowConfidenceCount: Number(aggregate.rows[0]?.lowConfidenceCount ?? 0),
       coverageScore: totalMessages > 0
@@ -1148,7 +1148,7 @@ app.get(
 
     const rates = await pool.query<{
       totalConversations: string;
-      resolvedConversations: string;
+      answeredConversations: string;
       handoverConversations: string;
       avgMessagesPerConversation: string | null;
       avgConversationDurationMinutes: string | null;
@@ -1160,6 +1160,8 @@ app.get(
          WHERE p.tenant_id = $1
            AND NOT c.is_test
            AND c.created_at >= NOW() - ($2 || ' days')::interval
+           -- M4.8: a widget opened without a visitor message is not a conversation.
+           AND EXISTS (SELECT 1 FROM messages um WHERE um.conversation_id = c.id AND um.role = 'user')
            ${projectFilter}
        ),
        conversation_metrics AS (
@@ -1171,7 +1173,7 @@ app.get(
              FROM analytics_events ae
              WHERE ae.conversation_id = scoped_conversations.id
                AND ae.event_type = 'response_served'
-           ) AS resolved,
+           ) AS answered,
            EXISTS (
              SELECT 1
              FROM handover_events he
@@ -1183,6 +1185,11 @@ app.get(
              WHERE m.conversation_id = scoped_conversations.id
            ) AS message_count,
            (
+             SELECT MIN(m.created_at)
+             FROM messages m
+             WHERE m.conversation_id = scoped_conversations.id
+           ) AS first_message_at,
+           (
              SELECT MAX(m.created_at)
              FROM messages m
              WHERE m.conversation_id = scoped_conversations.id
@@ -1191,20 +1198,22 @@ app.get(
        )
        SELECT
          COUNT(*)::text AS "totalConversations",
-         COUNT(*) FILTER (WHERE resolved)::text AS "resolvedConversations",
+         -- "Answered", not "resolved": at least one non-fallback answer and no contact request. Not visitor-confirmed.
+         COUNT(*) FILTER (WHERE answered AND NOT handed_over)::text AS "answeredConversations",
          COUNT(*) FILTER (WHERE handed_over)::text AS "handoverConversations",
          ROUND(AVG(message_count)::numeric, 2)::text AS "avgMessagesPerConversation",
-         ROUND(AVG(EXTRACT(EPOCH FROM (COALESCE(last_message_at, created_at) - created_at)) / 60)::numeric, 2)::text AS "avgConversationDurationMinutes"
+         -- Duration is unknown (excluded) for conversations with a single message.
+         ROUND(AVG(CASE WHEN message_count >= 2 THEN EXTRACT(EPOCH FROM (last_message_at - first_message_at)) / 60 END)::numeric, 2)::text AS "avgConversationDurationMinutes"
        FROM conversation_metrics`,
       params
     );
 
-    const daily = await pool.query<{ date: string; messages: number; resolved: number; handovers: number }>(
+    const daily = await pool.query<{ date: string; messages: number; answers: number; handovers: number }>(
       `WITH message_days AS (
          SELECT
            DATE(ae.created_at)::text AS date,
            COUNT(*) FILTER (WHERE ae.event_type = 'message_sent')::int AS messages,
-           COUNT(*) FILTER (WHERE ae.event_type = 'response_served')::int AS resolved
+           COUNT(*) FILTER (WHERE ae.event_type = 'response_served')::int AS answers
          FROM analytics_events ae
          INNER JOIN projects p ON p.id = ae.project_id
          WHERE p.tenant_id = $1
@@ -1227,7 +1236,7 @@ app.get(
        SELECT
          COALESCE(message_days.date, handover_days.date) AS date,
          COALESCE(message_days.messages, 0)::int AS messages,
-         COALESCE(message_days.resolved, 0)::int AS resolved,
+         COALESCE(message_days.answers, 0)::int AS answers,
          COALESCE(handover_days.handovers, 0)::int AS handovers
        FROM message_days
        FULL OUTER JOIN handover_days ON handover_days.date = message_days.date
@@ -1236,13 +1245,15 @@ app.get(
     );
 
     const totalConversations = Number(rates.rows[0]?.totalConversations ?? 0);
-    const resolvedConversations = Number(rates.rows[0]?.resolvedConversations ?? 0);
+    const answeredConversations = Number(rates.rows[0]?.answeredConversations ?? 0);
     const handoverConversations = Number(rates.rows[0]?.handoverConversations ?? 0);
 
     res.json({
       period: period.label,
-      resolutionRate: totalConversations > 0
-        ? Math.round((resolvedConversations / totalConversations) * 100)
+      totalConversations,
+      answeredConversations,
+      answeredRate: totalConversations > 0
+        ? Math.round((answeredConversations / totalConversations) * 100)
         : null,
       handoverRate: totalConversations > 0
         ? Math.round((handoverConversations / totalConversations) * 100)

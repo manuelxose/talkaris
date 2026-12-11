@@ -12,7 +12,7 @@ import {
 import { CkCountDirective, CkVarsDirective } from "./dashboard-directives";
 
 type Period = "7d" | "30d" | "90d";
-type Metric = "messages" | "resolved" | "handovers";
+type Metric = "messages" | "answers" | "handovers";
 
 const PERIODS: { id: Period; label: string; days: number }[] = [
   { id: "7d", label: "7 days", days: 7 },
@@ -21,7 +21,7 @@ const PERIODS: { id: Period; label: string; days: number }[] = [
 ];
 const METRICS: { id: Metric; label: string }[] = [
   { id: "messages", label: "Messages" },
-  { id: "resolved", label: "Resolved" },
+  { id: "answers", label: "Answers" },
   { id: "handovers", label: "Handovers" },
 ];
 const DONUT_GAP = 1.4;
@@ -119,8 +119,8 @@ const DONUT_GAP = 1.4;
           </article>
 
           <article class="ck-dtile ck-dtile--2" [ckVars]="{ '--k': 1 }">
-            <h2 class="ck-dtile__label">Resolved
-              <span class="ck-info" tabindex="0" role="note" aria-label="Conversations closed by a bot without a person" title="Conversations closed by a bot without a person">
+            <h2 class="ck-dtile__label">Answers
+              <span class="ck-info" tabindex="0" role="note" aria-label="Bot answers given without falling back" title="Bot answers given without falling back">
                 <svg class="ck-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
               </span>
             </h2>
@@ -188,17 +188,17 @@ const DONUT_GAP = 1.4;
           </article>
         </section>
 
-        <!-- resolution gauge -->
-        <section class="ck-dpane ck-docean ck-dgauge" [ckVars]="{ '--l': 1 }" aria-label="Resolution score">
+        <!-- answered gauge -->
+        <section class="ck-dpane ck-docean ck-dgauge" [ckVars]="{ '--l': 1 }" aria-label="Answered by the bot">
           <header class="ck-dhead">
-            <h2 class="ck-dh2">Resolution score
-              <span class="ck-info" tabindex="0" role="note" aria-label="Share of conversations in the period that a bot solved on its own" title="Share of conversations in the period that a bot solved on its own">
+            <h2 class="ck-dh2">Answered by the bot
+              <span class="ck-info" tabindex="0" role="note" aria-label="Share of conversations with an answer without fallback and no contact request. Not confirmed by the visitor." title="Share of conversations with an answer without fallback and no contact request. Not confirmed by the visitor.">
                 <svg class="ck-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
               </span>
             </h2>
           </header>
           <div class="ck-gauge" [ckVars]="{ '--score': resolution ?? 0 }">
-            <svg viewBox="0 0 240 136" role="img" [attr.aria-label]="resolution != null ? 'Resolution score ' + resolution + ' of 100' : 'No resolution score yet'">
+            <svg viewBox="0 0 240 136" role="img" [attr.aria-label]="resolution != null ? 'Answered by the bot: ' + resolution + ' percent' : 'No answered rate yet'">
               <defs>
                 <linearGradient id="ck-gauge-g" x1="0" x2="1" y1="0" y2="0">
                   <stop offset="0" class="ck-gauge__s0" /><stop offset=".55" class="ck-gauge__s1" /><stop offset="1" class="ck-gauge__s2" />
@@ -220,7 +220,7 @@ const DONUT_GAP = 1.4;
                 <b [ckCount]="resolution" [ckDelay]="450" [ckDuration]="1700"></b>
                 @if (handover != null) { <span class="ck-chip">{{ fmtPct1(handover) }} to people</span> }
               </p>
-              <small>of 100 points</small>
+              <small>% of conversations</small>
             </div>
           </div>
           <div class="ck-dgauge__note" aria-live="polite">
@@ -284,7 +284,7 @@ const DONUT_GAP = 1.4;
                       <p class="ck-chart__tiphead">{{ dateLabel(shownDay.date) }}</p>
                       <dl>
                         <div><dt>Messages</dt><dd [ckCount]="shownDay.messages" [ckDuration]="600"></dd></div>
-                        <div><dt>Resolved</dt><dd [ckCount]="shownDay.resolved" [ckDuration]="600"></dd></div>
+                        <div><dt>Answers</dt><dd [ckCount]="shownDay.answers" [ckDuration]="600"></dd></div>
                         <div><dt>Handovers</dt><dd [ckCount]="shownDay.handovers" [ckDuration]="600"></dd></div>
                       </dl>
                     </div>
@@ -541,7 +541,7 @@ export class DashboardComponent implements OnInit {
   get liveBots(): number { return this.projects.filter((p) => (p.status ?? "active") === "active").length; }
   get conversations(): number { return this.overview?.stats?.["conversations"] ?? 0; }
   get sources(): number | null { return this.overview ? this.overview.stats?.["sources"] ?? 0 : null; }
-  get resolution(): number | null { return this.trends?.resolutionRate != null ? Math.round(this.trends.resolutionRate) : null; }
+  get resolution(): number | null { return this.trends?.answeredRate != null ? Math.round(this.trends.answeredRate) : null; }
   get handover(): number | null { return this.trends?.handoverRate ?? null; }
   get rangeLabel(): string {
     const last = this.series[this.series.length - 1];
@@ -553,9 +553,9 @@ export class DashboardComponent implements OnInit {
   }
   get scoreNote(): [string, string] {
     const r = this.resolution;
-    if (r == null && this.trendsFailed) return ["Score unavailable", "Activity data could not be loaded."];
-    if (r == null) return ["No score yet", "It appears once your bots have had conversations in the period."];
-    if (r >= 85) return ["Bots solve most questions", "Keep sources in sync to hold the score."];
+    if (r == null && this.trendsFailed) return ["Rate unavailable", "Activity data could not be loaded."];
+    if (r == null) return ["No rate yet", "It appears once your bots have had conversations in the period."];
+    if (r >= 85) return ["Bots answer most questions", "Keep sources in sync to hold the rate."];
     if (r >= 60) return ["Room to improve the answers", "Gaps in the knowledge base are the usual cause."];
     return ["Many conversations need a person", "Add or sync sources for the questions people ask."];
   }
@@ -728,7 +728,7 @@ export class DashboardComponent implements OnInit {
     this.stagger = Math.min(1, 12 / Math.max(1, s.length));
 
     const msgs = pick("messages");
-    const res = pick("resolved");
+    const res = pick("answers");
     const hand = pick("handovers");
     this.msgTotal = msgs.reduce((a, b) => a + b, 0);
     this.msgDelta = weekDelta(msgs);
