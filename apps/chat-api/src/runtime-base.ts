@@ -227,7 +227,7 @@ const blogUpsertSchema = z.object({
 });
 const userSchema = z.object({
     id: z.string().uuid().optional(),
-    email: z.string().email(),
+    email: z.string().trim().email().transform((value) => value.toLowerCase()),
     displayName: z.string().optional(),
     platformRole: z.enum(["superadmin", "member"]).default("member"),
     status: z.enum(["pending", "active", "disabled"]).default("pending"),
@@ -310,23 +310,26 @@ function getRequestIp(req) {
     }
     return req.ip || "unknown";
 }
+// Counts a hit in bucketKey; when over the limit it answers 429 and returns true.
+function rateLimited(res, bucketKey, limit, windowMs) {
+    const now = Date.now();
+    const current = rateLimitBuckets.get(bucketKey);
+    if (!current || current.resetAt <= now) {
+        rateLimitBuckets.set(bucketKey, { count: 1, resetAt: now + windowMs });
+        return false;
+    }
+    current.count += 1;
+    if (current.count > limit) {
+        res.setHeader("retry-after", Math.ceil((current.resetAt - now) / 1000));
+        res.status(429).json({ code: "RATE_LIMITED", message: "Too many requests. Try again later." });
+        return true;
+    }
+    return false;
+}
 function rateLimitByIp(name, limit, windowMs) {
     return (req, res, next) => {
-        const now = Date.now();
-        const bucketKey = `${name}:${getRequestIp(req)}`;
-        const current = rateLimitBuckets.get(bucketKey);
-        if (!current || current.resetAt <= now) {
-            rateLimitBuckets.set(bucketKey, { count: 1, resetAt: now + windowMs });
+        if (!rateLimited(res, `${name}:${getRequestIp(req)}`, limit, windowMs))
             next();
-            return;
-        }
-        current.count += 1;
-        if (current.count > limit) {
-            res.setHeader("retry-after", Math.ceil((current.resetAt - now) / 1000));
-            res.status(429).json({ code: "RATE_LIMITED", message: "Too many requests. Try again later." });
-            return;
-        }
-        next();
     };
 }
 function normalizeProject(row) {
@@ -635,6 +638,42 @@ const requireTenantRead = authorizeTenant(["admin", "editor", "viewer"]);
 const requireTenantWrite = authorizeTenant(["admin", "editor"]);
 // Team and credential management; superadmin passes every tenant guard (F06).
 const requireTenantAdmin = authorizeTenant(["admin"]);
+// M5.4: public API scopes; each one opens only the read endpoints listed in docs/talkaris-api-spec.md.
+const API_KEY_SCOPES = ["conversations:read", "leads:read", "analytics:read"] as const;
+// M5.5: a Bearer header means API-key auth only (never falls back to the session cookie); without it the session guard applies.
+function tenantReadOrApiKey(scope) {
+    return asyncHandler(async (req, res, next) => {
+        const header = req.headers.authorization;
+        if (header === undefined) {
+            requireTenantRead(req, res, next);
+            return;
+        }
+        const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+        const r = token ? await pool.query(`SELECT id, tenant_id AS "tenantId", scopes FROM api_keys
+         WHERE key_hash = $1 AND (expires_at IS NULL OR expires_at > NOW())`, [hashOpaqueToken(token)]) : { rows: [] };
+        const key = r.rows[0];
+        if (!key) {
+            res.status(401).json({ code: "INVALID_API_KEY", message: "Invalid, expired or revoked API key" });
+            return;
+        }
+        // M5.6: each key may make 120 requests a minute, whatever its IP.
+        if (rateLimited(res, `api-key:${key.id}`, 120, 60 * 1000))
+            return;
+        const tenantId = getRouteParam(req, "tenantId");
+        if (key.tenantId !== tenantId) {
+            res.status(403).json({ code: "FORBIDDEN", message: "API key belongs to another workspace" });
+            return;
+        }
+        if (!key.scopes.includes(scope)) {
+            res.status(403).json({ code: "INSUFFICIENT_SCOPE", message: `API key lacks ${scope}` });
+            return;
+        }
+        await pool.query(`UPDATE api_keys SET last_used_at = NOW() WHERE id = $1`, [key.id]);
+        req.tenant = await getTenantById(tenantId);
+        req.apiKeyId = key.id;
+        next();
+    });
+}
 async function logAnalytics(projectId, conversationId, eventType, payload) {
     // M4.6: Playground (test) conversations record no analytics, so every event-based metric ignores them.
     await pool.query(`INSERT INTO analytics_events (project_id, conversation_id, event_type, payload)
@@ -932,7 +971,7 @@ async function deliverLead(project, payload) {
 async function sendMail(to, subject, text) {
     if (!mailTransport) {
         console.warn(`[chat-api] SMTP not configured; skipped email to ${to}: ${subject}`);
-        return;
+        return false;
     }
     await mailTransport.sendMail({
         from: env.SMTP_FROM,
@@ -940,6 +979,7 @@ async function sendMail(to, subject, text) {
         subject,
         text,
     });
+    return true;
 }
 async function issuePasswordResetToken(userId) {
     const rawToken = randomBytes(24).toString("hex");
@@ -1790,7 +1830,7 @@ app.get("/v1/portal/tenants/:tenantId/documents", requireTenantRead, asyncHandle
      LIMIT $2 OFFSET ${parsed.data.offset}`, values);
     sendPage(res, result.rows);
 }));
-app.get("/v1/portal/tenants/:tenantId/leads", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/leads", tenantReadOrApiKey("leads:read"), asyncHandler(async (req, res) => {
     const parsed = listQuerySchema.safeParse(req.query);
     if (!parsed.success) {
         res.status(400).json({ code: "INVALID_QUERY", issues: parsed.error.flatten() });
@@ -1819,7 +1859,7 @@ app.get("/v1/portal/tenants/:tenantId/leads", requireTenantRead, asyncHandler(as
      LIMIT $2 OFFSET ${parsed.data.offset}`, values);
     sendPage(res, result.rows);
 }));
-app.get("/v1/portal/tenants/:tenantId/conversations", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/conversations", tenantReadOrApiKey("conversations:read"), asyncHandler(async (req, res) => {
     const parsed = listQuerySchema.safeParse(req.query);
     if (!parsed.success) {
         res.status(400).json({ code: "INVALID_QUERY", issues: parsed.error.flatten() });
@@ -1850,7 +1890,7 @@ app.get("/v1/portal/tenants/:tenantId/conversations", requireTenantRead, asyncHa
      LIMIT $2`, values);
     res.json(result.rows);
 }));
-app.get("/v1/portal/tenants/:tenantId/conversations/:conversationId/messages", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/conversations/:conversationId/messages", tenantReadOrApiKey("conversations:read"), asyncHandler(async (req, res) => {
     const ownership = await pool.query(`SELECT c.id
      FROM conversations c
      INNER JOIN projects p ON p.id = c.project_id
@@ -1866,7 +1906,7 @@ app.get("/v1/portal/tenants/:tenantId/conversations/:conversationId/messages", r
      ORDER BY created_at ASC`, [req.params.conversationId]);
     res.json(messages.rows);
 }));
-app.get("/v1/portal/tenants/:tenantId/analytics/summary", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/analytics/summary", tenantReadOrApiKey("analytics:read"), asyncHandler(async (req, res) => {
     const projectKey = String(req.query.projectKey ?? "");
     if (!projectKey) {
         res.status(400).json({ code: "INVALID_QUERY", message: "projectKey is required" });
@@ -2025,7 +2065,7 @@ app.post("/v1/admin/access-requests/:id/review", requireOpsOrSuperadmin, asyncHa
      DO UPDATE SET
        display_name = COALESCE(users.display_name, EXCLUDED.display_name),
        updated_at = NOW()
-     RETURNING id, email, display_name, platform_role, status`, [row.email, parsed.data.displayName ?? row.name]);
+     RETURNING id, email, display_name, platform_role, status`, [(await getUserByEmail(row.email))?.email ?? row.email, parsed.data.displayName ?? row.name]);
     const userId = userResult.rows[0].id;
     await pool.query(`INSERT INTO tenant_memberships (tenant_id, user_id, role)
      VALUES ($1, $2, 'admin')
@@ -2123,6 +2163,8 @@ app.post("/v1/admin/users", requireOpsOrSuperadmin, asyncHandler(async (req, res
         return;
     }
     const payload = parsed.data;
+    // M5.2: an account stored with other letter case is the same person; reuse its email so the upsert updates it.
+    payload.email = (await getUserByEmail(payload.email))?.email ?? payload.email;
     const passwordHash = payload.password ? await bcrypt.hash(payload.password, 10) : null;
     const result = await pool.query(`INSERT INTO users (id, email, display_name, platform_role, status, password_hash)
      VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6)
@@ -2295,30 +2337,220 @@ app.get("/v1/portal/tenants/:tenantId/members", requireTenantRead, asyncHandler(
      WHERE tm.tenant_id = $1 ORDER BY tm.created_at ASC`, [tenantId]);
     res.json(rows.rows);
 }));
+// M5.3: a workspace always keeps one active admin. Admin rows are locked so two admins cannot demote each other at once.
+async function changeMembership(req, res, role) {
+    const tenantId = getRouteParam(req, "tenantId"), userId = getRouteParam(req, "userId");
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const admins = (await client.query(`SELECT tm.user_id AS "userId" FROM tenant_memberships tm JOIN users u ON u.id = tm.user_id
+         WHERE tm.tenant_id = $1 AND tm.role = 'admin' AND u.status = 'active' FOR UPDATE OF tm`, [tenantId])).rows;
+        if (role !== "admin" && admins.length === 1 && admins[0].userId === userId) {
+            await client.query("ROLLBACK");
+            res.status(409).json({ code: "LAST_ADMIN", message: "A workspace needs at least one active admin" });
+            return;
+        }
+        const r = role === null
+            ? await client.query(`DELETE FROM tenant_memberships WHERE tenant_id = $1 AND user_id = $2 RETURNING user_id`, [tenantId, userId])
+            : await client.query(`UPDATE tenant_memberships SET role = $1, updated_at = NOW() WHERE tenant_id = $2 AND user_id = $3 RETURNING *`, [role, tenantId, userId]);
+        await client.query("COMMIT");
+        if (!r.rows[0])
+            res.status(404).json({ code: "NOT_FOUND" });
+        else if (role === null)
+            res.status(204).end();
+        else
+            res.json(r.rows[0]);
+    }
+    catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    }
+    finally {
+        client.release();
+    }
+}
 app.put("/v1/portal/tenants/:tenantId/members/:userId", requireTenantAdmin, asyncHandler(async (req, res) => {
-    const { tenantId, userId } = req.params;
-    const { role } = z.object({ role: z.enum(["admin", "editor", "viewer"]) }).parse(req.body);
-    const r = await pool.query(`UPDATE tenant_memberships SET role = $1 WHERE tenant_id = $2 AND user_id = $3 RETURNING *`, [role, tenantId, userId]);
-    if (!r.rows[0]) {
-        res.status(404).json({ code: "NOT_FOUND" });
+    const parsed = z.object({ role: z.enum(["admin", "editor", "viewer"]) }).safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
         return;
     }
-    res.json(r.rows[0]);
+    await changeMembership(req, res, parsed.data.role);
 }));
 app.delete("/v1/portal/tenants/:tenantId/members/:userId", requireTenantAdmin, asyncHandler(async (req, res) => {
-    const { tenantId, userId } = req.params;
-    await pool.query(`DELETE FROM tenant_memberships WHERE tenant_id = $1 AND user_id = $2`, [tenantId, userId]);
-    res.status(204).end();
+    await changeMembership(req, res, null);
+}));
+// M5.1: invitations. Only the hash of the token is stored; a new token (create again or resend) replaces the old one.
+const invitationColumns = `id, email, role, expires_at AS "expiresAt", created_at AS "createdAt"`;
+async function sendInvitationMail(tenant, invitation, token) {
+    const url = new URL("/accept-invitation", env.PORTAL_PUBLIC_URL);
+    url.searchParams.set("token", token);
+    try {
+        return await sendMail(invitation.email, `Invitación a ${tenant.name} en Talkaris`, `Te han invitado a ${tenant.name} en Talkaris con el rol ${invitation.role}. Acepta la invitación antes del ${new Date(invitation.expiresAt).toISOString().slice(0, 10)}: ${url.toString()}`);
+    }
+    catch (error) {
+        console.error("[chat-api] invitation email failed", error);
+        return false;
+    }
+}
+app.get("/v1/portal/tenants/:tenantId/invitations", requireTenantRead, asyncHandler(async (req, res) => {
+    const r = await pool.query(`SELECT ${invitationColumns} FROM invitations
+     WHERE tenant_id = $1 AND accepted_at IS NULL AND revoked_at IS NULL ORDER BY created_at DESC`, [req.params.tenantId]);
+    res.json(r.rows);
 }));
 app.post("/v1/portal/tenants/:tenantId/invitations", requireTenantAdmin, asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
-    const { email, role } = z.object({ email: z.string().email(), role: z.enum(["admin", "editor", "viewer"]).default("editor") }).parse(req.body);
+    const parsed = z.object({ email: z.string().trim().email().transform((value) => value.toLowerCase()), role: z.enum(["admin", "editor", "viewer"]).default("editor") }).safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
+        return;
+    }
+    const { email, role } = parsed.data;
+    const member = await pool.query(`SELECT 1 FROM tenant_memberships tm JOIN users u ON u.id = tm.user_id WHERE tm.tenant_id = $1 AND LOWER(u.email) = $2`, [tenantId, email]);
+    if (member.rowCount) {
+        res.status(409).json({ code: "ALREADY_MEMBER", message: "This email is already a member of the workspace" });
+        return;
+    }
     const token = randomBytes(32).toString("hex");
-    const tokenHash = createHash("sha256").update(token).digest("hex");
-    await pool.query(`INSERT INTO invitations (tenant_id, email, role, invited_by, token_hash)
+    const r = await pool.query(`INSERT INTO invitations (tenant_id, email, role, invited_by, token_hash)
      VALUES ($1, $2, $3, $4, $5)
-     ON CONFLICT ON CONSTRAINT idx_invitations_tenant_email DO UPDATE SET role = EXCLUDED.role, token_hash = EXCLUDED.token_hash, expires_at = NOW() + INTERVAL '7 days'`, [tenantId, email, role, req.user?.id ?? null, tokenHash]);
-    res.json({ message: "Invitation sent" });
+     ON CONFLICT (tenant_id, email) WHERE accepted_at IS NULL AND revoked_at IS NULL
+     DO UPDATE SET role = EXCLUDED.role, invited_by = EXCLUDED.invited_by, token_hash = EXCLUDED.token_hash, expires_at = NOW() + INTERVAL '7 days'
+     RETURNING ${invitationColumns}`, [tenantId, email, role, req.user?.id ?? null, hashOpaqueToken(token)]);
+    const invitation = r.rows[0];
+    res.json({ invitation, delivered: await sendInvitationMail(req.tenant, invitation, token) });
+}));
+app.post("/v1/portal/tenants/:tenantId/invitations/:invitationId/resend", requireTenantAdmin, asyncHandler(async (req, res) => {
+    const token = randomBytes(32).toString("hex");
+    const r = await pool.query(`UPDATE invitations SET token_hash = $3, expires_at = NOW() + INTERVAL '7 days'
+     WHERE id = $1 AND tenant_id = $2 AND accepted_at IS NULL AND revoked_at IS NULL
+     RETURNING ${invitationColumns}`, [req.params.invitationId, req.params.tenantId, hashOpaqueToken(token)]);
+    if (!r.rowCount) {
+        res.status(404).json({ code: "NOT_FOUND", message: "Invitation not found" });
+        return;
+    }
+    const invitation = r.rows[0];
+    res.json({ invitation, delivered: await sendInvitationMail(req.tenant, invitation, token) });
+}));
+app.delete("/v1/portal/tenants/:tenantId/invitations/:invitationId", requireTenantAdmin, asyncHandler(async (req, res) => {
+    const r = await pool.query(`UPDATE invitations SET revoked_at = NOW()
+     WHERE id = $1 AND tenant_id = $2 AND accepted_at IS NULL AND revoked_at IS NULL`, [req.params.invitationId, req.params.tenantId]);
+    if (!r.rowCount) {
+        res.status(404).json({ code: "NOT_FOUND", message: "Invitation not found" });
+        return;
+    }
+    res.status(204).end();
+}));
+// Public side of the invitation link: the token is the only credential, and it opens access only for the invited email.
+const invitationTokenSchema = z.object({ token: z.string().min(24).max(200), password: z.string().min(8).max(200).optional() });
+async function findInvitation(token) {
+    const r = await pool.query(`SELECT i.id, i.tenant_id AS "tenantId", t.name AS "tenantName", i.email, i.role,
+       CASE WHEN i.accepted_at IS NOT NULL THEN 'used' WHEN i.revoked_at IS NOT NULL THEN 'revoked'
+            WHEN i.expires_at <= NOW() THEN 'expired' ELSE 'pending' END AS state
+     FROM invitations i JOIN tenants t ON t.id = i.tenant_id WHERE i.token_hash = $1`, [hashOpaqueToken(token)]);
+    return r.rows[0] ?? null;
+}
+async function optionalSessionUser(req) {
+    const token = req.cookies?.[env.COOKIE_NAME];
+    if (!token)
+        return null;
+    try {
+        const user = await loadPortalUserById(verifySessionToken(token).sub);
+        return user?.status === "active" ? user : null;
+    }
+    catch {
+        return null;
+    }
+}
+function rejectInvitation(res, invitation) {
+    const state = invitation?.state ?? "unknown";
+    res.status(400).json({ code: "INVALID_INVITATION", state, message: state === "expired" ? "This invitation has expired" : state === "revoked" ? "This invitation was revoked" : state === "used" ? "This invitation was already used" : "Invitation not found" });
+}
+app.post("/v1/invitations/lookup", rateLimitByIp("invitation", 30, 15 * 60 * 1000), asyncHandler(async (req, res) => {
+    const parsed = invitationTokenSchema.safeParse(req.body);
+    const invitation = parsed.success ? await findInvitation(parsed.data.token) : null;
+    if (invitation?.state !== "pending") {
+        rejectInvitation(res, invitation);
+        return;
+    }
+    const existing = await getUserByEmail(invitation.email);
+    const sessionUser = await optionalSessionUser(req);
+    res.json({ tenantName: invitation.tenantName, email: invitation.email, role: invitation.role,
+        hasAccount: Boolean(existing && existing.status === "active"), signedInAs: sessionUser?.email ?? null });
+}));
+app.post("/v1/invitations/accept", rateLimitByIp("invitation", 30, 15 * 60 * 1000), asyncHandler(async (req, res) => {
+    const parsed = invitationTokenSchema.safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
+        return;
+    }
+    const { token, password } = parsed.data;
+    const invitation = await findInvitation(token);
+    if (invitation?.state !== "pending") {
+        rejectInvitation(res, invitation);
+        return;
+    }
+    const sessionUser = await optionalSessionUser(req);
+    const existing = await getUserByEmail(invitation.email);
+    if (sessionUser && sessionUser.email.toLowerCase() !== invitation.email.toLowerCase()) {
+        res.status(403).json({ code: "EMAIL_MISMATCH", message: `This invitation is for ${invitation.email}. Sign out and sign in with that email.` });
+        return;
+    }
+    if (!sessionUser && existing?.status === "disabled") {
+        res.status(403).json({ code: "USER_DISABLED", message: "This account is disabled" });
+        return;
+    }
+    if (!sessionUser && existing?.status === "active") {
+        res.status(401).json({ code: "LOGIN_REQUIRED", message: `Sign in as ${invitation.email} to accept` });
+        return;
+    }
+    if (!sessionUser && !password) {
+        res.status(400).json({ code: "PASSWORD_REQUIRED", message: "Choose a password to create your account" });
+        return;
+    }
+    const client = await pool.connect();
+    let userId = sessionUser?.id;
+    try {
+        await client.query("BEGIN");
+        // Conditional update: a token accepted twice at the same time gives access only once.
+        const claimed = await client.query(`UPDATE invitations SET accepted_at = NOW()
+       WHERE id = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > NOW() RETURNING id`, [invitation.id]);
+        if (!claimed.rowCount) {
+            await client.query("ROLLBACK");
+            rejectInvitation(res, await findInvitation(token));
+            return;
+        }
+        if (!userId) {
+            // New or never-activated account: following the emailed link proves the address, as with password reset.
+            const passwordHash = await bcrypt.hash(password, 10);
+            userId = (await client.query(`INSERT INTO users (email, password_hash, platform_role, status, email_verified_at)
+         VALUES ($1, $2, 'member', 'active', NOW())
+         ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash, status = 'active',
+           email_verified_at = COALESCE(users.email_verified_at, NOW()), updated_at = NOW()
+         WHERE users.status = 'pending'
+         RETURNING id`, [existing?.email ?? invitation.email, passwordHash])).rows[0]?.id;
+            if (!userId) {
+                await client.query("ROLLBACK");
+                res.status(409).json({ code: "LOGIN_REQUIRED", message: `Sign in as ${invitation.email} to accept` });
+                return;
+            }
+        }
+        // An existing membership keeps its role; only an admin changes roles.
+        await client.query(`INSERT INTO tenant_memberships (tenant_id, user_id, role) VALUES ($1, $2, $3)
+       ON CONFLICT (tenant_id, user_id) DO NOTHING`, [invitation.tenantId, userId, invitation.role]);
+        await client.query("COMMIT");
+    }
+    catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+    }
+    finally {
+        client.release();
+    }
+    const user = await loadPortalUserById(userId);
+    if (!sessionUser)
+        setSessionCookie(res, user);
+    res.json({ user, tenantId: invitation.tenantId });
 }));
 // API Keys
 app.get("/v1/portal/tenants/:tenantId/api-keys", requireTenantRead, asyncHandler(async (req, res) => {
@@ -2329,13 +2561,19 @@ app.get("/v1/portal/tenants/:tenantId/api-keys", requireTenantRead, asyncHandler
 }));
 app.post("/v1/portal/tenants/:tenantId/api-keys", requireTenantAdmin, asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
-    const { name, scopes, expiresAt } = z.object({
-        name: z.string().min(1).max(80),
-        scopes: z.array(z.string()).default([]),
-        expiresAt: z.string().datetime().optional(),
-    }).parse(req.body);
+    const parsed = z.object({
+        name: z.string().trim().min(1).max(80),
+        scopes: z.array(z.enum(API_KEY_SCOPES)).min(1),
+        expiresAt: z.string().datetime().refine((v) => Date.parse(v) > Date.now(), "must be in the future").optional(),
+    }).safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
+        return;
+    }
+    const { name, expiresAt } = parsed.data;
+    const scopes = [...new Set(parsed.data.scopes)];
     const rawKey = `tlk_${randomBytes(24).toString("hex")}`;
-    const keyHash = createHash("sha256").update(rawKey).digest("hex");
+    const keyHash = hashOpaqueToken(rawKey);
     const keyPrefix = rawKey.slice(0, 12);
     const r = await pool.query(`INSERT INTO api_keys (tenant_id, name, key_hash, key_prefix, scopes, expires_at)
      VALUES ($1, $2, $3, $4, $5, $6)
@@ -2605,7 +2843,7 @@ app.get("/v1/portal/tenants/:tenantId/conversations/:conversationId/rating", req
     res.json(r.rows[0] ?? null);
 }));
 // CSAT — Analytics
-app.get("/v1/portal/tenants/:tenantId/analytics/satisfaction", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/analytics/satisfaction", tenantReadOrApiKey("analytics:read"), asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
     const projectKey = req.query["projectKey"];
     let projectFilter = "";
@@ -2671,7 +2909,7 @@ function sendCsv(res, name, header, rows) {
     res.setHeader("Content-Disposition", `attachment; filename="${name}.csv"`);
     res.send(toCsv(header, rows));
 }
-app.get("/v1/portal/tenants/:tenantId/export/conversations", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/export/conversations", tenantReadOrApiKey("conversations:read"), asyncHandler(async (req, res) => {
     const filter = exportFilter(req, res, "c");
     if (!filter) return;
     const r = await pool.query(`SELECT c.id, p.project_key, c.created_at, c.origin, c.detected_language,
@@ -2682,7 +2920,7 @@ app.get("/v1/portal/tenants/:tenantId/export/conversations", requireTenantRead, 
     sendCsv(res, "conversations", ["id", "project_key", "created_at", "origin", "detected_language", "message_count", "last_message_at"],
         r.rows.map((row) => [row.id, row.project_key, row.created_at, row.origin, row.detected_language, row.message_count, row.last_message_at]));
 }));
-app.get("/v1/portal/tenants/:tenantId/export/leads", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/export/leads", tenantReadOrApiKey("leads:read"), asyncHandler(async (req, res) => {
     const filter = exportFilter(req, res, "le");
     if (!filter) return;
     const r = await pool.query(`SELECT le.id, p.project_key, le.created_at, le.payload, le.delivery_status, le.conversation_id
@@ -2694,7 +2932,7 @@ app.get("/v1/portal/tenants/:tenantId/export/leads", requireTenantRead, asyncHan
             return [row.id, row.project_key, row.created_at, p.name, p.email, p.phone, p.company, p.need, row.delivery_status, row.conversation_id];
         }));
 }));
-app.get("/v1/portal/tenants/:tenantId/export/analytics", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/export/analytics", tenantReadOrApiKey("analytics:read"), asyncHandler(async (req, res) => {
     const filter = exportFilter(req, res, "ae");
     if (!filter) return;
     const r = await pool.query(`SELECT ae.id, p.project_key, ae.created_at, ae.event_type, ae.conversation_id, ae.payload
@@ -2809,7 +3047,7 @@ app.put("/v1/portal/tenants/:tenantId/handovers/:handoverId/resolve", requireTen
     await transitionHandover(res, "closed", handoverId, tenantId, req.user.id, parsed.data.notes);
 }));
 // V2-D: RAG quality analytics
-app.get("/v1/portal/tenants/:tenantId/analytics/rag-quality", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/analytics/rag-quality", tenantReadOrApiKey("analytics:read"), asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
     const { projectKey, period = "30d" } = req.query;
     const days = period === "7d" ? 7 : period === "90d" ? 90 : 30;
@@ -2856,7 +3094,7 @@ app.get("/v1/portal/tenants/:tenantId/analytics/rag-quality", requireTenantRead,
     });
 }));
 // V3-C: Analytics trends (resolution rate, handover rate, daily series)
-app.get("/v1/portal/tenants/:tenantId/analytics/trends", requireTenantRead, asyncHandler(async (req, res) => {
+app.get("/v1/portal/tenants/:tenantId/analytics/trends", tenantReadOrApiKey("analytics:read"), asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
     const { projectKey, period = "30d" } = req.query;
     const days = period === "7d" ? 7 : period === "90d" ? 90 : 30;
@@ -3038,4 +3276,4 @@ if (process.env["CHAT_API_DISABLE_LISTEN"] !== "true") {
         console.log(`chat-api listening on http://localhost:${env.PORT}`);
     });
 }
-export { app, env, pool, requireTenantRead, requireTenantWrite, requireTenantAdmin, errorHandler };
+export { app, env, pool, requireTenantRead, requireTenantWrite, requireTenantAdmin, tenantReadOrApiKey, errorHandler };

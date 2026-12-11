@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -133,9 +134,7 @@ for(const [name,path,method,body,success] of [
   ['notifications','notification-prefs','PUT',{emailRecipients:['sink@example.test']},200],
 ]) await control(`F06-original-superadmin-${name}`,async()=>{
   const r=await request(tenantPath('a',path),'superadmin',method,body);
-  // Invitations still hit the separate F07 index defect (M5); authorization itself must pass.
-  if(name==='invite'&&r.status===500){assert.match(r.data.message,/idx_invitations_tenant_email/);return;}
-  assert.equal(r.status,success);
+  assert.equal(r.status,success,r.text);
 });
 // M1.2 role matrix: admin-only team/credential routes and editor-only writes.
 for(const [role,path,method,body] of [
@@ -148,8 +147,6 @@ for(const [role,path,method,body] of [
   ['viewer',`projects/${f.projectKey}/crawl`,'POST',{url:'http://127.0.0.1:45124/internal'}],
   ['outsider','api-keys','GET',undefined],
 ]) await control(`M1.2-${role}-${method}-${path.split('/').pop()}-denied`,async()=>assert.equal((await request(tenantPath('a',path),role,method,body)).status,403));
-await defect('F07-invitation-index', () => request(tenantPath('a','invitations'),'admin','POST',{email:'new-invite@example.test',role:'editor'}),
-  r => r.status === 200, r => r.status === 500 && /constraint "idx_invitations_tenant_email".*does not exist/.test(r.data.message), 'Invitation persists and is delivered to local mail receiver', 'M5');
 // M4.3: the queue reads the current schema for every status.
 await control('F10-handover-queue', async () => {
   const r=await request(tenantPath('a','handovers'),'admin'); assert.equal(r.status,200,r.text);
@@ -171,13 +168,69 @@ for (const kind of ['conversations','leads','analytics']) {
     assert.equal((await request(tenantPath('a',`export/${kind}?from=not-a-date`),'viewer')).status,400);
   });
 }
-await defect('F12-api-key-consumption', () => request(tenantPath('a','conversations'),null,'GET',null,{Authorization:'Bearer m0-key-a'}),
-  r => r.status === 200 && r.text.includes(f.conversations.a.id), r => r.status === 401 && r.data.code === 'UNAUTHENTICATED', 'A valid stored scoped key authenticates the advertised API', 'M5');
-await defect('F12-original-created-analytics-key',async()=>{
-  const created=await request(tenantPath('a','api-keys'),'admin','POST',{name:'M0 original analytics key',scopes:['analytics:read']});
-  assert.equal(created.status,201);assert.ok(created.data.key.startsWith('tlk_'));
-  return request(tenantPath('a','analytics/summary'),null,'GET',null,{Authorization:`Bearer ${created.data.key}`});
-},r=>r.status===200,r=>r.status===401&&r.data.code==='UNAUTHENTICATED','Created analytics:read key authenticates tenant analytics endpoint','M5');
+// M5.5: F12 fixed; a stored key opens only its workspace and scopes, and a Bearer header never falls back to the session.
+await control('F12-api-key-consumption', async () => {
+  const key={Authorization:'Bearer m0-key-a'};
+  const r=await request(tenantPath('a','conversations'),null,'GET',null,key); assert.equal(r.status,200,r.text);
+  assert.ok(r.text.includes(f.conversations.a.id),r.text); assert.ok(!r.text.includes(f.conversations.b.id));
+  for (const path of [`conversations/${f.conversations.a.id}/messages`,'export/conversations']) assert.equal((await request(tenantPath('a',path),null,'GET',null,key)).status,200,path);
+  const other=await request(tenantPath('b','conversations'),null,'GET',null,key); assert.equal(other.status,403); assert.ok(!other.text.includes(f.conversations.b.id));
+  const scope=await request(tenantPath('a','leads'),null,'GET',null,key); assert.equal(scope.status,403); assert.equal(scope.data.code,'INSUFFICIENT_SCOPE');
+  assert.equal((await request(tenantPath('a','projects'),null,'GET',null,key)).status,401,'keys only open the documented endpoints');
+  for (const header of ['Bearer tlk_m0_wrong','Bearer ','Basic bTA6bTA=']) {
+    const bad=await request(tenantPath('a','conversations'),'admin','GET',null,{Authorization:header}); assert.equal(bad.status,401,header); assert.equal(bad.data.code,'INVALID_API_KEY');
+  }
+  assert.equal((await request(tenantPath('a','conversations'),'admin')).status,200,'session alone still works');
+});
+await control('F12-original-created-analytics-key',async()=>{
+  const created=await request(tenantPath('a','api-keys'),'admin','POST',{name:'M0 original analytics key',scopes:['analytics:read','analytics:read']});
+  assert.equal(created.status,201,created.text); assert.ok(created.data.key.startsWith('tlk_')); assert.deepEqual(created.data.scopes,['analytics:read']);
+  const key={Authorization:`Bearer ${created.data.key}`};
+  try {
+    for (const path of [`analytics/summary?projectKey=${f.projects.a.projectKey}`,'analytics/trends','analytics/satisfaction','analytics/rag-quality','export/analytics']) {
+      const r=await request(tenantPath('a',path),null,'GET',null,key); assert.equal(r.status,200,`${path}: ${r.text}`);
+    }
+    assert.equal((await request(tenantPath('a','conversations'),null,'GET',null,key)).data.code,'INSUFFICIENT_SCOPE');
+    const list=await request(tenantPath('a','api-keys'),'admin'); assert.ok(list.data.find(k=>k.id===created.data.id)?.lastUsedAt,list.text);
+    assert.ok(!list.text.includes(created.data.key),'secret shown only once');
+  } finally { assert.equal((await request(tenantPath('a',`api-keys/${created.data.id}`),'admin','DELETE')).status,204); }
+  const revoked=await request(tenantPath('a',`analytics/summary?projectKey=${f.projects.a.projectKey}`),null,'GET',null,key);
+  assert.equal(revoked.status,401); assert.equal(revoked.data.code,'INVALID_API_KEY');
+});
+// M5.6: every curl in docs/talkaris-api-examples.md runs here with its documented status and code; the 200s cover all key endpoints.
+await control('M5.6-api-examples', async () => {
+  const doc=await readFile(new URL('../../docs/talkaris-api-examples.md',import.meta.url),'utf8');
+  const keys=[];
+  const createKey=async(name,scopes)=>{const r=await request(tenantPath('a','api-keys'),'admin','POST',{name,scopes});assert.equal(r.status,201,r.text);keys.push(r.data.id);return r.data.key;};
+  try {
+    const vars={TALKARIS_KEY:await createKey('M0 examples key',['conversations:read','leads:read','analytics:read']),CONVERSATIONS_ONLY_KEY:await createKey('M0 examples conversations key',['conversations:read']),
+      TALKARIS_WORKSPACE:f.tenants.a.id,OTHER_WORKSPACE:f.tenants.b.id,TALKARIS_BOT:f.projects.a.projectKey,CONVERSATION_ID:f.conversations.a.id};
+    const fill=(text)=>text.replace(/\$([A-Z_]+)/g,(_,name)=>{assert.ok(name in vars,`undocumented variable ${name}`);return vars[name];});
+    const lines=doc.split('\n'), examples=[];
+    lines.forEach((line,i)=>{
+      const m=line.match(/^curl .*-H "Authorization: ([^"]+)".*"\$TALKARIS_API([^"]+)"/); if(!m) return;
+      const want=lines[i+1]?.match(/^# → (\d{3})(?: ([A-Z_]+))?/); assert.ok(want,`no expected status after: ${line}`);
+      examples.push({raw:m[2],auth:fill(m[1]),path:fill(m[2]),status:Number(want[1]),code:want[2]});
+    });
+    assert.ok(examples.length>=18,`only ${examples.length} examples parsed`);
+    for (const e of examples) {
+      const r=await request(e.path,null,'GET',null,{Authorization:e.auth});
+      assert.equal(r.status,e.status,`${e.raw}: ${r.text.slice(0,200)}`); if (e.code) assert.equal(r.data.code,e.code,e.raw);
+    }
+    const covered=new Set(examples.filter(e=>e.status===200).map(e=>e.raw.split('?')[0].replace('/v1/portal/tenants/$TALKARIS_WORKSPACE','').replace('$CONVERSATION_ID',':conversationId')));
+    assert.deepEqual([...covered].sort(),['/analytics/rag-quality','/analytics/satisfaction','/analytics/summary','/analytics/trends','/conversations','/conversations/:conversationId/messages','/export/analytics','/export/conversations','/export/leads','/leads']);
+    // Documented rate: 120 requests a minute per key, then 429 with Retry-After.
+    const burst={Authorization:`Bearer ${await createKey('M0 rate key',['leads:read'])}`};
+    for (let n=1;n<=120;n++) assert.equal((await request(tenantPath('a','leads?limit=1'),null,'GET',null,burst)).status,200,`request ${n}`);
+    const limited=await fetch(api+tenantPath('a','leads?limit=1'),{headers:burst}); assert.equal(limited.status,429); assert.equal((await limited.json()).code,'RATE_LIMITED');
+    assert.ok(Number(limited.headers.get('retry-after'))>0);
+  } finally { for (const id of keys) await request(tenantPath('a',`api-keys/${id}`),'admin','DELETE'); }
+});
+await control('M5.4-api-key-create-validation',async()=>{
+  for (const body of [{name:'M0 bad key',scopes:[]},{name:'M0 bad key'},{name:'M0 bad key',scopes:['knowledge:write']},{name:'M0 bad key',scopes:['widget:read']},{name:'  ',scopes:['leads:read']},{name:'M0 bad key',scopes:['leads:read'],expiresAt:'2000-01-01T00:00:00Z'}]) {
+    const r=await request(tenantPath('a','api-keys'),'admin','POST',body); assert.equal(r.status,400,JSON.stringify(body)); assert.equal(r.data.code,'INVALID_INPUT');
+  }
+});
 // M4.6: the test-chat endpoint was retired in favour of the widget runtime.
 await control('F16-test-chat-retired', async () => assert.equal((await request(tenantPath('a',`projects/${f.projects.a.projectKey}/test-chat`),'admin','POST',{message:'M0 synthetic knowledge'})).status,404));
 
@@ -513,6 +566,142 @@ try {
       await db.query('UPDATE projects SET lead_sink=$2 WHERE id=$1',[pa,sink]);
       await db.query("DELETE FROM analytics_events WHERE event_type='lead_submitted' AND payload->>'leadEventId' IN (SELECT id::text FROM lead_events WHERE payload->>'email' LIKE 'm45-%')");
       await db.query("DELETE FROM lead_events WHERE payload->>'email' LIKE 'm45-%'");
+    }
+  });
+  // M4.8: analytics against a known set; "answered" (not resolved), zero vs unknown, test and empty chats excluded.
+  await control('M4.8-analytics-known-fixtures', async () => {
+    const key='m0-m48-analytics', q=(path)=>request(tenantPath('a',`analytics/${path}?projectKey=${key}&period=30d`),'viewer');
+    try {
+      assert.equal((await request(tenantPath('a','projects'),'editor','POST',{projectKey:key,name:'M0 analytics',siteKey:'m0-m48-site-key'})).status,201);
+      let t=await q('trends'); assert.equal(t.status,200,t.text);
+      assert.deepEqual([t.data.totalConversations,t.data.answeredRate,t.data.handoverRate,t.data.avgMessagesPerConversation,t.data.avgConversationDurationMinutes],[0,null,null,null,null]);
+      let g=await q('rag-quality'); assert.equal(g.status,200,g.text); assert.deepEqual([g.data.totalMessages,g.data.fallbackRate,g.data.coverageScore],[0,null,null]);
+      const p=(await db.query('SELECT id,site_key FROM projects WHERE project_key=$1',[key])).rows[0];
+      const conv=async(test=false)=>(await db.query("INSERT INTO conversations(project_id,site_key,origin,is_test,created_at) VALUES($1,$2,'http://localhost:45103',$3,NOW()-INTERVAL '2 hours') RETURNING id",[p.id,p.site_key,test])).rows[0].id;
+      const msg=(c,role,min)=>db.query("INSERT INTO messages(conversation_id,project_id,role,body,created_at) VALUES($1,$2,$3,'M0',NOW()-INTERVAL '1 hour'+make_interval(mins=>$4::int))",[c,p.id,role,min]);
+      const ev=(c,type)=>db.query(`INSERT INTO analytics_events(project_id,conversation_id,event_type,payload) VALUES($1,$2,$3,'{"confidence":0.9}')`,[p.id,c,type]);
+      const c1=await conv(); await msg(c1,'user',0); await msg(c1,'assistant',2); await ev(c1,'message_sent'); await ev(c1,'response_served');
+      const c2=await conv(); await msg(c2,'user',0); await msg(c2,'assistant',1); await ev(c2,'message_sent'); await ev(c2,'fallback');
+      const c3=await conv(); await msg(c3,'user',0); await ev(c3,'message_sent'); await ev(c3,'response_served');
+      await db.query('INSERT INTO handover_events(conversation_id,project_id,reason) VALUES($1,$2,$3)',[c3,p.id,'M0 M4.8']);
+      await conv();
+      const c5=await conv(true); await msg(c5,'user',0); await msg(c5,'assistant',30);
+      t=await q('trends'); assert.equal(t.status,200,t.text);
+      assert.deepEqual([t.data.totalConversations,t.data.answeredConversations,t.data.answeredRate,t.data.handoverRate,t.data.avgMessagesPerConversation,t.data.avgConversationDurationMinutes],[3,1,33,33,1.67,1.5]);
+      const totals=t.data.dailySeries.reduce((a,d)=>({messages:a.messages+d.messages,answers:a.answers+d.answers,handovers:a.handovers+d.handovers}),{messages:0,answers:0,handovers:0});
+      assert.deepEqual(totals,{messages:3,answers:2,handovers:1});
+      g=await q('rag-quality'); assert.deepEqual([g.data.totalMessages,g.data.fallbackRate,g.data.coverageScore],[3,33.3,67]);
+    } finally {
+      await db.query('DELETE FROM projects WHERE project_key=$1',[key]);
+    }
+  });
+  // M5.1 (F07): create/resend/revoke, mail to the local Mailpit, accept from a new session; expired, revoked, reused or other-email tokens open nothing.
+  await control('F07-invitation-lifecycle', async () => {
+    const emails=['m0-new-invite@example.test','m0-revoked-invite@example.test','m0-expired-invite@example.test'], password='M0-invited-password!';
+    const mailToken=async(email,previous)=>{
+      const deadline=performance.now()+5000;
+      while(performance.now()<deadline) {
+        const message=(await (await fetch('http://127.0.0.1:45126/api/v1/messages')).json()).messages.find(m=>m.To.some(t=>t.Address===email));
+        const token=message&&(await (await fetch(`http://127.0.0.1:45126/api/v1/message/${message.ID}`)).json()).Text.match(/accept-invitation\?token=([0-9a-f]{64})/)?.[1];
+        if(token&&token!==previous) return token;
+        await delay(50);
+      }
+      throw new Error(`No invitation email for ${email} in local Mailpit`);
+    };
+    const pub=(path,body,cookie)=>request(path,null,'POST',body,cookie?{Cookie:cookie}:{});
+    const invite=async(email,role='viewer')=>{const r=await request(tenantPath('a','invitations'),'admin','POST',{email,role});assert.equal(r.status,200,r.text);assert.equal(r.data.delivered,true);return r.data.invitation;};
+    try {
+      const created=await invite(' M0-New-Invite@Example.test ','editor'); assert.equal(created.email,emails[0]);
+      const first=await mailToken(emails[0]);
+      let r=await request(tenantPath('a',`invitations/${created.id}/resend`),'admin','POST',{}); assert.equal(r.status,200,r.text);
+      const token=await mailToken(emails[0],first);
+      assert.equal((await pub('/v1/invitations/lookup',{token:first})).status,400,'resend must invalidate the old token');
+      assert.equal((await invite(emails[0],'editor')).id,created.id,'one open invitation per email');
+      const token2=await mailToken(emails[0],token); // inviting again also replaces the token
+      const listed=await request(tenantPath('a','invitations'),'viewer'); assert.equal(listed.status,200); assert.equal(listed.data.filter(i=>i.email===emails[0]).length,1);
+      assert.equal((await request(tenantPath('a','invitations'),'admin','POST',{email:f.users.editor.email.toUpperCase(),role:'viewer'})).status,409);
+      assert.equal((await request(tenantPath('a',`invitations/${created.id}/resend`),'outsider','POST',{})).status,403);
+      r=await pub('/v1/invitations/accept',{token:token2},cookies.viewer); assert.equal(r.status,403,r.text); assert.equal(r.data.code,'EMAIL_MISMATCH');
+      r=await pub('/v1/invitations/accept',{token:token2}); assert.equal(r.status,400,r.text); assert.equal(r.data.code,'PASSWORD_REQUIRED');
+      r=await pub('/v1/invitations/lookup',{token:token2}); assert.equal(r.status,200,r.text);
+      assert.deepEqual([r.data.email,r.data.role,r.data.hasAccount,r.data.signedInAs],[emails[0],'editor',false,null]);
+      r=await pub('/v1/invitations/accept',{token:token2,password}); assert.equal(r.status,200,r.text); assert.equal(r.data.tenantId,f.tenants.a.id);
+      const session=r.cookie.split(';')[0];
+      assert.equal((await request(tenantPath('a','projects'),null,'GET',undefined,{Cookie:session})).status,200);
+      assert.equal((await request(tenantPath('b','projects'),null,'GET',undefined,{Cookie:session})).status,403);
+      assert.equal((await db.query('SELECT tm.role FROM tenant_memberships tm JOIN users u ON u.id=tm.user_id WHERE tm.tenant_id=$1 AND u.email=$2',[f.tenants.a.id,emails[0]])).rows[0]?.role,'editor');
+      r=await pub('/v1/invitations/accept',{token:token2,password}); assert.equal(r.status,400); assert.equal(r.data.state,'used');
+      const revoked=await invite(emails[1]); const revokedToken=await mailToken(emails[1]);
+      assert.equal((await request(tenantPath('a',`invitations/${revoked.id}`),'admin','DELETE')).status,204);
+      r=await pub('/v1/invitations/accept',{token:revokedToken,password}); assert.equal(r.status,400); assert.equal(r.data.state,'revoked');
+      const expired=await invite(emails[2]); const expiredToken=await mailToken(emails[2]);
+      await db.query("UPDATE invitations SET expires_at=NOW()-INTERVAL '1 minute' WHERE id=$1",[expired.id]);
+      r=await pub('/v1/invitations/accept',{token:expiredToken,password}); assert.equal(r.status,400); assert.equal(r.data.state,'expired');
+      assert.equal((await db.query('SELECT count(*)::int AS n FROM users WHERE email=ANY($1)',[emails.slice(1)])).rows[0].n,0);
+      // Existing account: must sign in as the invited email; then the invitation adds the workspace without touching other memberships.
+      await invite(f.users.outsider.email); const outsiderToken=await mailToken(f.users.outsider.email);
+      r=await pub('/v1/invitations/accept',{token:outsiderToken,password}); assert.equal(r.status,401,r.text); assert.equal(r.data.code,'LOGIN_REQUIRED');
+      r=await pub('/v1/invitations/accept',{token:outsiderToken},cookies.outsider); assert.equal(r.status,200,r.text);
+      assert.equal((await request(tenantPath('a','projects'),'outsider')).status,200);
+      assert.equal((await request(tenantPath('b','api-keys'),'outsider')).status,200,'existing admin role elsewhere kept');
+    } finally {
+      await db.query('DELETE FROM tenant_memberships WHERE tenant_id=$1 AND user_id=$2',[f.tenants.a.id,f.users.outsider.id]);
+      await db.query('DELETE FROM users WHERE email=ANY($1)',[emails]);
+      await db.query('DELETE FROM invitations WHERE email=ANY($1)',[[...emails,f.users.outsider.email,'super-invite@example.test']]);
+    }
+  });
+  // M5.5: an expired key stops working without being deleted.
+  await control('M5.5-api-key-expired', async () => {
+    const created=await request(tenantPath('a','api-keys'),'admin','POST',{name:'M0 expiring key',scopes:['leads:read'],expiresAt:new Date(Date.now()+3600e3).toISOString()});
+    assert.equal(created.status,201,created.text);
+    try {
+      const key={Authorization:`Bearer ${created.data.key}`};
+      assert.equal((await request(tenantPath('a','leads'),null,'GET',null,key)).status,200);
+      assert.equal((await request(tenantPath('a','export/leads'),null,'GET',null,key)).status,200);
+      await db.query("UPDATE api_keys SET expires_at=NOW()-INTERVAL '1 minute' WHERE id=$1",[created.data.id]);
+      const r=await request(tenantPath('a','leads'),null,'GET',null,key); assert.equal(r.status,401); assert.equal(r.data.code,'INVALID_API_KEY');
+    } finally { await db.query('DELETE FROM api_keys WHERE id=$1',[created.data.id]); }
+  });
+  // M5.2: one account per person whatever the letter case of the email, roles kept; disabled accounts stay out.
+  await control('M5.2-identity-email-case', async () => {
+    const r=await request('/v1/auth/login',null,'POST',{email:'  M0-Editor@Example.TEST ',password:f.users.editor.password}); assert.equal(r.status,200,r.text); assert.equal(r.data.id,f.users.editor.id);
+    const users=async()=>(await db.query('SELECT count(*)::int AS n FROM users')).rows[0].n, before=await users();
+    const same=await request('/v1/admin/users','superadmin','POST',{email:' M0-Viewer@Example.TEST',displayName:'M0 viewer',platformRole:'member',status:'active'});
+    assert.equal(same.status,201,same.text); assert.equal(same.data.id,f.users.viewer.id); assert.equal(await users(),before);
+    assert.deepEqual(same.data.memberships.map(m=>[m.tenantId,m.role]),[[f.tenants.a.id,'viewer']]);
+    const legacy=(await db.query(`INSERT INTO users(email,display_name,status) VALUES('M0-Legacy@Example.test','M0 legacy','active') RETURNING id`)).rows[0].id;
+    try {
+      const l=await request('/v1/admin/users','superadmin','POST',{email:'m0-legacy@example.test',displayName:'M0 legacy',status:'active'});
+      assert.equal(l.status,201,l.text); assert.equal(l.data.id,legacy,'stored mixed-case account reused'); assert.equal(await users(),before+1);
+    } finally { await db.query('DELETE FROM users WHERE id=$1',[legacy]); }
+  });
+  await control('M5.2-disabled-user-invitation', async () => {
+    const token='m0-disabled-invitation-token-0001';
+    const inv=(await db.query(`INSERT INTO invitations(tenant_id,email,role,token_hash) VALUES($1,$2,'viewer',$3) RETURNING id`,[f.tenants.b.id,f.users.disabled.email.toUpperCase(),createHash('sha256').update(token).digest('hex')])).rows[0].id;
+    try {
+      const r=await request('/v1/invitations/accept',null,'POST',{token,password:'M0-other-password!'}); assert.equal(r.status,403,r.text); assert.equal(r.data.code,'USER_DISABLED');
+      assert.equal((await db.query('SELECT count(*)::int AS n FROM tenant_memberships WHERE tenant_id=$1 AND user_id=$2',[f.tenants.b.id,f.users.disabled.id])).rows[0].n,0);
+      assert.equal((await db.query('SELECT accepted_at FROM invitations WHERE id=$1',[inv])).rows[0].accepted_at,null);
+    } finally { await db.query('DELETE FROM invitations WHERE id=$1',[inv]); }
+  });
+  // M5.3: a workspace keeps one active admin, also under concurrent demotions; malformed roles are 400.
+  await control('M5.3-last-admin-protected', async () => {
+    const member=(id)=>tenantPath('a',`members/${id}`);
+    const activeAdmins=async()=>(await db.query(`SELECT count(*)::int AS n FROM tenant_memberships tm JOIN users u ON u.id=tm.user_id WHERE tm.tenant_id=$1 AND tm.role='admin' AND u.status='active'`,[f.tenants.a.id])).rows[0].n;
+    try {
+      let r=await request(member(f.users.admin.id),'admin','PUT',{role:'viewer'}); assert.equal(r.status,409,r.text); assert.equal(r.data.code,'LAST_ADMIN');
+      assert.equal((await request(member(f.users.admin.id),'admin','DELETE')).data.code,'LAST_ADMIN');
+      assert.equal((await request(tenantPath('b',`members/${f.users.outsider.id}`),'outsider','DELETE')).status,409);
+      assert.equal((await request(member(f.users.admin.id),'superadmin','PUT',{role:'editor'})).status,409,'superadmin too');
+      await db.query(`UPDATE tenant_memberships SET role='admin' WHERE tenant_id=$1 AND user_id=$2`,[f.tenants.a.id,f.users.disabled.id]);
+      assert.equal((await request(member(f.users.admin.id),'admin','PUT',{role:'viewer'})).status,409,'a disabled admin does not count');
+      assert.equal((await request(member(f.users.admin.id),'admin','PUT',{role:'owner'})).status,400);
+      assert.equal((await request(member(f.users.outsider.id),'admin','DELETE')).status,404);
+      assert.equal((await request(member(f.users.editor.id),'admin','PUT',{role:'admin'})).status,200);
+      const both=await Promise.all([request(member(f.users.admin.id),'admin','PUT',{role:'editor'}),request(member(f.users.editor.id),'editor','PUT',{role:'editor'})]);
+      assert.equal(both.filter(x=>x.status===200).length,1,both.map(x=>x.text).join(' | ')); assert.equal(await activeAdmins(),1);
+    } finally {
+      for (const role of ['admin','editor','disabled']) await db.query('UPDATE tenant_memberships SET role=$1 WHERE tenant_id=$2 AND user_id=$3',[role==='disabled'?'viewer':role,f.tenants.a.id,f.users[role].id]);
     }
   });
 } finally { await db.end(); }

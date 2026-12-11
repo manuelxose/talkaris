@@ -12,6 +12,9 @@ const ADMIN_ONLY = [
   "PUT /notification-prefs",
 ];
 
+// M5.4: API keys open exactly the read endpoints documented in docs/talkaris-api-spec.md.
+const API_KEY_GUARD = /^tenantReadOrApiKey\("(conversations|leads|analytics):read"\)$/;
+
 function tenantRoutes(): Map<string, string> {
   const routes = new Map<string, string>();
   for (const file of ["runtime-base.ts", "main.ts"]) {
@@ -28,9 +31,25 @@ test("every tenant route declares a role guard and writes are never read-only", 
   const routes = tenantRoutes();
   assert.ok(routes.size > 50, `expected the full tenant API, found ${routes.size} routes`);
   for (const [route, guard] of routes) {
+    if (API_KEY_GUARD.test(guard)) {
+      assert.ok(route.startsWith("GET "), `${route} accepts API keys on a write`);
+      continue;
+    }
     assert.ok(GUARDS.has(guard), `${route} has no tenant role guard (${guard})`);
     if (!route.startsWith("GET ")) assert.notEqual(guard, "requireTenantRead", `${route} writes with the read guard`);
   }
+});
+
+test("API keys open only the documented read endpoints", () => {
+  const keyRoutes = [...tenantRoutes()].filter(([, guard]) => API_KEY_GUARD.test(guard))
+    .map(([route, guard]) => `${route.replace(/ \(.*\)$/, "")} ${guard.slice(20, -2)}`);
+  assert.deepEqual([...new Set(keyRoutes)].sort(), [
+    "GET /analytics/rag-quality analytics:read", "GET /analytics/satisfaction analytics:read",
+    "GET /analytics/summary analytics:read", "GET /analytics/trends analytics:read",
+    "GET /conversations conversations:read", "GET /conversations/:conversationId/messages conversations:read",
+    "GET /export/analytics analytics:read", "GET /export/conversations conversations:read",
+    "GET /export/leads leads:read", "GET /leads leads:read",
+  ]);
 });
 
 test("team and credential management is admin-only", () => {
