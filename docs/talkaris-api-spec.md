@@ -263,7 +263,7 @@ Use: send `Authorization: Bearer tlk_...`. A key works only on its own workspace
 | `leads:read` | `GET leads`, `GET export/leads` |
 | `analytics:read` | `GET analytics/summary`, `analytics/satisfaction`, `analytics/rag-quality`, `analytics/trends`, `GET export/analytics` |
 
-Responses are the same as for a signed-in member. Errors: unknown, revoked or expired key, or a non-Bearer `Authorization` header → `401 INVALID_API_KEY`; key of another workspace → `403 FORBIDDEN`; scope missing → `403 INSUFFICIENT_SCOPE`. When an `Authorization` header is present the session cookie is ignored, so a bad key is never rescued by a session. Any other endpoint ignores the header and still needs a session (`401 UNAUTHENTICATED`). Knowledge operations are not exposed through keys yet.
+Responses are the same as for a signed-in member. Errors: unknown, revoked or expired key, or a non-Bearer `Authorization` header → `401 INVALID_API_KEY`; key of another workspace → `403 FORBIDDEN`; scope missing → `403 INSUFFICIENT_SCOPE`. When an `Authorization` header is present the session cookie is ignored, so a bad key is never rescued by a session. Any other endpoint ignores the header and still needs a session (`401 UNAUTHENTICATED`). Knowledge operations are not exposed through keys yet. Each key may make 120 requests a minute (`429 RATE_LIMITED` with `Retry-After`). Runnable examples, errors and limits: [talkaris-api-examples.md](talkaris-api-examples.md).
 
 ## Canonical embed contract
 

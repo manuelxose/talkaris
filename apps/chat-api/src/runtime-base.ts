@@ -310,23 +310,26 @@ function getRequestIp(req) {
     }
     return req.ip || "unknown";
 }
+// Counts a hit in bucketKey; when over the limit it answers 429 and returns true.
+function rateLimited(res, bucketKey, limit, windowMs) {
+    const now = Date.now();
+    const current = rateLimitBuckets.get(bucketKey);
+    if (!current || current.resetAt <= now) {
+        rateLimitBuckets.set(bucketKey, { count: 1, resetAt: now + windowMs });
+        return false;
+    }
+    current.count += 1;
+    if (current.count > limit) {
+        res.setHeader("retry-after", Math.ceil((current.resetAt - now) / 1000));
+        res.status(429).json({ code: "RATE_LIMITED", message: "Too many requests. Try again later." });
+        return true;
+    }
+    return false;
+}
 function rateLimitByIp(name, limit, windowMs) {
     return (req, res, next) => {
-        const now = Date.now();
-        const bucketKey = `${name}:${getRequestIp(req)}`;
-        const current = rateLimitBuckets.get(bucketKey);
-        if (!current || current.resetAt <= now) {
-            rateLimitBuckets.set(bucketKey, { count: 1, resetAt: now + windowMs });
+        if (!rateLimited(res, `${name}:${getRequestIp(req)}`, limit, windowMs))
             next();
-            return;
-        }
-        current.count += 1;
-        if (current.count > limit) {
-            res.setHeader("retry-after", Math.ceil((current.resetAt - now) / 1000));
-            res.status(429).json({ code: "RATE_LIMITED", message: "Too many requests. Try again later." });
-            return;
-        }
-        next();
     };
 }
 function normalizeProject(row) {
@@ -653,6 +656,9 @@ function tenantReadOrApiKey(scope) {
             res.status(401).json({ code: "INVALID_API_KEY", message: "Invalid, expired or revoked API key" });
             return;
         }
+        // M5.6: each key may make 120 requests a minute, whatever its IP.
+        if (rateLimited(res, `api-key:${key.id}`, 120, 60 * 1000))
+            return;
         const tenantId = getRouteParam(req, "tenantId");
         if (key.tenantId !== tenantId) {
             res.status(403).json({ code: "FORBIDDEN", message: "API key belongs to another workspace" });

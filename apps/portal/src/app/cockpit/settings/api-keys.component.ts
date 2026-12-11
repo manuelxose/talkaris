@@ -24,7 +24,7 @@ import { ApiKey } from "../../core/models";
       <div class="ck-page-header">
         <div>
           <h1 class="ck-page-header__title">API Keys</h1>
-          <p class="ck-page-header__sub">Authenticate programmatic access to the Talkaris API</p>
+          <p class="ck-page-header__sub">Authenticate programmatic access to the Talkaris API. Workspace ID: <code class="ck-auto-171">{{ store.activeTenantId() }}</code></p>
         </div>
         <button class="ck-btn ck-btn--primary ck-btn--sm" (click)="createOpen = !createOpen">+ New Key</button>
       </div>
@@ -36,6 +36,10 @@ import { ApiKey } from "../../core/models";
             <code class="ck-auto-178">{{ newKey }}</code>
             <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="copyKey()">{{ copied ? 'Copied' : 'Copy' }}</button>
           </div>
+          @if (exampleCall) {
+            <p class="ck-auto-166">Try it:</p>
+            <code class="ck-auto-178">{{ exampleCall }}</code>
+          }
         </div>
       }
 
@@ -113,6 +117,7 @@ export class ApiKeysComponent implements OnInit {
   createOpen = false;
   creating = false;
   newKey: string | null = null;
+  exampleCall = "";
   copied = false;
   form = { name: "", scopes: [] as string[] };
   // M5.4: the scopes the API accepts (docs/talkaris-api-spec.md); a key needs at least one.
@@ -156,6 +161,7 @@ export class ApiKeysComponent implements OnInit {
     try {
       const created = await this.api.createApiKey(id, { name: this.form.name, scopes: this.form.scopes });
       this.newKey = created.key;
+      this.exampleCall = this.example(id, created.key, created.scopes);
       this.keys.unshift(created);
       this.createOpen = false;
       this.form = { name: "", scopes: [] };
@@ -171,6 +177,12 @@ export class ApiKeysComponent implements OnInit {
     if (!id || !confirm(`Revoke "${k.name}"?`)) return;
     await this.api.deleteApiKey(id, k.id);
     this.keys = this.keys.filter((x) => x.id !== k.id);
+  }
+
+  // M5.6: one ready-to-run call for the new key (more in docs/talkaris-api-examples.md).
+  private example(tenantId: string, key: string, scopes: string[]): string {
+    const path = scopes.includes("conversations:read") ? "conversations?limit=5" : scopes.includes("leads:read") ? "leads?limit=5" : "analytics/trends?period=7d";
+    return `curl -s -H "Authorization: Bearer ${key}" "${location.origin}/api/v1/portal/tenants/${tenantId}/${path}"`;
   }
 
   copyKey(): void {

@@ -197,6 +197,35 @@ await control('F12-original-created-analytics-key',async()=>{
   const revoked=await request(tenantPath('a',`analytics/summary?projectKey=${f.projects.a.projectKey}`),null,'GET',null,key);
   assert.equal(revoked.status,401); assert.equal(revoked.data.code,'INVALID_API_KEY');
 });
+// M5.6: every curl in docs/talkaris-api-examples.md runs here with its documented status and code; the 200s cover all key endpoints.
+await control('M5.6-api-examples', async () => {
+  const doc=await readFile(new URL('../../docs/talkaris-api-examples.md',import.meta.url),'utf8');
+  const keys=[];
+  const createKey=async(name,scopes)=>{const r=await request(tenantPath('a','api-keys'),'admin','POST',{name,scopes});assert.equal(r.status,201,r.text);keys.push(r.data.id);return r.data.key;};
+  try {
+    const vars={TALKARIS_KEY:await createKey('M0 examples key',['conversations:read','leads:read','analytics:read']),CONVERSATIONS_ONLY_KEY:await createKey('M0 examples conversations key',['conversations:read']),
+      TALKARIS_WORKSPACE:f.tenants.a.id,OTHER_WORKSPACE:f.tenants.b.id,TALKARIS_BOT:f.projects.a.projectKey,CONVERSATION_ID:f.conversations.a.id};
+    const fill=(text)=>text.replace(/\$([A-Z_]+)/g,(_,name)=>{assert.ok(name in vars,`undocumented variable ${name}`);return vars[name];});
+    const lines=doc.split('\n'), examples=[];
+    lines.forEach((line,i)=>{
+      const m=line.match(/^curl .*-H "Authorization: ([^"]+)".*"\$TALKARIS_API([^"]+)"/); if(!m) return;
+      const want=lines[i+1]?.match(/^# → (\d{3})(?: ([A-Z_]+))?/); assert.ok(want,`no expected status after: ${line}`);
+      examples.push({raw:m[2],auth:fill(m[1]),path:fill(m[2]),status:Number(want[1]),code:want[2]});
+    });
+    assert.ok(examples.length>=18,`only ${examples.length} examples parsed`);
+    for (const e of examples) {
+      const r=await request(e.path,null,'GET',null,{Authorization:e.auth});
+      assert.equal(r.status,e.status,`${e.raw}: ${r.text.slice(0,200)}`); if (e.code) assert.equal(r.data.code,e.code,e.raw);
+    }
+    const covered=new Set(examples.filter(e=>e.status===200).map(e=>e.raw.split('?')[0].replace('/v1/portal/tenants/$TALKARIS_WORKSPACE','').replace('$CONVERSATION_ID',':conversationId')));
+    assert.deepEqual([...covered].sort(),['/analytics/rag-quality','/analytics/satisfaction','/analytics/summary','/analytics/trends','/conversations','/conversations/:conversationId/messages','/export/analytics','/export/conversations','/export/leads','/leads']);
+    // Documented rate: 120 requests a minute per key, then 429 with Retry-After.
+    const burst={Authorization:`Bearer ${await createKey('M0 rate key',['leads:read'])}`};
+    for (let n=1;n<=120;n++) assert.equal((await request(tenantPath('a','leads?limit=1'),null,'GET',null,burst)).status,200,`request ${n}`);
+    const limited=await fetch(api+tenantPath('a','leads?limit=1'),{headers:burst}); assert.equal(limited.status,429); assert.equal((await limited.json()).code,'RATE_LIMITED');
+    assert.ok(Number(limited.headers.get('retry-after'))>0);
+  } finally { for (const id of keys) await request(tenantPath('a',`api-keys/${id}`),'admin','DELETE'); }
+});
 await control('M5.4-api-key-create-validation',async()=>{
   for (const body of [{name:'M0 bad key',scopes:[]},{name:'M0 bad key'},{name:'M0 bad key',scopes:['knowledge:write']},{name:'M0 bad key',scopes:['widget:read']},{name:'  ',scopes:['leads:read']},{name:'M0 bad key',scopes:['leads:read'],expiresAt:'2000-01-01T00:00:00Z'}]) {
     const r=await request(tenantPath('a','api-keys'),'admin','POST',body); assert.equal(r.status,400,JSON.stringify(body)); assert.equal(r.data.code,'INVALID_INPUT');
