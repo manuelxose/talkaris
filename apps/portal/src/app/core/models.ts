@@ -332,6 +332,22 @@ export interface WorkspaceMember {
   joinedAt: string;
 }
 
+export interface WorkspaceInvitation {
+  id: string;
+  email: string;
+  role: TenantRole;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface InvitationDetails {
+  tenantName: string;
+  email: string;
+  role: TenantRole;
+  hasAccount: boolean;
+  signedInAs: string | null;
+}
+
 export interface ApiKey {
   id: string;
   name: string;

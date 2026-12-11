@@ -133,9 +133,7 @@ for(const [name,path,method,body,success] of [
   ['notifications','notification-prefs','PUT',{emailRecipients:['sink@example.test']},200],
 ]) await control(`F06-original-superadmin-${name}`,async()=>{
   const r=await request(tenantPath('a',path),'superadmin',method,body);
-  // Invitations still hit the separate F07 index defect (M5); authorization itself must pass.
-  if(name==='invite'&&r.status===500){assert.match(r.data.message,/idx_invitations_tenant_email/);return;}
-  assert.equal(r.status,success);
+  assert.equal(r.status,success,r.text);
 });
 // M1.2 role matrix: admin-only team/credential routes and editor-only writes.
 for(const [role,path,method,body] of [
@@ -148,8 +146,6 @@ for(const [role,path,method,body] of [
   ['viewer',`projects/${f.projectKey}/crawl`,'POST',{url:'http://127.0.0.1:45124/internal'}],
   ['outsider','api-keys','GET',undefined],
 ]) await control(`M1.2-${role}-${method}-${path.split('/').pop()}-denied`,async()=>assert.equal((await request(tenantPath('a',path),role,method,body)).status,403));
-await defect('F07-invitation-index', () => request(tenantPath('a','invitations'),'admin','POST',{email:'new-invite@example.test',role:'editor'}),
-  r => r.status === 200, r => r.status === 500 && /constraint "idx_invitations_tenant_email".*does not exist/.test(r.data.message), 'Invitation persists and is delivered to local mail receiver', 'M5');
 // M4.3: the queue reads the current schema for every status.
 await control('F10-handover-queue', async () => {
   const r=await request(tenantPath('a','handovers'),'admin'); assert.equal(r.status,200,r.text);
@@ -540,6 +536,61 @@ try {
       g=await q('rag-quality'); assert.deepEqual([g.data.totalMessages,g.data.fallbackRate,g.data.coverageScore],[3,33.3,67]);
     } finally {
       await db.query('DELETE FROM projects WHERE project_key=$1',[key]);
+    }
+  });
+  // M5.1 (F07): create/resend/revoke, mail to the local Mailpit, accept from a new session; expired, revoked, reused or other-email tokens open nothing.
+  await control('F07-invitation-lifecycle', async () => {
+    const emails=['m0-new-invite@example.test','m0-revoked-invite@example.test','m0-expired-invite@example.test'], password='M0-invited-password!';
+    const mailToken=async(email,previous)=>{
+      const deadline=performance.now()+5000;
+      while(performance.now()<deadline) {
+        const message=(await (await fetch('http://127.0.0.1:45126/api/v1/messages')).json()).messages.find(m=>m.To.some(t=>t.Address===email));
+        const token=message&&(await (await fetch(`http://127.0.0.1:45126/api/v1/message/${message.ID}`)).json()).Text.match(/accept-invitation\?token=([0-9a-f]{64})/)?.[1];
+        if(token&&token!==previous) return token;
+        await delay(50);
+      }
+      throw new Error(`No invitation email for ${email} in local Mailpit`);
+    };
+    const pub=(path,body,cookie)=>request(path,null,'POST',body,cookie?{Cookie:cookie}:{});
+    const invite=async(email,role='viewer')=>{const r=await request(tenantPath('a','invitations'),'admin','POST',{email,role});assert.equal(r.status,200,r.text);assert.equal(r.data.delivered,true);return r.data.invitation;};
+    try {
+      const created=await invite(' M0-New-Invite@Example.test ','editor'); assert.equal(created.email,emails[0]);
+      const first=await mailToken(emails[0]);
+      let r=await request(tenantPath('a',`invitations/${created.id}/resend`),'admin','POST',{}); assert.equal(r.status,200,r.text);
+      const token=await mailToken(emails[0],first);
+      assert.equal((await pub('/v1/invitations/lookup',{token:first})).status,400,'resend must invalidate the old token');
+      assert.equal((await invite(emails[0],'editor')).id,created.id,'one open invitation per email');
+      const token2=await mailToken(emails[0],token); // inviting again also replaces the token
+      const listed=await request(tenantPath('a','invitations'),'viewer'); assert.equal(listed.status,200); assert.equal(listed.data.filter(i=>i.email===emails[0]).length,1);
+      assert.equal((await request(tenantPath('a','invitations'),'admin','POST',{email:f.users.editor.email.toUpperCase(),role:'viewer'})).status,409);
+      assert.equal((await request(tenantPath('a',`invitations/${created.id}/resend`),'outsider','POST',{})).status,403);
+      r=await pub('/v1/invitations/accept',{token:token2},cookies.viewer); assert.equal(r.status,403,r.text); assert.equal(r.data.code,'EMAIL_MISMATCH');
+      r=await pub('/v1/invitations/accept',{token:token2}); assert.equal(r.status,400,r.text); assert.equal(r.data.code,'PASSWORD_REQUIRED');
+      r=await pub('/v1/invitations/lookup',{token:token2}); assert.equal(r.status,200,r.text);
+      assert.deepEqual([r.data.email,r.data.role,r.data.hasAccount,r.data.signedInAs],[emails[0],'editor',false,null]);
+      r=await pub('/v1/invitations/accept',{token:token2,password}); assert.equal(r.status,200,r.text); assert.equal(r.data.tenantId,f.tenants.a.id);
+      const session=r.cookie.split(';')[0];
+      assert.equal((await request(tenantPath('a','projects'),null,'GET',undefined,{Cookie:session})).status,200);
+      assert.equal((await request(tenantPath('b','projects'),null,'GET',undefined,{Cookie:session})).status,403);
+      assert.equal((await db.query('SELECT tm.role FROM tenant_memberships tm JOIN users u ON u.id=tm.user_id WHERE tm.tenant_id=$1 AND u.email=$2',[f.tenants.a.id,emails[0]])).rows[0]?.role,'editor');
+      r=await pub('/v1/invitations/accept',{token:token2,password}); assert.equal(r.status,400); assert.equal(r.data.state,'used');
+      const revoked=await invite(emails[1]); const revokedToken=await mailToken(emails[1]);
+      assert.equal((await request(tenantPath('a',`invitations/${revoked.id}`),'admin','DELETE')).status,204);
+      r=await pub('/v1/invitations/accept',{token:revokedToken,password}); assert.equal(r.status,400); assert.equal(r.data.state,'revoked');
+      const expired=await invite(emails[2]); const expiredToken=await mailToken(emails[2]);
+      await db.query("UPDATE invitations SET expires_at=NOW()-INTERVAL '1 minute' WHERE id=$1",[expired.id]);
+      r=await pub('/v1/invitations/accept',{token:expiredToken,password}); assert.equal(r.status,400); assert.equal(r.data.state,'expired');
+      assert.equal((await db.query('SELECT count(*)::int AS n FROM users WHERE email=ANY($1)',[emails.slice(1)])).rows[0].n,0);
+      // Existing account: must sign in as the invited email; then the invitation adds the workspace without touching other memberships.
+      await invite(f.users.outsider.email); const outsiderToken=await mailToken(f.users.outsider.email);
+      r=await pub('/v1/invitations/accept',{token:outsiderToken,password}); assert.equal(r.status,401,r.text); assert.equal(r.data.code,'LOGIN_REQUIRED');
+      r=await pub('/v1/invitations/accept',{token:outsiderToken},cookies.outsider); assert.equal(r.status,200,r.text);
+      assert.equal((await request(tenantPath('a','projects'),'outsider')).status,200);
+      assert.equal((await request(tenantPath('b','api-keys'),'outsider')).status,200,'existing admin role elsewhere kept');
+    } finally {
+      await db.query('DELETE FROM tenant_memberships WHERE tenant_id=$1 AND user_id=$2',[f.tenants.a.id,f.users.outsider.id]);
+      await db.query('DELETE FROM users WHERE email=ANY($1)',[emails]);
+      await db.query('DELETE FROM invitations WHERE email=ANY($1)',[[...emails,f.users.outsider.email,'super-invite@example.test']]);
     }
   });
 } finally { await db.end(); }

@@ -230,6 +230,20 @@ Behaviour:
 
 Definitions (M4.8): a conversation counts only once the visitor has sent a message, and test (Playground) conversations are excluded. "Answered" means at least one answer without fallback and no contact request; it is not visitor-confirmed resolution. Duration runs from first to last message and is unknown (left out of the average) for single-message conversations. Rates and averages are `null` when there are no conversations in the period; `fallbackRate` in rag-quality is `null` when there are no messages.
 
+### Invitations (M5.1)
+
+- `GET /v1/portal/tenants/:tenantId/invitations` (any member): open invitations `[{ id, email, role, expiresAt, createdAt }]`; expired ones are listed until resent or revoked.
+- `POST /v1/portal/tenants/:tenantId/invitations` (admin) `{ email, role }`: email is trimmed and lowercased; one open invitation per email, so inviting again replaces the token and renews the 7-day expiry. `409 ALREADY_MEMBER` if the email already belongs to the workspace. Returns `{ invitation, delivered }`; `delivered: false` means the invitation is saved but the email was not sent.
+- `POST /v1/portal/tenants/:tenantId/invitations/:id/resend` (admin): new token and expiry, the old link stops working. Same response.
+- `DELETE /v1/portal/tenants/:tenantId/invitations/:id` (admin): revokes, `204`.
+
+The email links to `/accept-invitation?token=...` on the portal. Public endpoints, rate limited per IP:
+
+- `POST /v1/invitations/lookup` `{ token }` → `{ tenantName, email, role, hasAccount, signedInAs }`.
+- `POST /v1/invitations/accept` `{ token, password? }`. With a session, its email must be the invited one (`403 EMAIL_MISMATCH`). Without a session, an existing active account must sign in first (`401 LOGIN_REQUIRED`), a disabled one is refused (`403 USER_DISABLED`), and a new account needs `password` (8+ chars, `400 PASSWORD_REQUIRED`); the account is created active and signed in. Returns `{ user, tenantId }`. An existing membership keeps its role.
+
+Expired, revoked, already used or unknown tokens give `400 INVALID_INVITATION` with `state` = `expired` | `revoked` | `used` | `unknown`. A token gives access once, even under concurrent use.
+
 ## Canonical embed contract
 
 ```html

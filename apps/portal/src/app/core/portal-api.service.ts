@@ -36,6 +36,8 @@ import {
   WebhookCreated,
   WebsiteIntegrationResult,
   WorkspaceMember,
+  WorkspaceInvitation,
+  InvitationDetails,
   DeploymentState,
 } from "./models";
 
@@ -449,8 +451,28 @@ export class PortalApiService {
     return firstValueFrom(this.http.delete<void>(this.url(`/v1/portal/tenants/${tenantId}/members/${userId}`), { withCredentials: true }));
   }
 
-  inviteMember(tenantId: string, payload: { email: string; role: string }): Promise<{ message: string }> {
-    return firstValueFrom(this.http.post<{ message: string }>(this.url(`/v1/portal/tenants/${tenantId}/invitations`), payload, { withCredentials: true }));
+  inviteMember(tenantId: string, payload: { email: string; role: string }): Promise<{ invitation: WorkspaceInvitation; delivered: boolean }> {
+    return firstValueFrom(this.http.post<{ invitation: WorkspaceInvitation; delivered: boolean }>(this.url(`/v1/portal/tenants/${tenantId}/invitations`), payload, { withCredentials: true }));
+  }
+
+  tenantInvitations(tenantId: string): Promise<WorkspaceInvitation[]> {
+    return firstValueFrom(this.http.get<WorkspaceInvitation[]>(this.url(`/v1/portal/tenants/${tenantId}/invitations`), { withCredentials: true }));
+  }
+
+  resendInvitation(tenantId: string, invitationId: string): Promise<{ invitation: WorkspaceInvitation; delivered: boolean }> {
+    return firstValueFrom(this.http.post<{ invitation: WorkspaceInvitation; delivered: boolean }>(this.url(`/v1/portal/tenants/${tenantId}/invitations/${invitationId}/resend`), {}, { withCredentials: true }));
+  }
+
+  revokeInvitation(tenantId: string, invitationId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(this.url(`/v1/portal/tenants/${tenantId}/invitations/${invitationId}`), { withCredentials: true }));
+  }
+
+  lookupInvitation(token: string): Promise<InvitationDetails> {
+    return firstValueFrom(this.http.post<InvitationDetails>(this.url("/v1/invitations/lookup"), { token }, { withCredentials: true }));
+  }
+
+  acceptInvitation(token: string, password?: string): Promise<{ user: PortalUser; tenantId: string }> {
+    return firstValueFrom(this.http.post<{ user: PortalUser; tenantId: string }>(this.url("/v1/invitations/accept"), { token, password }, { withCredentials: true }));
   }
 
   // --- API Keys ---
