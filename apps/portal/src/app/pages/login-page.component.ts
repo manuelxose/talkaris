@@ -1,7 +1,7 @@
 import { CommonModule, DOCUMENT, isPlatformBrowser } from "@angular/common";
 import { AfterViewInit, Component, ElementRef, inject, NgZone, OnDestroy, OnInit, PLATFORM_ID, ViewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { Router, RouterModule } from "@angular/router";
+import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { DEFAULT_PORTAL_SETTINGS } from "../content/public-site";
 import { SessionStore } from "../core/session.store";
 import { PortalApiService } from "../core/portal-api.service";
@@ -146,7 +146,7 @@ export class LoginPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.errorMessage = "";
     try {
       const user = await this.session.loginGoogle(credential);
-      await this.router.navigate([user.platformRole === "superadmin" ? "/admin" : "/app"]);
+      await this.navigateAfterLogin(user.platformRole);
     } catch {
       this.errorMessage = "No se pudo acceder con Google. Usa la cuenta asociada a un usuario activo de Talkaris.";
     } finally {
@@ -157,8 +157,16 @@ export class LoginPageComponent implements OnInit, AfterViewInit, OnDestroy {
   constructor(
     private readonly session: SessionStore,
     private readonly router: Router,
+    private readonly route: ActivatedRoute,
     private readonly seo: SeoService
   ) {}
+
+  // Only same-site paths (e.g. an invitation link) are honoured, never another host.
+  private async navigateAfterLogin(platformRole: string): Promise<void> {
+    const returnUrl = this.route.snapshot.queryParamMap.get("returnUrl") ?? "";
+    if (/^\/(?![\/\\])/.test(returnUrl)) await this.router.navigateByUrl(returnUrl);
+    else await this.router.navigate([platformRole === "superadmin" ? "/admin" : "/app"]);
+  }
 
   ngOnInit(): void {
     this.seo.update(
@@ -179,7 +187,7 @@ export class LoginPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
     try {
       const user = await this.session.login(this.email, this.password);
-      await this.router.navigate([user.platformRole === "superadmin" ? "/admin" : "/app"]);
+      await this.navigateAfterLogin(user.platformRole);
     } catch {
       this.errorMessage = "No se pudo iniciar sesión. Revisa email y contraseña.";
     } finally {
