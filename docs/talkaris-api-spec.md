@@ -230,6 +230,13 @@ Behaviour:
 
 Definitions (M4.8): a conversation counts only once the visitor has sent a message, and test (Playground) conversations are excluded. "Answered" means at least one answer without fallback and no contact request; it is not visitor-confirmed resolution. Duration runs from first to last message and is unknown (left out of the average) for single-message conversations. Rates and averages are `null` when there are no conversations in the period; `fallbackRate` in rag-quality is `null` when there are no messages.
 
+### Members (M5.3)
+
+- `GET /v1/portal/tenants/:tenantId/members` (any member): `[{ userId, email, displayName, role, status, joinedAt }]`.
+- `PUT .../members/:userId` (admin) `{ role: admin|editor|viewer }`, `DELETE .../members/:userId` (admin, `204`). Unknown role `400 INVALID_INPUT`; not a member `404`. Demoting or removing the last active admin gives `409 LAST_ADMIN` (also for a superadmin); disabled admins do not count, and concurrent demotions cannot leave the workspace without one.
+
+Emails identify one account whatever their letter case (M5.2): sign-in, Google sign-in, invitations and admin user creation all match case-insensitively, and Google sign-in only reaches existing active accounts, so it never creates a second user.
+
 ### Invitations (M5.1)
 
 - `GET /v1/portal/tenants/:tenantId/invitations` (any member): open invitations `[{ id, email, role, expiresAt, createdAt }]`; expired ones are listed until resent or revoked.

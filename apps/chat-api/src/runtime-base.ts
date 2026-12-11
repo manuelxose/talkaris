@@ -227,7 +227,7 @@ const blogUpsertSchema = z.object({
 });
 const userSchema = z.object({
     id: z.string().uuid().optional(),
-    email: z.string().email(),
+    email: z.string().trim().email().transform((value) => value.toLowerCase()),
     displayName: z.string().optional(),
     platformRole: z.enum(["superadmin", "member"]).default("member"),
     status: z.enum(["pending", "active", "disabled"]).default("pending"),
@@ -2059,7 +2059,7 @@ app.post("/v1/admin/access-requests/:id/review", requireOpsOrSuperadmin, asyncHa
      DO UPDATE SET
        display_name = COALESCE(users.display_name, EXCLUDED.display_name),
        updated_at = NOW()
-     RETURNING id, email, display_name, platform_role, status`, [row.email, parsed.data.displayName ?? row.name]);
+     RETURNING id, email, display_name, platform_role, status`, [(await getUserByEmail(row.email))?.email ?? row.email, parsed.data.displayName ?? row.name]);
     const userId = userResult.rows[0].id;
     await pool.query(`INSERT INTO tenant_memberships (tenant_id, user_id, role)
      VALUES ($1, $2, 'admin')
@@ -2157,6 +2157,8 @@ app.post("/v1/admin/users", requireOpsOrSuperadmin, asyncHandler(async (req, res
         return;
     }
     const payload = parsed.data;
+    // M5.2: an account stored with other letter case is the same person; reuse its email so the upsert updates it.
+    payload.email = (await getUserByEmail(payload.email))?.email ?? payload.email;
     const passwordHash = payload.password ? await bcrypt.hash(payload.password, 10) : null;
     const result = await pool.query(`INSERT INTO users (id, email, display_name, platform_role, status, password_hash)
      VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6)
@@ -2329,20 +2331,48 @@ app.get("/v1/portal/tenants/:tenantId/members", requireTenantRead, asyncHandler(
      WHERE tm.tenant_id = $1 ORDER BY tm.created_at ASC`, [tenantId]);
     res.json(rows.rows);
 }));
+// M5.3: a workspace always keeps one active admin. Admin rows are locked so two admins cannot demote each other at once.
+async function changeMembership(req, res, role) {
+    const tenantId = getRouteParam(req, "tenantId"), userId = getRouteParam(req, "userId");
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const admins = (await client.query(`SELECT tm.user_id AS "userId" FROM tenant_memberships tm JOIN users u ON u.id = tm.user_id
+         WHERE tm.tenant_id = $1 AND tm.role = 'admin' AND u.status = 'active' FOR UPDATE OF tm`, [tenantId])).rows;
+        if (role !== "admin" && admins.length === 1 && admins[0].userId === userId) {
+            await client.query("ROLLBACK");
+            res.status(409).json({ code: "LAST_ADMIN", message: "A workspace needs at least one active admin" });
+            return;
+        }
+        const r = role === null
+            ? await client.query(`DELETE FROM tenant_memberships WHERE tenant_id = $1 AND user_id = $2 RETURNING user_id`, [tenantId, userId])
+            : await client.query(`UPDATE tenant_memberships SET role = $1, updated_at = NOW() WHERE tenant_id = $2 AND user_id = $3 RETURNING *`, [role, tenantId, userId]);
+        await client.query("COMMIT");
+        if (!r.rows[0])
+            res.status(404).json({ code: "NOT_FOUND" });
+        else if (role === null)
+            res.status(204).end();
+        else
+            res.json(r.rows[0]);
+    }
+    catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    }
+    finally {
+        client.release();
+    }
+}
 app.put("/v1/portal/tenants/:tenantId/members/:userId", requireTenantAdmin, asyncHandler(async (req, res) => {
-    const { tenantId, userId } = req.params;
-    const { role } = z.object({ role: z.enum(["admin", "editor", "viewer"]) }).parse(req.body);
-    const r = await pool.query(`UPDATE tenant_memberships SET role = $1 WHERE tenant_id = $2 AND user_id = $3 RETURNING *`, [role, tenantId, userId]);
-    if (!r.rows[0]) {
-        res.status(404).json({ code: "NOT_FOUND" });
+    const parsed = z.object({ role: z.enum(["admin", "editor", "viewer"]) }).safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
         return;
     }
-    res.json(r.rows[0]);
+    await changeMembership(req, res, parsed.data.role);
 }));
 app.delete("/v1/portal/tenants/:tenantId/members/:userId", requireTenantAdmin, asyncHandler(async (req, res) => {
-    const { tenantId, userId } = req.params;
-    await pool.query(`DELETE FROM tenant_memberships WHERE tenant_id = $1 AND user_id = $2`, [tenantId, userId]);
-    res.status(204).end();
+    await changeMembership(req, res, null);
 }));
 // M5.1: invitations. Only the hash of the token is stored; a new token (create again or resend) replaces the old one.
 const invitationColumns = `id, email, role, expires_at AS "expiresAt", created_at AS "createdAt"`;

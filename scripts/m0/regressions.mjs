@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -631,6 +632,48 @@ try {
       await db.query("UPDATE api_keys SET expires_at=NOW()-INTERVAL '1 minute' WHERE id=$1",[created.data.id]);
       const r=await request(tenantPath('a','leads'),null,'GET',null,key); assert.equal(r.status,401); assert.equal(r.data.code,'INVALID_API_KEY');
     } finally { await db.query('DELETE FROM api_keys WHERE id=$1',[created.data.id]); }
+  });
+  // M5.2: one account per person whatever the letter case of the email, roles kept; disabled accounts stay out.
+  await control('M5.2-identity-email-case', async () => {
+    const r=await request('/v1/auth/login',null,'POST',{email:'  M0-Editor@Example.TEST ',password:f.users.editor.password}); assert.equal(r.status,200,r.text); assert.equal(r.data.id,f.users.editor.id);
+    const users=async()=>(await db.query('SELECT count(*)::int AS n FROM users')).rows[0].n, before=await users();
+    const same=await request('/v1/admin/users','superadmin','POST',{email:' M0-Viewer@Example.TEST',displayName:'M0 viewer',platformRole:'member',status:'active'});
+    assert.equal(same.status,201,same.text); assert.equal(same.data.id,f.users.viewer.id); assert.equal(await users(),before);
+    assert.deepEqual(same.data.memberships.map(m=>[m.tenantId,m.role]),[[f.tenants.a.id,'viewer']]);
+    const legacy=(await db.query(`INSERT INTO users(email,display_name,status) VALUES('M0-Legacy@Example.test','M0 legacy','active') RETURNING id`)).rows[0].id;
+    try {
+      const l=await request('/v1/admin/users','superadmin','POST',{email:'m0-legacy@example.test',displayName:'M0 legacy',status:'active'});
+      assert.equal(l.status,201,l.text); assert.equal(l.data.id,legacy,'stored mixed-case account reused'); assert.equal(await users(),before+1);
+    } finally { await db.query('DELETE FROM users WHERE id=$1',[legacy]); }
+  });
+  await control('M5.2-disabled-user-invitation', async () => {
+    const token='m0-disabled-invitation-token-0001';
+    const inv=(await db.query(`INSERT INTO invitations(tenant_id,email,role,token_hash) VALUES($1,$2,'viewer',$3) RETURNING id`,[f.tenants.b.id,f.users.disabled.email.toUpperCase(),createHash('sha256').update(token).digest('hex')])).rows[0].id;
+    try {
+      const r=await request('/v1/invitations/accept',null,'POST',{token,password:'M0-other-password!'}); assert.equal(r.status,403,r.text); assert.equal(r.data.code,'USER_DISABLED');
+      assert.equal((await db.query('SELECT count(*)::int AS n FROM tenant_memberships WHERE tenant_id=$1 AND user_id=$2',[f.tenants.b.id,f.users.disabled.id])).rows[0].n,0);
+      assert.equal((await db.query('SELECT accepted_at FROM invitations WHERE id=$1',[inv])).rows[0].accepted_at,null);
+    } finally { await db.query('DELETE FROM invitations WHERE id=$1',[inv]); }
+  });
+  // M5.3: a workspace keeps one active admin, also under concurrent demotions; malformed roles are 400.
+  await control('M5.3-last-admin-protected', async () => {
+    const member=(id)=>tenantPath('a',`members/${id}`);
+    const activeAdmins=async()=>(await db.query(`SELECT count(*)::int AS n FROM tenant_memberships tm JOIN users u ON u.id=tm.user_id WHERE tm.tenant_id=$1 AND tm.role='admin' AND u.status='active'`,[f.tenants.a.id])).rows[0].n;
+    try {
+      let r=await request(member(f.users.admin.id),'admin','PUT',{role:'viewer'}); assert.equal(r.status,409,r.text); assert.equal(r.data.code,'LAST_ADMIN');
+      assert.equal((await request(member(f.users.admin.id),'admin','DELETE')).data.code,'LAST_ADMIN');
+      assert.equal((await request(tenantPath('b',`members/${f.users.outsider.id}`),'outsider','DELETE')).status,409);
+      assert.equal((await request(member(f.users.admin.id),'superadmin','PUT',{role:'editor'})).status,409,'superadmin too');
+      await db.query(`UPDATE tenant_memberships SET role='admin' WHERE tenant_id=$1 AND user_id=$2`,[f.tenants.a.id,f.users.disabled.id]);
+      assert.equal((await request(member(f.users.admin.id),'admin','PUT',{role:'viewer'})).status,409,'a disabled admin does not count');
+      assert.equal((await request(member(f.users.admin.id),'admin','PUT',{role:'owner'})).status,400);
+      assert.equal((await request(member(f.users.outsider.id),'admin','DELETE')).status,404);
+      assert.equal((await request(member(f.users.editor.id),'admin','PUT',{role:'admin'})).status,200);
+      const both=await Promise.all([request(member(f.users.admin.id),'admin','PUT',{role:'editor'}),request(member(f.users.editor.id),'editor','PUT',{role:'editor'})]);
+      assert.equal(both.filter(x=>x.status===200).length,1,both.map(x=>x.text).join(' | ')); assert.equal(await activeAdmins(),1);
+    } finally {
+      for (const role of ['admin','editor','disabled']) await db.query('UPDATE tenant_memberships SET role=$1 WHERE tenant_id=$2 AND user_id=$3',[role==='disabled'?'viewer':role,f.tenants.a.id,f.users[role].id]);
+    }
   });
 } finally { await db.end(); }
 await control('mail-delivered-only-to-local-receiver',async()=>{
