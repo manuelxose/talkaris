@@ -53,8 +53,9 @@ import { ApiKey } from "../../core/models";
                 </label>
               }
             </div>
+            @if (createError) { <div class="ck-alert ck-alert--danger" role="alert">{{ createError }}</div> }
             <div class="ck-auto-169">
-              <button class="ck-btn ck-btn--primary ck-btn--sm" (click)="create()" [disabled]="creating || !form.name">
+              <button class="ck-btn ck-btn--primary ck-btn--sm" (click)="create()" [disabled]="creating || !form.name.trim() || !form.scopes.length">
                 {{ creating ? 'Creating…' : 'Create Key' }}
               </button>
               <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="createOpen = false">Cancel</button>
@@ -88,7 +89,7 @@ import { ApiKey } from "../../core/models";
                   @for (s of k.scopes; track s) {
                     <span class="ck-badge ck-badge--default ck-auto-179">{{ s }}</span>
                   }
-                  @if (!k.scopes.length) { <span class="ck-auto-038">all</span> }
+                  @if (!k.scopes.length) { <span class="ck-auto-038">none</span> }
                 </td>
                 <td class="ck-auto-171">{{ k.lastUsedAt ? (k.lastUsedAt | slice:0:10) : '—' }}</td>
                 <td class="ck-auto-171">{{ k.expiresAt ? (k.expiresAt | slice:0:10) : 'Never' }}</td>
@@ -114,7 +115,9 @@ export class ApiKeysComponent implements OnInit {
   newKey: string | null = null;
   copied = false;
   form = { name: "", scopes: [] as string[] };
-  readonly availableScopes = ["widget:read", "conversations:read", "leads:read", "analytics:read", "knowledge:write"];
+  // M5.4: the scopes the API accepts (docs/talkaris-api-spec.md); a key needs at least one.
+  readonly availableScopes = ["conversations:read", "leads:read", "analytics:read"];
+  createError = "";
 
   constructor(readonly store: CockpitStore, private readonly api: PortalApiService) {
     effect(() => {
@@ -149,12 +152,15 @@ export class ApiKeysComponent implements OnInit {
     const id = this.store.activeTenantId();
     if (!id || !this.form.name) return;
     this.creating = true;
+    this.createError = "";
     try {
       const created = await this.api.createApiKey(id, { name: this.form.name, scopes: this.form.scopes });
       this.newKey = created.key;
       this.keys.unshift(created);
       this.createOpen = false;
       this.form = { name: "", scopes: [] };
+    } catch {
+      this.createError = "Could not create the key. Check the name and pick at least one scope.";
     } finally {
       this.creating = false;
     }

@@ -216,15 +216,47 @@ Behaviour:
 ```json
 {
   "period": "30d",
-  "resolutionRate": 91,
+  "totalConversations": 100,
+  "answeredConversations": 91,
+  "answeredRate": 91,
   "handoverRate": 7,
   "avgMessagesPerConversation": 4.8,
   "avgConversationDurationMinutes": 6.1,
   "dailySeries": [
-    { "date": "2026-03-01", "messages": 10, "resolved": 7, "handovers": 1 }
+    { "date": "2026-03-01", "messages": 10, "answers": 7, "handovers": 1 }
   ]
 }
 ```
+
+Definitions (M4.8): a conversation counts only once the visitor has sent a message, and test (Playground) conversations are excluded. "Answered" means at least one answer without fallback and no contact request; it is not visitor-confirmed resolution. Duration runs from first to last message and is unknown (left out of the average) for single-message conversations. Rates and averages are `null` when there are no conversations in the period; `fallbackRate` in rag-quality is `null` when there are no messages.
+
+### Invitations (M5.1)
+
+- `GET /v1/portal/tenants/:tenantId/invitations` (any member): open invitations `[{ id, email, role, expiresAt, createdAt }]`; expired ones are listed until resent or revoked.
+- `POST /v1/portal/tenants/:tenantId/invitations` (admin) `{ email, role }`: email is trimmed and lowercased; one open invitation per email, so inviting again replaces the token and renews the 7-day expiry. `409 ALREADY_MEMBER` if the email already belongs to the workspace. Returns `{ invitation, delivered }`; `delivered: false` means the invitation is saved but the email was not sent.
+- `POST /v1/portal/tenants/:tenantId/invitations/:id/resend` (admin): new token and expiry, the old link stops working. Same response.
+- `DELETE /v1/portal/tenants/:tenantId/invitations/:id` (admin): revokes, `204`.
+
+The email links to `/accept-invitation?token=...` on the portal. Public endpoints, rate limited per IP:
+
+- `POST /v1/invitations/lookup` `{ token }` → `{ tenantName, email, role, hasAccount, signedInAs }`.
+- `POST /v1/invitations/accept` `{ token, password? }`. With a session, its email must be the invited one (`403 EMAIL_MISMATCH`). Without a session, an existing active account must sign in first (`401 LOGIN_REQUIRED`), a disabled one is refused (`403 USER_DISABLED`), and a new account needs `password` (8+ chars, `400 PASSWORD_REQUIRED`); the account is created active and signed in. Returns `{ user, tenantId }`. An existing membership keeps its role.
+
+Expired, revoked, already used or unknown tokens give `400 INVALID_INVITATION` with `state` = `expired` | `revoked` | `used` | `unknown`. A token gives access once, even under concurrent use.
+
+### API keys (M5.4–M5.5)
+
+Management (portal session): `GET /v1/portal/tenants/:tenantId/api-keys` (any member) lists `{ id, name, prefix, scopes, lastUsedAt, expiresAt, createdAt }`, never the secret. `POST` (admin) `{ name, scopes, expiresAt? }` needs at least one scope from the list below and a future `expiresAt`, else `400 INVALID_INPUT`; it returns `201` with `key` (`tlk_...`), the only time the secret is shown. `DELETE .../api-keys/:keyId` (admin) revokes at once, `204`.
+
+Use: send `Authorization: Bearer tlk_...`. A key works only on its own workspace and only on these read endpoints:
+
+| Scope | Endpoints (`/v1/portal/tenants/:tenantId/...`) |
+|---|---|
+| `conversations:read` | `GET conversations`, `GET conversations/:conversationId/messages`, `GET export/conversations` |
+| `leads:read` | `GET leads`, `GET export/leads` |
+| `analytics:read` | `GET analytics/summary`, `analytics/satisfaction`, `analytics/rag-quality`, `analytics/trends`, `GET export/analytics` |
+
+Responses are the same as for a signed-in member. Errors: unknown, revoked or expired key, or a non-Bearer `Authorization` header → `401 INVALID_API_KEY`; key of another workspace → `403 FORBIDDEN`; scope missing → `403 INSUFFICIENT_SCOPE`. When an `Authorization` header is present the session cookie is ignored, so a bad key is never rescued by a session. Any other endpoint ignores the header and still needs a session (`401 UNAUTHENTICATED`). Knowledge operations are not exposed through keys yet.
 
 ## Canonical embed contract
 
