@@ -6,6 +6,7 @@ import express from "express";
 import helmet from "helmet";
 import jwt from "jsonwebtoken";
 import morgan from "morgan";
+import { Cron } from "croner";
 import nodemailer from "nodemailer";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Pool } from "pg";
@@ -2660,56 +2661,92 @@ app.post("/v1/portal/tenants/:tenantId/webhooks/:webhookId/test", requireTenantA
     }
 }));
 // Ingestion Schedules
+const SCHEDULE_COLUMNS = `id, name, source_ids AS "sourceIds", cron_expr AS "cronExpr", timezone, active,
+               last_run_at AS "lastRunAt", next_run_at AS "nextRunAt", created_at AS "createdAt"`;
+const scheduleSchema = z.object({
+    name: z.string().trim().min(1).max(80),
+    sourceIds: z.array(z.string().uuid()).min(1).max(50),
+    cronExpr: z.string().trim().min(1).max(100),
+    timezone: z.string().trim().min(1).max(64).default("UTC"),
+    active: z.boolean().default(true),
+});
+// Standard five-field cron only (no seconds or nicknames), evaluated in the schedule's IANA timezone; null = never fires.
+function nextScheduleRun(cronExpr, timezone, from = new Date()) {
+    if (cronExpr.split(/\s+/).length !== 5)
+        return null;
+    try {
+        const cron = new Cron(cronExpr, { timezone, paused: true });
+        const next = cron.nextRun(from);
+        cron.stop();
+        return next;
+    }
+    catch {
+        return null;
+    }
+}
+// Sets schedule.nextRunAt and dedupes sourceIds, or answers 400 and returns false.
+async function validateSchedule(tenantId, schedule, res) {
+    try {
+        new Intl.DateTimeFormat("en", { timeZone: schedule.timezone });
+    }
+    catch {
+        res.status(400).json({ code: "INVALID_TIMEZONE", message: "Use an IANA timezone such as Europe/Madrid" });
+        return false;
+    }
+    schedule.nextRunAt = nextScheduleRun(schedule.cronExpr, schedule.timezone);
+    if (!schedule.nextRunAt) {
+        res.status(400).json({ code: "INVALID_CRON", message: "Use a five-field cron expression that runs, such as 0 2 * * *" });
+        return false;
+    }
+    schedule.sourceIds = [...new Set(schedule.sourceIds)];
+    const owned = await pool.query(`SELECT COUNT(*)::int AS n FROM sources s JOIN projects p ON p.id = s.project_id
+     WHERE p.tenant_id = $1 AND s.id = ANY($2::uuid[])`, [tenantId, schedule.sourceIds]);
+    if (owned.rows[0].n !== schedule.sourceIds.length) {
+        res.status(400).json({ code: "INVALID_SOURCES", message: "Every source must exist in this workspace" });
+        return false;
+    }
+    return true;
+}
 app.get("/v1/portal/tenants/:tenantId/ingestion-schedules", requireTenantRead, asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
-    const r = await pool.query(`SELECT id, name, source_ids AS "sourceIds", cron_expr AS "cronExpr", active,
-            last_run_at AS "lastRunAt", next_run_at AS "nextRunAt", created_at AS "createdAt"
-     FROM ingestion_schedules WHERE tenant_id = $1 ORDER BY created_at DESC`, [tenantId]);
+    const r = await pool.query(`SELECT ${SCHEDULE_COLUMNS} FROM ingestion_schedules WHERE tenant_id = $1 ORDER BY created_at DESC`, [tenantId]);
     res.json(r.rows);
 }));
 app.post("/v1/portal/tenants/:tenantId/ingestion-schedules", requireTenantWrite, asyncHandler(async (req, res) => {
     const { tenantId } = req.params;
-    const { name, sourceIds, cronExpr } = z.object({
-        name: z.string().min(1).max(80),
-        sourceIds: z.array(z.string().uuid()).min(1),
-        cronExpr: z.string().min(7),
-    }).parse(req.body);
-    const r = await pool.query(`INSERT INTO ingestion_schedules (tenant_id, name, source_ids, cron_expr)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, name, source_ids AS "sourceIds", cron_expr AS "cronExpr", active,
-               last_run_at AS "lastRunAt", next_run_at AS "nextRunAt", created_at AS "createdAt"`, [tenantId, name, sourceIds, cronExpr]);
+    const parsed = scheduleSchema.safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
+        return;
+    }
+    const s = parsed.data;
+    if (!(await validateSchedule(tenantId, s, res)))
+        return;
+    const r = await pool.query(`INSERT INTO ingestion_schedules (tenant_id, name, source_ids, cron_expr, timezone, active, next_run_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${SCHEDULE_COLUMNS}`, [tenantId, s.name, s.sourceIds, s.cronExpr, s.timezone, s.active, s.active ? s.nextRunAt : null]);
     res.status(201).json(r.rows[0]);
 }));
 app.put("/v1/portal/tenants/:tenantId/ingestion-schedules/:scheduleId", requireTenantWrite, asyncHandler(async (req, res) => {
     const { tenantId, scheduleId } = req.params;
-    const body = z.object({
-        name: z.string().min(1).max(80).optional(),
-        sourceIds: z.array(z.string().uuid()).optional(),
-        cronExpr: z.string().min(7).optional(),
-        active: z.boolean().optional(),
-    }).parse(req.body);
-    const sets = ["updated_at = NOW()"];
-    const vals = [scheduleId, tenantId];
-    let i = 3;
-    if (body.name !== undefined) {
-        sets.push(`name = $${i++}`);
-        vals.push(body.name);
+    const parsed = scheduleSchema.partial().safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
+        return;
     }
-    if (body.sourceIds !== undefined) {
-        sets.push(`source_ids = $${i++}`);
-        vals.push(body.sourceIds);
+    const current = await pool.query(`SELECT name, source_ids AS "sourceIds", cron_expr AS "cronExpr", timezone, active
+     FROM ingestion_schedules WHERE id = $1 AND tenant_id = $2`, [scheduleId, tenantId]);
+    if (!current.rows[0]) {
+        res.status(404).json({ code: "NOT_FOUND" });
+        return;
     }
-    if (body.cronExpr !== undefined) {
-        sets.push(`cron_expr = $${i++}`);
-        vals.push(body.cronExpr);
-    }
-    if (body.active !== undefined) {
-        sets.push(`active = $${i++}`);
-        vals.push(body.active);
-    }
-    const r = await pool.query(`UPDATE ingestion_schedules SET ${sets.join(", ")} WHERE id = $1 AND tenant_id = $2
-     RETURNING id, name, source_ids AS "sourceIds", cron_expr AS "cronExpr", active,
-               last_run_at AS "lastRunAt", next_run_at AS "nextRunAt", created_at AS "createdAt"`, vals);
+    const body = Object.fromEntries(Object.entries(parsed.data).filter(([, value]) => value !== undefined));
+    const s = { ...current.rows[0], ...body, nextRunAt: null };
+    // Pausing is always allowed; an active schedule or a changed rule must be valid, and resuming starts from now.
+    const changesRule = ["sourceIds", "cronExpr", "timezone"].some((key) => key in body);
+    if ((s.active || changesRule) && !(await validateSchedule(tenantId, s, res)))
+        return;
+    const r = await pool.query(`UPDATE ingestion_schedules SET name = $3, source_ids = $4, cron_expr = $5, timezone = $6, active = $7,
+       next_run_at = $8, updated_at = NOW() WHERE id = $1 AND tenant_id = $2 RETURNING ${SCHEDULE_COLUMNS}`, [scheduleId, tenantId, s.name, s.sourceIds, s.cronExpr, s.timezone, s.active, s.active ? s.nextRunAt : null]);
     if (!r.rows[0]) {
         res.status(404).json({ code: "NOT_FOUND" });
         return;

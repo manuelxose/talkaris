@@ -514,11 +514,11 @@ export class PortalApiService {
     return firstValueFrom(this.http.get<IngestionSchedule[]>(this.url(`/v1/portal/tenants/${tenantId}/ingestion-schedules`), { withCredentials: true }));
   }
 
-  createSchedule(tenantId: string, payload: { name: string; sourceIds: string[]; cronExpr: string }): Promise<IngestionSchedule> {
+  createSchedule(tenantId: string, payload: { name: string; sourceIds: string[]; cronExpr: string; timezone: string }): Promise<IngestionSchedule> {
     return firstValueFrom(this.http.post<IngestionSchedule>(this.url(`/v1/portal/tenants/${tenantId}/ingestion-schedules`), payload, { withCredentials: true }));
   }
 
-  updateSchedule(tenantId: string, scheduleId: string, payload: Partial<{ name: string; sourceIds: string[]; cronExpr: string; active: boolean }>): Promise<IngestionSchedule> {
+  updateSchedule(tenantId: string, scheduleId: string, payload: Partial<{ name: string; sourceIds: string[]; cronExpr: string; timezone: string; active: boolean }>): Promise<IngestionSchedule> {
     return firstValueFrom(this.http.put<IngestionSchedule>(this.url(`/v1/portal/tenants/${tenantId}/ingestion-schedules/${scheduleId}`), payload, { withCredentials: true }));
   }
 

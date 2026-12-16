@@ -265,6 +265,16 @@ Use: send `Authorization: Bearer tlk_...`. A key works only on its own workspace
 
 Responses are the same as for a signed-in member. Errors: unknown, revoked or expired key, or a non-Bearer `Authorization` header → `401 INVALID_API_KEY`; key of another workspace → `403 FORBIDDEN`; scope missing → `403 INSUFFICIENT_SCOPE`. When an `Authorization` header is present the session cookie is ignored, so a bad key is never rescued by a session. Any other endpoint ignores the header and still needs a session (`401 UNAUTHENTICATED`). Knowledge operations are not exposed through keys yet. Each key may make 120 requests a minute (`429 RATE_LIMITED` with `Retry-After`). Runnable examples, errors and limits: [talkaris-api-examples.md](talkaris-api-examples.md).
 
+### Ingestion schedules (M6.1)
+
+`GET /v1/portal/tenants/:tenantId/ingestion-schedules` (any member) lists `{ id, name, sourceIds, cronExpr, timezone, active, lastRunAt, nextRunAt, createdAt }`. `POST` (editor or admin) takes `{ name, sourceIds, cronExpr, timezone?, active? }`; `timezone` defaults to `UTC`. `PUT .../ingestion-schedules/:scheduleId` takes any of those fields and answers `404 NOT_FOUND` for an id outside the workspace. `DELETE` answers `204`.
+
+- `cronExpr` is a standard five-field cron (minute hour day-of-month month day-of-week). Seconds fields, nicknames such as `@daily`, out-of-range values and expressions that never fire are refused with `400 INVALID_CRON`.
+- `timezone` must be an IANA name such as `Europe/Madrid`, else `400 INVALID_TIMEZONE`.
+- `sourceIds` must be 1–50 sources of this workspace. Duplicates are removed. A missing or foreign id gives `400 INVALID_SOURCES`.
+- The server computes `nextRunAt` from the cron in the schedule's timezone. A paused schedule has `nextRunAt: null`, and resuming it computes the next run from now without catching up. Pausing is always accepted. Any other change to an active schedule, or to its cron, timezone or sources, must pass the same checks.
+- `lastRunAt` is written by the executor (M6.2). Until then schedules are validated and planned, but not run.
+
 ## Canonical embed contract
 
 ```html

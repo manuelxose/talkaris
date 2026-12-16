@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -230,6 +230,32 @@ await control('M5.4-api-key-create-validation',async()=>{
   for (const body of [{name:'M0 bad key',scopes:[]},{name:'M0 bad key'},{name:'M0 bad key',scopes:['knowledge:write']},{name:'M0 bad key',scopes:['widget:read']},{name:'  ',scopes:['leads:read']},{name:'M0 bad key',scopes:['leads:read'],expiresAt:'2000-01-01T00:00:00Z'}]) {
     const r=await request(tenantPath('a','api-keys'),'admin','POST',body); assert.equal(r.status,400,JSON.stringify(body)); assert.equal(r.data.code,'INVALID_INPUT');
   }
+});
+// F20: any cron text and any source id (even another tenant's) were saved, and next_run_at was never set.
+await control('F20-M6.1-schedule-validation',async()=>{
+  const base={name:'M0 schedule',sourceIds:[f.sources.a.id],cronExpr:'0 2 * * *'}, created=[];
+  try {
+    for (const [patch,code] of [[{cronExpr:'61 * * * *'},'INVALID_CRON'],[{cronExpr:'* * * * * *'},'INVALID_CRON'],[{cronExpr:'0 2 30 2 *'},'INVALID_CRON'],[{cronExpr:'@daily'},'INVALID_CRON'],[{cronExpr:'0 2 * *'},'INVALID_CRON'],
+      [{timezone:'Mars/Base'},'INVALID_TIMEZONE'],[{sourceIds:[f.sources.b.id]},'INVALID_SOURCES'],[{sourceIds:[f.sources.a.id,f.sources.b.id]},'INVALID_SOURCES'],[{sourceIds:[randomUUID()]},'INVALID_SOURCES'],
+      [{name:'  '},'INVALID_INPUT'],[{sourceIds:[]},'INVALID_INPUT']]) {
+      const r=await request(tenantPath('a','ingestion-schedules'),'editor','POST',{...base,...patch}); assert.equal(r.status,400,JSON.stringify(patch)); assert.equal(r.data.code,code,JSON.stringify(patch));
+    }
+    const r=await request(tenantPath('a','ingestion-schedules'),'editor','POST',{...base,sourceIds:[f.sources.a.id,f.sources.a.id],timezone:'Europe/Madrid'});
+    assert.equal(r.status,201,r.text); created.push(r.data.id);
+    assert.deepEqual(r.data.sourceIds,[f.sources.a.id]); assert.equal(r.data.timezone,'Europe/Madrid'); assert.equal(r.data.lastRunAt,null);
+    const next=new Date(r.data.nextRunAt); assert.ok(next>Date.now()&&next-Date.now()<=25*3600*1000,r.data.nextRunAt);
+    assert.equal(next.toLocaleTimeString('en-GB',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}),'02:00');
+    const utc=await request(tenantPath('a','ingestion-schedules'),'editor','POST',base); assert.equal(utc.status,201,utc.text); created.push(utc.data.id); assert.equal(utc.data.timezone,'UTC');
+    const put=(body)=>request(tenantPath('a',`ingestion-schedules/${r.data.id}`),'editor','PUT',body);
+    const paused=await put({active:false}); assert.equal(paused.status,200,paused.text); assert.equal(paused.data.active,false); assert.equal(paused.data.nextRunAt,null);
+    const resumed=await put({active:true}); assert.equal(resumed.status,200,resumed.text); assert.ok(new Date(resumed.data.nextRunAt)>Date.now());
+    for (const [body,code] of [[{cronExpr:'nope'},'INVALID_CRON'],[{timezone:'Nowhere/City'},'INVALID_TIMEZONE'],[{sourceIds:[f.sources.b.id]},'INVALID_SOURCES']]) {
+      const bad=await put(body); assert.equal(bad.status,400,JSON.stringify(body)); assert.equal(bad.data.code,code);
+    }
+    const hourly=await put({cronExpr:'0 * * * *',timezone:'UTC'}); assert.equal(hourly.status,200,hourly.text); assert.ok(new Date(hourly.data.nextRunAt)-Date.now()<=3600*1000);
+    const listed=(await request(tenantPath('a','ingestion-schedules'),'viewer')).data.find(s=>s.id===r.data.id);
+    assert.equal(listed.cronExpr,'0 * * * *'); assert.deepEqual(listed.sourceIds,[f.sources.a.id]);
+  } finally { for (const id of created) await request(tenantPath('a',`ingestion-schedules/${id}`),'editor','DELETE'); }
 });
 // M4.6: the test-chat endpoint was retired in favour of the widget runtime.
 await control('F16-test-chat-retired', async () => assert.equal((await request(tenantPath('a',`projects/${f.projects.a.projectKey}/test-chat`),'admin','POST',{message:'M0 synthetic knowledge'})).status,404));

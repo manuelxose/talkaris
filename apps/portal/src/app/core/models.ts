@@ -380,6 +380,7 @@ export interface IngestionSchedule {
   name: string;
   sourceIds: string[];
   cronExpr: string;
+  timezone: string;
   active: boolean;
   lastRunAt: string | null;
   nextRunAt: string | null;
