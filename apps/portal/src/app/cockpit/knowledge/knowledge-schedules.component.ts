@@ -39,6 +39,10 @@ import { IngestionSchedule, SourceItem } from "../../core/models";
               </div>
             </div>
             <div>
+              <p class="ck-auto-166">Timezone</p>
+              <input class="ck-input ck-auto-078" placeholder="Europe/Madrid" [(ngModel)]="form.timezone" aria-label="Timezone" />
+            </div>
+            <div>
               <p class="ck-auto-166">Sources to include</p>
               @for (src of sources; track src.id) {
                 <label class="ck-auto-168">
@@ -47,8 +51,9 @@ import { IngestionSchedule, SourceItem } from "../../core/models";
                 </label>
               }
             </div>
+            @if (createError) { <div class="ck-alert ck-alert--danger" role="alert">{{ createError }}</div> }
             <div class="ck-auto-169">
-              <button class="ck-btn ck-btn--primary ck-btn--sm" (click)="create()" [disabled]="creating || !form.name || !form.cronExpr || !form.sourceIds.length">
+              <button class="ck-btn ck-btn--primary ck-btn--sm" (click)="create()" [disabled]="creating || !form.name || !form.cronExpr || !form.timezone || !form.sourceIds.length">
                 {{ creating ? 'Creating…' : 'Create Schedule' }}
               </button>
               <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="createOpen = false">Cancel</button>
@@ -60,6 +65,7 @@ import { IngestionSchedule, SourceItem } from "../../core/models";
       @if (loadError) {
         <ck-load-error (retry)="retry()" />
       }
+      @if (actionError) { <div class="ck-alert ck-alert--danger" role="alert">{{ actionError }}</div> }
       <div class="ck-table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="ck-table">
           <thead>
@@ -77,15 +83,15 @@ import { IngestionSchedule, SourceItem } from "../../core/models";
             @for (s of schedules; track s.id) {
               <tr>
                 <td class="ck-auto-170">{{ s.name }}</td>
-                <td><code class="ck-auto-171">{{ s.cronExpr }}</code></td>
+                <td><code class="ck-auto-171">{{ s.cronExpr }}</code> <span class="ck-auto-171">{{ s.timezone }}</span></td>
                 <td class="ck-auto-171">{{ s.sourceIds.length }} source{{ s.sourceIds.length !== 1 ? 's' : '' }}</td>
                 <td>
                   <span class="ck-badge" [class]="s.active ? 'ck-badge--success' : 'ck-badge--default'">
                     {{ s.active ? 'Active' : 'Paused' }}
                   </span>
                 </td>
-                <td class="ck-auto-171">{{ fmtDate(s.lastRunAt) }}</td>
-                <td class="ck-auto-171">{{ fmtDate(s.nextRunAt) }}</td>
+                <td class="ck-auto-171">{{ fmtDate(s.lastRunAt, s.timezone) }}</td>
+                <td class="ck-auto-171">{{ fmtDate(s.nextRunAt, s.timezone) }}</td>
                 <td>
                   <div class="ck-auto-079">
                     <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="toggle(s)">{{ s.active ? 'Pause' : 'Enable' }}</button>
@@ -108,7 +114,9 @@ export class KnowledgeSchedulesComponent implements OnInit {
   sources: SourceItem[] = [];
   createOpen = false;
   creating = false;
-  form = { name: "", cronExpr: "", sourceIds: [] as string[] };
+  createError = "";
+  actionError = "";
+  form = this.emptyForm();
   readonly cronPresets = [
     { label: "Hourly", value: "0 * * * *" },
     { label: "Daily 2am", value: "0 2 * * *" },
@@ -153,11 +161,14 @@ export class KnowledgeSchedulesComponent implements OnInit {
     const id = this.store.activeTenantId();
     if (!id) return;
     this.creating = true;
+    this.createError = "";
     try {
-      const created = await this.api.createSchedule(id, { name: this.form.name, sourceIds: this.form.sourceIds, cronExpr: this.form.cronExpr });
+      const created = await this.api.createSchedule(id, { name: this.form.name, sourceIds: this.form.sourceIds, cronExpr: this.form.cronExpr, timezone: this.form.timezone });
       this.schedules.unshift(created);
       this.createOpen = false;
-      this.form = { name: "", cronExpr: "", sourceIds: [] };
+      this.form = this.emptyForm();
+    } catch (error) {
+      this.createError = this.failure(error, "create the schedule");
     } finally {
       this.creating = false;
     }
@@ -166,9 +177,14 @@ export class KnowledgeSchedulesComponent implements OnInit {
   async toggle(s: IngestionSchedule): Promise<void> {
     const id = this.store.activeTenantId();
     if (!id) return;
-    const updated = await this.api.updateSchedule(id, s.id, { active: !s.active });
-    const idx = this.schedules.findIndex((x) => x.id === s.id);
-    if (idx >= 0) this.schedules[idx] = updated;
+    this.actionError = "";
+    try {
+      const updated = await this.api.updateSchedule(id, s.id, { active: !s.active });
+      const idx = this.schedules.findIndex((x) => x.id === s.id);
+      if (idx >= 0) this.schedules[idx] = updated;
+    } catch (error) {
+      this.actionError = this.failure(error, `${s.active ? "pause" : "enable"} "${s.name}"`);
+    }
   }
 
   async remove(s: IngestionSchedule): Promise<void> {
@@ -178,8 +194,18 @@ export class KnowledgeSchedulesComponent implements OnInit {
     this.schedules = this.schedules.filter((x) => x.id !== s.id);
   }
 
-  fmtDate(iso: string | null): string {
+  fmtDate(iso: string | null, timeZone: string): string {
     if (!iso) return "—";
-    return iso.slice(0, 16).replace("T", " ");
+    return new Date(iso).toLocaleString(undefined, { timeZone, dateStyle: "short", timeStyle: "short" });
+  }
+
+  private emptyForm() {
+    return { name: "", cronExpr: "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", sourceIds: [] as string[] };
+  }
+
+  private failure(error: unknown, action: string): string {
+    const body = (error as { error?: { code?: string; message?: string } }).error;
+    if (body?.code === "INVALID_CRON" || body?.code === "INVALID_TIMEZONE" || body?.code === "INVALID_SOURCES") return body.message ?? body.code;
+    return `Could not ${action}. Try again.`;
   }
 }

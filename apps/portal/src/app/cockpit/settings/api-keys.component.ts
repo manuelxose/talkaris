@@ -24,7 +24,7 @@ import { ApiKey } from "../../core/models";
       <div class="ck-page-header">
         <div>
           <h1 class="ck-page-header__title">API Keys</h1>
-          <p class="ck-page-header__sub">Authenticate programmatic access to the Talkaris API</p>
+          <p class="ck-page-header__sub">Authenticate programmatic access to the Talkaris API. Workspace ID: <code class="ck-auto-171">{{ store.activeTenantId() }}</code></p>
         </div>
         <button class="ck-btn ck-btn--primary ck-btn--sm" (click)="createOpen = !createOpen">+ New Key</button>
       </div>
@@ -36,6 +36,10 @@ import { ApiKey } from "../../core/models";
             <code class="ck-auto-178">{{ newKey }}</code>
             <button class="ck-btn ck-btn--secondary ck-btn--sm" (click)="copyKey()">{{ copied ? 'Copied' : 'Copy' }}</button>
           </div>
+          @if (exampleCall) {
+            <p class="ck-auto-166">Try it:</p>
+            <code class="ck-auto-178">{{ exampleCall }}</code>
+          }
         </div>
       }
 
@@ -53,8 +57,9 @@ import { ApiKey } from "../../core/models";
                 </label>
               }
             </div>
+            @if (createError) { <div class="ck-alert ck-alert--danger" role="alert">{{ createError }}</div> }
             <div class="ck-auto-169">
-              <button class="ck-btn ck-btn--primary ck-btn--sm" (click)="create()" [disabled]="creating || !form.name">
+              <button class="ck-btn ck-btn--primary ck-btn--sm" (click)="create()" [disabled]="creating || !form.name.trim() || !form.scopes.length">
                 {{ creating ? 'Creating…' : 'Create Key' }}
               </button>
               <button class="ck-btn ck-btn--ghost ck-btn--sm" (click)="createOpen = false">Cancel</button>
@@ -88,7 +93,7 @@ import { ApiKey } from "../../core/models";
                   @for (s of k.scopes; track s) {
                     <span class="ck-badge ck-badge--default ck-auto-179">{{ s }}</span>
                   }
-                  @if (!k.scopes.length) { <span class="ck-auto-038">all</span> }
+                  @if (!k.scopes.length) { <span class="ck-auto-038">none</span> }
                 </td>
                 <td class="ck-auto-171">{{ k.lastUsedAt ? (k.lastUsedAt | slice:0:10) : '—' }}</td>
                 <td class="ck-auto-171">{{ k.expiresAt ? (k.expiresAt | slice:0:10) : 'Never' }}</td>
@@ -112,9 +117,12 @@ export class ApiKeysComponent implements OnInit {
   createOpen = false;
   creating = false;
   newKey: string | null = null;
+  exampleCall = "";
   copied = false;
   form = { name: "", scopes: [] as string[] };
-  readonly availableScopes = ["widget:read", "conversations:read", "leads:read", "analytics:read", "knowledge:write"];
+  // M5.4: the scopes the API accepts (docs/talkaris-api-spec.md); a key needs at least one.
+  readonly availableScopes = ["conversations:read", "leads:read", "analytics:read"];
+  createError = "";
 
   constructor(readonly store: CockpitStore, private readonly api: PortalApiService) {
     effect(() => {
@@ -149,12 +157,16 @@ export class ApiKeysComponent implements OnInit {
     const id = this.store.activeTenantId();
     if (!id || !this.form.name) return;
     this.creating = true;
+    this.createError = "";
     try {
       const created = await this.api.createApiKey(id, { name: this.form.name, scopes: this.form.scopes });
       this.newKey = created.key;
+      this.exampleCall = this.example(id, created.key, created.scopes);
       this.keys.unshift(created);
       this.createOpen = false;
       this.form = { name: "", scopes: [] };
+    } catch {
+      this.createError = "Could not create the key. Check the name and pick at least one scope.";
     } finally {
       this.creating = false;
     }
@@ -165,6 +177,12 @@ export class ApiKeysComponent implements OnInit {
     if (!id || !confirm(`Revoke "${k.name}"?`)) return;
     await this.api.deleteApiKey(id, k.id);
     this.keys = this.keys.filter((x) => x.id !== k.id);
+  }
+
+  // M5.6: one ready-to-run call for the new key (more in docs/talkaris-api-examples.md).
+  private example(tenantId: string, key: string, scopes: string[]): string {
+    const path = scopes.includes("conversations:read") ? "conversations?limit=5" : scopes.includes("leads:read") ? "leads?limit=5" : "analytics/trends?period=7d";
+    return `curl -s -H "Authorization: Bearer ${key}" "${location.origin}/api/v1/portal/tenants/${tenantId}/${path}"`;
   }
 
   copyKey(): void {

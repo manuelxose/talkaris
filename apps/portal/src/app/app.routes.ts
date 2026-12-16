@@ -178,6 +178,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./pages/reset-password-page.component").then((m) => m.ResetPasswordPageComponent),
   },
+  {
+    path: "accept-invitation",
+    loadComponent: () =>
+      import("./pages/accept-invitation-page.component").then((m) => m.AcceptInvitationPageComponent),
+  },
 
   // ============================================================
   // TENANT COCKPIT — /app/*

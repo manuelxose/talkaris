@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { emptyDays, heatLevel, heatWeeks, niceMax, sparkPath, weekDelta, weekTotals } from "./dashboard-charts";
 
-const day = (date: string, messages: number) => ({ date, messages, resolved: 0, handovers: 0 });
+const day = (date: string, messages: number) => ({ date, messages, answers: 0, handovers: 0 });
 
 test("niceMax rounds up to 1/2/5 steps with a floor of 4", () => {
   assert.deepEqual([0, 3, 7, 12, 260].map(niceMax), [4, 4, 10, 20, 500]);
