@@ -6,11 +6,10 @@ import express from "express";
 import helmet from "helmet";
 import jwt from "jsonwebtoken";
 import morgan from "morgan";
-import { Cron } from "croner";
 import nodemailer from "nodemailer";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Pool } from "pg";
-import { buildFallbackAnswer, scoreCommercialIntent, selectTopChunks, } from "@tecnoria-chat/core";
+import { buildFallbackAnswer, nextScheduleRun, scoreCommercialIntent, selectTopChunks, } from "@tecnoria-chat/core";
 import { isSafeUrl, safeFetch } from "@tecnoria-chat/infrastructure";
 import { z } from "zod";
 import { verifyGoogleCredential } from "./google-auth.js";
@@ -2670,20 +2669,6 @@ const scheduleSchema = z.object({
     timezone: z.string().trim().min(1).max(64).default("UTC"),
     active: z.boolean().default(true),
 });
-// Standard five-field cron only (no seconds or nicknames), evaluated in the schedule's IANA timezone; null = never fires.
-function nextScheduleRun(cronExpr, timezone, from = new Date()) {
-    if (cronExpr.split(/\s+/).length !== 5)
-        return null;
-    try {
-        const cron = new Cron(cronExpr, { timezone, paused: true });
-        const next = cron.nextRun(from);
-        cron.stop();
-        return next;
-    }
-    catch {
-        return null;
-    }
-}
 // Sets schedule.nextRunAt and dedupes sourceIds, or answers 400 and returns false.
 async function validateSchedule(tenantId, schedule, res) {
     try {
@@ -2733,7 +2718,7 @@ app.put("/v1/portal/tenants/:tenantId/ingestion-schedules/:scheduleId", requireT
         res.status(400).json({ code: "INVALID_INPUT", issues: parsed.error.flatten() });
         return;
     }
-    const current = await pool.query(`SELECT name, source_ids AS "sourceIds", cron_expr AS "cronExpr", timezone, active
+    const current = await pool.query(`SELECT name, source_ids AS "sourceIds", cron_expr AS "cronExpr", timezone, active, next_run_at AS "nextRunAt"
      FROM ingestion_schedules WHERE id = $1 AND tenant_id = $2`, [scheduleId, tenantId]);
     if (!current.rows[0]) {
         res.status(404).json({ code: "NOT_FOUND" });
@@ -2741,10 +2726,13 @@ app.put("/v1/portal/tenants/:tenantId/ingestion-schedules/:scheduleId", requireT
     }
     const body = Object.fromEntries(Object.entries(parsed.data).filter(([, value]) => value !== undefined));
     const s = { ...current.rows[0], ...body, nextRunAt: null };
-    // Pausing is always allowed; an active schedule or a changed rule must be valid, and resuming starts from now.
+    // Pausing is always allowed; an active schedule or a changed rule must be valid. Resuming or changing the rule
+    // plans from now; any other edit keeps the planned run, so a rename never skips an overdue one.
     const changesRule = ["sourceIds", "cronExpr", "timezone"].some((key) => key in body);
     if ((s.active || changesRule) && !(await validateSchedule(tenantId, s, res)))
         return;
+    if (s.active && current.rows[0].active && !changesRule && current.rows[0].nextRunAt)
+        s.nextRunAt = current.rows[0].nextRunAt;
     const r = await pool.query(`UPDATE ingestion_schedules SET name = $3, source_ids = $4, cron_expr = $5, timezone = $6, active = $7,
        next_run_at = $8, updated_at = NOW() WHERE id = $1 AND tenant_id = $2 RETURNING ${SCHEDULE_COLUMNS}`, [scheduleId, tenantId, s.name, s.sourceIds, s.cronExpr, s.timezone, s.active, s.active ? s.nextRunAt : null]);
     if (!r.rows[0]) {

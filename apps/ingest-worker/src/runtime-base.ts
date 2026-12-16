@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { Pool } from "pg";
 import jwt from "jsonwebtoken";
-import { inferLanguage, normalizeDocumentText, splitIntoSemanticChunks } from "@tecnoria-chat/core";
+import { inferLanguage, nextScheduleRun, normalizeDocumentText, splitIntoSemanticChunks } from "@tecnoria-chat/core";
 import { z } from "zod";
 import { YoutubeTranscript } from "youtube-transcript";
 import { Client as NotionClient } from "@notionhq/client";
@@ -882,9 +882,57 @@ async function processJob(job) {
         await finishJob(job.id, "failed", summary, error instanceof Error ? error.message : "Unknown ingestion error");
     }
 }
+// M6.2: due schedules are claimed with row locks, so two workers never queue the same due time. Each claim queues
+// one job per source still in the tenant (unless one is already queued or running) and plans the next run from
+// now: a worker that was stopped runs an overdue schedule once instead of catching up every missed time.
+async function enqueueDueSchedules() {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const due = await client.query(`SELECT id, tenant_id, source_ids, cron_expr, timezone, next_run_at
+       FROM ingestion_schedules
+       WHERE active AND (next_run_at IS NULL OR next_run_at <= NOW())
+       ORDER BY next_run_at NULLS FIRST
+       LIMIT 50
+       FOR UPDATE SKIP LOCKED`);
+        let queued = 0;
+        for (const schedule of due.rows) {
+            const next = nextScheduleRun(schedule.cron_expr, schedule.timezone);
+            if (!next) {
+                // Rows saved before M6.1 validation can hold a cron or timezone that never runs.
+                await client.query("UPDATE ingestion_schedules SET active = false, next_run_at = NULL, updated_at = NOW() WHERE id = $1", [schedule.id]);
+                console.warn(`Paused ingestion schedule ${schedule.id}: invalid cron or timezone.`);
+                continue;
+            }
+            // An active schedule without next_run_at (saved before M6.1) is only planned, not run.
+            if (schedule.next_run_at) {
+                const jobs = await client.query(`INSERT INTO ingestion_jobs (project_id, source_id, status, requested_by)
+           SELECT s.project_id, s.id, 'queued', $3
+           FROM sources s INNER JOIN projects p ON p.id = s.project_id
+           WHERE p.tenant_id = $1 AND s.id = ANY($2::uuid[])
+             AND NOT EXISTS (SELECT 1 FROM ingestion_jobs j WHERE j.source_id = s.id AND j.status IN ('queued', 'running'))`, [schedule.tenant_id, schedule.source_ids, `schedule:${schedule.id}`]);
+                queued += jobs.rowCount;
+            }
+            await client.query(`UPDATE ingestion_schedules
+         SET next_run_at = $2, last_run_at = CASE WHEN next_run_at IS NULL THEN last_run_at ELSE NOW() END
+         WHERE id = $1`, [schedule.id, next]);
+        }
+        await client.query("COMMIT");
+        return { due: due.rowCount, queued };
+    }
+    catch (error) {
+        await client.query("ROLLBACK").catch(() => { });
+        throw error;
+    }
+    finally {
+        client.release();
+    }
+}
 async function runOnce() {
     const recovered = await recoverAbandonedJobs();
     if (recovered.length) console.log(`Marked ${recovered.length} abandoned ingestion job(s) as failed.`);
+    const schedules = await enqueueDueSchedules();
+    if (schedules.due) console.log(`Ingestion schedules: ${schedules.due} due, ${schedules.queued} job(s) queued.`);
     const claimed = await claimNextJob();
     if (!claimed) {
         console.log("No queued ingestion jobs.");

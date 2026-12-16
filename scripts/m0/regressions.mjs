@@ -495,6 +495,55 @@ try {
       await db.query('DELETE FROM ingestion_jobs WHERE id = ANY($1)',[[abandoned,live]]);
     }
   });
+  // F13/M6.2: the worker runs due schedules. The clock is controlled through next_run_at: an overdue schedule runs
+  // once (no catch-up, no foreign source), paused/future ones wait, a pre-M6.1 one is only planned, an invalid one is
+  // paused; a second run, two workers at once and a source with a queued job never queue the same due time twice.
+  await control('F13-M6.2-schedule-runner', async () => {
+    const runWorker = async () => {
+      const worker = spawn(process.execPath,['--import','tsx','apps/ingest-worker/src/main.ts'],{env:process.env,stdio:['ignore','pipe','pipe']});
+      let log = ''; worker.stdout.on('data',c=>log+=c); worker.stderr.on('data',c=>log+=c);
+      const timeout = setTimeout(()=>worker.kill('SIGKILL'),30000);
+      const [code] = await once(worker,'exit'); clearTimeout(timeout); assert.equal(code,0,log);
+    };
+    const ids = [], extraJobs = [], hour = 3600*1000;
+    const insert = async (name, cron, active, next, sources=[f.sources.a.id]) => {
+      const id = (await db.query(`INSERT INTO ingestion_schedules(tenant_id,name,source_ids,cron_expr,timezone,active,next_run_at) VALUES($1,$2,$3,$4,'UTC',$5,$6) RETURNING id`,[f.tenants.a.id,name,sources,cron,active,next])).rows[0].id;
+      ids.push(id); return id;
+    };
+    const row = async (id) => (await db.query('SELECT active,last_run_at,next_run_at FROM ingestion_schedules WHERE id=$1',[id])).rows[0];
+    const jobs = async (id) => (await db.query('SELECT source_id,status FROM ingestion_jobs WHERE requested_by=$1',[`schedule:${id}`])).rows;
+    try {
+      const pastNext = new Date(Date.now()-hour), futureNext = new Date(Date.now()+24*hour);
+      const overdue = await insert('M0 M6.2 overdue','0 * * * *',true,new Date(Date.now()-3*24*hour),[f.sources.a.id,f.sources.b.id]);
+      const paused = await insert('M0 M6.2 paused','0 * * * *',false,pastNext);
+      const future = await insert('M0 M6.2 future','0 * * * *',true,futureNext);
+      const legacy = await insert('M0 M6.2 legacy','0 * * * *',true,null);
+      const invalid = await insert('M0 M6.2 invalid','every hour',true,pastNext);
+      await runWorker();
+      const first = await jobs(overdue); assert.equal(first.length,1,JSON.stringify(first)); assert.equal(first[0].source_id,f.sources.a.id);
+      const o = await row(overdue); assert.ok(o.last_run_at); assert.ok(o.next_run_at>Date.now()&&o.next_run_at-Date.now()<=hour,String(o.next_run_at));
+      assert.deepEqual(await row(paused),{active:false,last_run_at:null,next_run_at:pastNext});
+      assert.deepEqual(await row(future),{active:true,last_run_at:null,next_run_at:futureNext});
+      const l = await row(legacy); assert.equal(l.last_run_at,null); assert.ok(l.next_run_at>Date.now()&&l.next_run_at-Date.now()<=hour);
+      assert.deepEqual(await row(invalid),{active:false,last_run_at:null,next_run_at:null});
+      for (const id of [paused,future,legacy,invalid]) assert.equal((await jobs(id)).length,0);
+      await runWorker();
+      assert.equal((await jobs(overdue)).length,1,'a second run queued the same due time again');
+      await db.query(`UPDATE ingestion_jobs SET status='failed' WHERE requested_by=$1 AND status IN ('queued','running')`,[`schedule:${overdue}`]);
+      await db.query('UPDATE ingestion_schedules SET next_run_at=$2 WHERE id=$1',[overdue,pastNext]);
+      await Promise.all([runWorker(),runWorker()]);
+      assert.equal((await jobs(overdue)).length,2,'two workers must queue one due time once');
+      await db.query(`UPDATE ingestion_jobs SET status='failed' WHERE requested_by=$1 AND status IN ('queued','running')`,[`schedule:${overdue}`]);
+      extraJobs.push((await db.query(`INSERT INTO ingestion_jobs(project_id,source_id,status,requested_by) VALUES($1,$2,'queued','m0-regression') RETURNING id`,[f.projects.a.id,f.sources.a.id])).rows[0].id);
+      await db.query('UPDATE ingestion_schedules SET next_run_at=$2 WHERE id=$1',[overdue,pastNext]);
+      await runWorker();
+      assert.equal((await jobs(overdue)).length,2,'a source with a queued job got another one');
+      assert.ok((await row(overdue)).next_run_at>Date.now());
+    } finally {
+      await db.query('DELETE FROM ingestion_jobs WHERE requested_by = ANY($1) OR id = ANY($2)',[ids.map(id=>`schedule:${id}`),extraJobs]);
+      await db.query('DELETE FROM ingestion_schedules WHERE id = ANY($1)',[ids]);
+    }
+  });
   // M4.2: rating first/update/several scores and CSAT aggregates against a known set; restores the seeded rating.
   await control('M4.2-csat-ratings-aggregate', async () => {
     const pa=f.projects.a, key='m0-m42-empty', csat=(q='')=>request(tenantPath('a',`analytics/satisfaction${q}`),'viewer');

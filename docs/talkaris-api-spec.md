@@ -272,8 +272,12 @@ Responses are the same as for a signed-in member. Errors: unknown, revoked or ex
 - `cronExpr` is a standard five-field cron (minute hour day-of-month month day-of-week). Seconds fields, nicknames such as `@daily`, out-of-range values and expressions that never fire are refused with `400 INVALID_CRON`.
 - `timezone` must be an IANA name such as `Europe/Madrid`, else `400 INVALID_TIMEZONE`.
 - `sourceIds` must be 1–50 sources of this workspace. Duplicates are removed. A missing or foreign id gives `400 INVALID_SOURCES`.
-- The server computes `nextRunAt` from the cron in the schedule's timezone. A paused schedule has `nextRunAt: null`, and resuming it computes the next run from now without catching up. Pausing is always accepted. Any other change to an active schedule, or to its cron, timezone or sources, must pass the same checks.
-- `lastRunAt` is written by the executor (M6.2). Until then schedules are validated and planned, but not run.
+- The server computes `nextRunAt` from the cron in the schedule's timezone. A paused schedule has `nextRunAt: null`. Pausing is always accepted. Any other change to an active schedule, or to its cron, timezone or sources, must pass the same checks.
+- Resuming a schedule, or changing its cron, timezone or sources, plans `nextRunAt` from now without catching up. Other edits, such as a rename, keep the planned run.
+- Execution (M6.2): the ingest worker checks every 15 s for active schedules whose `nextRunAt` has passed. It claims them with row locks, so concurrent workers handle a due time once.
+  - For each one it queues an ingestion job (`requestedBy: "schedule:<id>"`) for every source that still belongs to the workspace and has no job already queued or running.
+  - It then sets `lastRunAt` and plans `nextRunAt` from the current time. A schedule that was due while the worker was stopped therefore runs once on restart, not once per missed time.
+  - An active schedule saved before M6.1 without `nextRunAt` is planned but not run. One whose cron or timezone is invalid is paused.
 
 ## Canonical embed contract
 
