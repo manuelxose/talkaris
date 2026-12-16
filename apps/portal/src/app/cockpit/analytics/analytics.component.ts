@@ -332,10 +332,10 @@ const EVENT_LABELS: Record<string, string> = {
               <div class="ck-stat__label">Fallback Rate</div>
               <div
                 class="ck-stat__value"
-                [class.ck-score--success]="rag.fallbackRate <= 10"
-                [class.ck-score--warning]="rag.fallbackRate > 10 && rag.fallbackRate <= 25"
-                [class.ck-score--danger]="rag.fallbackRate > 25"
-              >{{ rag.fallbackRate }}%</div>
+                [class.ck-score--success]="rag.fallbackRate != null && rag.fallbackRate <= 10"
+                [class.ck-score--warning]="rag.fallbackRate != null && rag.fallbackRate > 10 && rag.fallbackRate <= 25"
+                [class.ck-score--danger]="rag.fallbackRate != null && rag.fallbackRate > 25"
+              >{{ rag.fallbackRate != null ? rag.fallbackRate + '%' : '—' }}</div>
               <div class="ck-stat__delta">of {{ rag.totalMessages }} messages</div>
             </div>
             <div class="ck-stat">
@@ -410,26 +410,26 @@ const EVENT_LABELS: Record<string, string> = {
           <!-- KPI cards -->
           <div class="ck-stats ck-auto-053">
             <div class="ck-stat">
-              <div class="ck-stat__label">Resolution Rate</div>
+              <div class="ck-stat__label" title="Conversations with a visitor message, at least one answer without fallback and no contact request. Not confirmed by the visitor.">Answered by the bot</div>
               <div
                 class="ck-stat__value"
-                [class.ck-score--success]="trends.resolutionRate != null && trends.resolutionRate >= 85"
-                [class.ck-score--warning]="trends.resolutionRate != null && trends.resolutionRate >= 60 && trends.resolutionRate < 85"
-                [class.ck-score--danger]="trends.resolutionRate != null && trends.resolutionRate < 60"
+                [class.ck-score--success]="trends.answeredRate != null && trends.answeredRate >= 85"
+                [class.ck-score--warning]="trends.answeredRate != null && trends.answeredRate >= 60 && trends.answeredRate < 85"
+                [class.ck-score--danger]="trends.answeredRate != null && trends.answeredRate < 60"
               >
-                {{ trends.resolutionRate != null ? trends.resolutionRate + '%' : '—' }}
+                {{ trends.answeredRate != null ? trends.answeredRate + '%' : '—' }}
               </div>
-              <div class="ck-stat__delta">conversations resolved</div>
+              <div class="ck-stat__delta">{{ trends.answeredConversations }} of {{ trends.totalConversations }} conversations, no contact request</div>
             </div>
             <div class="ck-stat">
-              <div class="ck-stat__label">Handover Rate</div>
+              <div class="ck-stat__label">Contact requests</div>
               <div
                 class="ck-stat__value"
                 [class.ck-score--warning]="trends.handoverRate != null && trends.handoverRate > 20"
               >
                 {{ trends.handoverRate != null ? trends.handoverRate + '%' : '—' }}
               </div>
-              <div class="ck-stat__delta">escalated to agent</div>
+              <div class="ck-stat__delta">of conversations asked for a person</div>
             </div>
             <div class="ck-stat">
               <div class="ck-stat__label">Avg Messages / Conv</div>
@@ -439,7 +439,7 @@ const EVENT_LABELS: Record<string, string> = {
             <div class="ck-stat">
               <div class="ck-stat__label">Avg Duration</div>
               <div class="ck-stat__value">{{ trends.avgConversationDurationMinutes != null ? trends.avgConversationDurationMinutes.toFixed(1) + ' min' : '—' }}</div>
-              <div class="ck-stat__delta">average session length</div>
+              <div class="ck-stat__delta">first to last message; single-message chats excluded</div>
             </div>
           </div>
 

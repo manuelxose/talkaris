@@ -42,6 +42,8 @@ const markers: Record<number, Array<{ table: string; column?: string; kind?: str
   14: [{ table: "sources", kind: "gemini_file" }],
   15: [{ table: "handover_events", column: "resolved_by" }],
   16: [{ table: "conversations", column: "is_test" }],
+  17: [{ table: "invitations", column: "revoked_at" }],
+  18: [{ table: "ingestion_schedules", column: "timezone" }],
 };
 
 function quoted(identifier: string): string {
